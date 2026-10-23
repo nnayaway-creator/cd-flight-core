@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>CD Flight Core - Hustle Control Vault</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <style>
+        body { background-color: #030305; font-family: system-ui, -apple-system, sans-serif; color: #e2e8f0; margin: 0; padding: 0; box-sizing: border-box; }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: #f59e0b; border-radius: 10px; }
+        .no-select { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+        
+        @keyframes neonPulse { 0%, 100% { text-shadow: 0 0 10px rgba(245,158,11,0.6); } 50% { text-shadow: 0 0 20px rgba(245,158,11,0.9); } }
+        .neon-glow { animation: neonPulse 2s infinite ease-in-out; }
+    </style>
+</head>
+<body class="flex justify-center items-center min-h-screen p-0 sm:p-3 no-select relative overflow-hidden bg-[#030305]">
+
+    <!-- VAULT VIEWPORT FRAME -->
+    <div class="w-full max-w-sm bg-[#08090d] rounded-none sm:rounded-[40px] overflow-hidden flex flex-col h-screen sm:h-[95vh] border-0 sm:border-4 border-amber-500/40 relative z-10 shadow-[0_0_50px_rgba(245,158,11,0.15)]">
+        
+        <!-- HEADER TITLE BAR -->
+        <div class="p-3 bg-black/80 border-b border-gray-900 flex justify-between items-center font-mono">
+            <div>
+                <h1 class="text-[10px] font-black text-amber-500 uppercase tracking-widest neon-glow">HUSTLE VAULT 9284</h1>
+                <span id="vault-country-badge" class="text-[6px] text-gray-500 uppercase">GEO-LOCKED NODE</span>
+            </div>
+            <a href="index.html" class="px-2 py-1 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[7px] font-black uppercase rounded-lg active:scale-95 transition-all">
+                ◀ RETURN FLIGHT
+            </a>
+        </div>
+
+        <!-- CONSOLE NAVIGATION TABS -->
+        <div class="grid grid-cols-4 gap-1 p-2 bg-black/90 border-b border-gray-900 text-[8px] font-mono font-black text-center text-gray-500">
+            <button id="tab-btn-assets" onclick="switchVaultTab('assets')" class="py-1.5 rounded-lg bg-amber-500 text-black shadow">ASSETS</button>
+            <button id="tab-btn-hustle" onclick="switchVaultTab('hustle')" class="py-1.5 rounded-lg hover:text-white">HUSTLE</button>
+            <button id="tab-btn-garage" onclick="switchVaultTab('garage')" class="py-1.5 rounded-lg hover:text-white">GARAGE</button>
+            <button id="tab-btn-audit" onclick="switchVaultTab('audit')" class="py-1.5 rounded-lg hover:text-white">AUDIT</button>
+        </div>
+
+        <!-- MAIN DYNAMIC CONTENT DISPLAY SLOT -->
+        <div id="vault-content-container" class="flex-1 p-3 overflow-y-auto space-y-2 font-mono text-[8px]">
+            <!-- Populated dynamically via script -->
+        </div>
+
+        <!-- FOOTER STATUS BAR -->
+        <div class="p-2.5 bg-black/90 border-t border-gray-900 font-mono text-center text-[7px] text-gray-500 uppercase">
+            SECURE HMAC VAULT REPOSITORY • 50/50 RAKE SYNC ACTIVE
+        </div>
+
+    </div>
+
+    <!-- VAULT CLIENT ENGINE SCRIPT -->
+    <script>
+        window.addEventListener('DOMContentLoaded', async () => {
+            await initializeVaultEnvironment();
+            switchVaultTab('assets');
+        });
+
+        async function initializeVaultEnvironment() {
+            try {
+                const res = await fetch('https://ipapi.co/json/');
+                const data = await res.json();
+                if (data && data.country_code) {
+                    document.getElementById('vault-country-badge').innerText = `NODE: ${data.country_name || data.country_code} (${data.currency || 'USD'})`;
+                }
+            } catch (err) {
+                document.getElementById('vault-country-badge').innerText = "NODE: GLOBAL BASELINE";
+            }
+        }
+
+        function switchVaultTab(tabKey) {
+            const tabs = ['assets', 'hustle', 'garage', 'audit'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (btn) btn.className = "py-1.5 rounded-lg hover:text-white";
+            });
+            const activeBtn = document.getElementById(`tab-btn-${tabKey}`);
+            if (activeBtn) activeBtn.className = "py-1.5 rounded-lg bg-amber-500 text-black font-black shadow";
+
+            const container = document.getElementById('vault-content-container');
+            
+            if (tabKey === 'assets') {
+                container.innerHTML = `
+                    <div class="space-y-2">
+                        <div class="p-2.5 bg-black/60 border border-gray-800 rounded-xl space-y-1">
+                            <div class="text-amber-400 font-bold uppercase text-[9px]">🎈 Hydrogen Balloon Envelope V1</div>
+                            <p class="text-gray-400 text-[7px]">Standard altitude resistance envelope. +10% lift velocity.</p>
+                            <button class="w-full py-1.5 bg-amber-500 text-black font-black uppercase rounded mt-1">EQUIPPED</button>
+                        </div>
+                        <div class="p-2.5 bg-black/60 border border-gray-800 rounded-xl space-y-1">
+                            <div class="text-amber-400 font-bold uppercase text-[9px]">⚡ Plasma Shield Core V2</div>
+                            <p class="text-gray-400 text-[7px]">Absorbs 1 lightning or meteor collision per flight run.</p>
+                            <button onclick="alert('Purchased Plasma Shield!')" class="w-full py-1.5 bg-gray-800 hover:bg-gray-700 text-amber-400 border border-amber-500/30 font-black uppercase rounded mt-1">ACQUIRE (2,500 COINS)</button>
+                        </div>
+                    </div>
+                `;
+            } else if (tabKey === 'hustle') {
+                container.innerHTML = `
+                    <div class="space-y-2">
+                        <div class="p-2.5 bg-black/60 border border-gray-800 rounded-xl space-y-1">
+                            <div class="text-emerald-400 font-bold uppercase text-[9px]">🚀 Regional Data Telemetry Task</div>
+                            <p class="text-gray-400 text-[7px]">Verify regional cloud density telemetry nodes for regional bonus yield.</p>
+                            <button onclick="alert('Task Completed! +500 Arcade Coins credited.')" class="w-full py-1.5 bg-emerald-500 text-black font-black uppercase rounded mt-1">EXECUTE TASK (+500 COINS)</button>
+                        </div>
+                        <div class="p-2.5 bg-black/60 border border-gray-800 rounded-xl space-y-1">
+                            <div class="text-emerald-400 font-bold uppercase text-[9px]">📦 Atmospheric Ballast Sorting</div>
+                            <p class="text-gray-400 text-[7px]">Organize high-altitude thermal ballast logs.</p>
+                            <button onclick="alert('Task Completed! +250 Arcade Coins credited.')" class="w-full py-1.5 bg-emerald-500 text-black font-black uppercase rounded mt-1">EXECUTE TASK (+250 COINS)</button>
+                        </div>
+                    </div>
+                `;
+            } else if (tabKey === 'garage') {
+                container.innerHTML = `
+                    <div class="p-2.5 bg-black/60 border border-gray-800 rounded-xl text-center space-y-2">
+                        <div class="text-lg">🛠️</div>
+                        <div class="text-amber-400 font-bold uppercase text-[9px]">CD FLIGHT HANGAR BAY</div>
+                        <p class="text-gray-400 text-[7px]">All flight chassis upgrades, burner modifications, and parachute emergency rigs are synchronized with your pilot callsign.</p>
+                        <div class="p-2 bg-black border border-gray-900 rounded text-left text-[7px] space-y-1">
+                            <div>• Chassis Integrity: 100% Optimal</div>
+                            <div>• Burner Efficiency: Level 1</div>
+                            <div>• Emergency Rigs: Armed</div>
+                        </div>
+                    </div>
+                `;
+            } else if (tabKey === 'audit') {
+                container.innerHTML = `
+                    <div class="space-y-1.5">
+                        <div class="text-[8px] font-black text-amber-500 uppercase tracking-widest mb-1">TRANSACTION AUDIT LEDGER</div>
+                        <div class="p-2 bg-black/80 border border-gray-900 rounded space-y-1">
+                            <div class="flex justify-between text-[7px] text-gray-400">
+                                <span class="text-emerald-400">SETTLED_SUCCESS</span>
+                                <span>$1.00 USD EQUIV</span>
+                            </div>
+                            <div class="text-[6px] text-gray-500 font-mono">Ref: EXTRACT-NODE-9284-UTC</div>
+                        </div>
+                        <div class="p-2 bg-black/80 border border-gray-900 rounded space-y-1">
+                            <div class="flex justify-between text-[7px] text-gray-400">
+                                <span class="text-amber-400">50/50 RAKE SPLIT</span>
+                                <span>+0.001 USD</span>
+                            </div>
+                            <div class="text-[6px] text-gray-500 font-mono">Ref: AD-VIEW-REWARD-STREAM</div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>
+
