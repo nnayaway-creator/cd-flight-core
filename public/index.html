@@ -285,12 +285,21 @@ let currentAtmosphere = "Troposphere";
 const laneXCoords = [75, 150, 225];
 
 window.addEventListener('DOMContentLoaded', async () => {
+  // PWA SERVICE WORKER REGISTRATION HOOK
+  if ('serviceWorker' in navigator) {
+    try {
+      await navigator.serviceWorker.register('/sw.js');
+      console.log("CD Flight Core PWA: Service Worker Registered Successfully");
+    } catch (error) {
+      console.error("CD Flight Core PWA: Service Worker Registration Failed:", error);
+    }
+  }
+
   if (window.CDEngine) {
     await window.CDEngine.initializeGeoLocationAndFintech();
   }
+  setInterval(updateEngineFuelGauge, 3000);
 });
-
-setInterval(updateEngineFuelGauge, 3000);
 
 function initiateBalloonFlight() {
   if (flightActive) return;
