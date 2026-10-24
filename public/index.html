@@ -1,517 +1,544 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Collective Disruptive (CD) Flight Core</title>
-    <!-- PWA & MOBILE OPTIMIZATION -->
-    <link rel="manifest" href="/manifest.json">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" content="#f59e0b">
-    <!-- TAILWIND CSS & SUPABASE CLIENT DEPENDENCIES -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <!-- MONETIZATION SDKS: GOOGLE ADSENSE & YANDEX MEDIATION WATERFALL -->
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-0000000000000000" crossorigin="anonymous"></script>
-    <script src="https://yandex.ru/ads/system/context.js" async></script>
-    <style>
-        body { 
-            background-color: #030305; 
-            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
-            color: #e2e8f0; 
-            margin: 0; 
-            padding: 0; 
-            box-sizing: border-box; 
-        }
-        ::-webkit-scrollbar { width: 4px; }
-        ::-webkit-scrollbar-thumb { background: #f59e0b; border-radius: 10px; }
-        .no-select { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-        @keyframes ticker { 
-            0% { transform: translateX(100%); } 
-            100% { transform: translateX(-100%); } 
-        }
-        .animate-ticker { animation: ticker 25s linear infinite; }
-        @keyframes neonPulse { 
-            0%, 100% { text-shadow: 0 0 10px rgba(245,158,11,0.6), 0 0 20px rgba(245,158,11,0.4); } 
-            50% { text-shadow: 0 0 22px rgba(245, 158, 11,0.95), 0 0 32px rgba(245,158,11,0.8); } 
-        }
-        .neon-glow { animation: neonPulse 2s infinite ease-in-out; }
-        @keyframes escapeFlash {
-            0% { background-color: rgba(16, 185, 129, 0.85); }
-            50% { background-color: rgba(16, 185, 129, 0.35); }
-            100% { background-color: transparent; }
-        }
-        .animate-escape-flash { animation: escapeFlash 0.8s ease-out forwards; }
-        .arcade-grid-line { stroke: rgba(245, 158, 11, 0.15); stroke-dasharray: 6, 6; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Collective Disruptive (CD) Flight Core</title>
+<!-- PWA & MOBILE OPTIMIZATION -->
+<link rel="manifest" href="/manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#f59e0b">
+<!-- TAILWIND CSS & SUPABASE CLIENT DEPENDENCIES -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- MONETIZATION SDKS: GOOGLE ADSENSE & YANDEX MEDIATION WATERFALL -->
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-0000000000000000" crossorigin="anonymous"></script>
+<script src="https://yandex.ru/ads/system/context.js" async></script>
+<style>
+body {
+background-color: #030305;
+font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+color: #e2e8f0;
+margin: 0;
+padding: 0;
+box-sizing: border-box;
+}
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-thumb { background: #f59e0b; border-radius: 10px; }
+.no-select { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+@keyframes ticker {
+0% { transform: translateX(100%); }
+100% { transform: translateX(-100%); }
+}
+.animate-ticker { animation: ticker 25s linear infinite; }
+@keyframes neonPulse {
+0%, 100% { text-shadow: 0 0 10px rgba(245,158,11,0.6), 0 0 20px rgba(245,158,11,0.4); }
+50% { text-shadow: 0 0 22px rgba(245, 158, 11,0.95), 0 0 32px rgba(245,158,11,0.8); }
+}
+.neon-glow { animation: neonPulse 2s infinite ease-in-out; }
+@keyframes escapeFlash {
+0% { background-color: rgba(16, 185, 129, 0.85); }
+50% { background-color: rgba(16, 185, 129, 0.35); }
+100% { background-color: transparent; }
+}
+.animate-escape-flash { animation: escapeFlash 0.8s ease-out forwards; }
+.arcade-grid-line { stroke: rgba(245, 158, 11, 0.15); stroke-dasharray: 6, 6; }
+</style>
 </head>
 <body class="flex justify-center items-center min-h-screen p-0 sm:p-3 no-select relative overflow-hidden bg-[#030305]">
-
-    <!-- PORTRAIT MOBILE VIEWPORT CONTAINER -->
-    <div id="viewport-canvas" class="w-full max-w-sm bg-[#08090d] rounded-none sm:rounded-[40px] overflow-hidden flex flex-col h-screen sm:h-[95vh] border-0 sm:border-4 border-amber-500/40 relative z-10 shadow-[0_0_50px_rgba(245,158,11,0.15)]">
-        
-        <!-- PILOT ONBOARDING GATEWAY MODAL -->
-        <div id="onboarding-gate-modal" class="absolute inset-0 bg-[#08090d]/98 z-50 flex flex-col items-center justify-center p-6 text-center backdrop-blur-lg transition-all duration-300">
-            <div class="w-full max-w-[280px] space-y-4">
-                <div class="text-5xl animate-bounce">🧑‍✈️</div>
-                <h2 class="text-xs font-black text-amber-500 uppercase tracking-[0.25em] neon-glow">CD FLIGHT CORE</h2>
-                <p class="text-[9px] text-gray-400 font-mono leading-relaxed">
-                    Global Casual Gaming & Real-Money Extraction Engine. Register your pilot callsign to claim 10,000 Arcade Coins starting capital.
-                </p>
-                <div class="space-y-2 text-left font-mono">
-                    <div>
-                        <label class="block text-[7px] text-gray-500 uppercase font-bold tracking-wider mb-1">Pilot Callsign:</label>
-                        <input type="text" id="reg-username" placeholder="e.g. Aviator_01" class="w-full p-2 bg-black border border-gray-800 rounded text-[9px] text-amber-400 focus:outline-none focus:border-amber-500">
-                    </div>
-                    <div>
-                        <label class="block text-[7px] text-gray-500 uppercase font-bold tracking-wider mb-1">Secure Email:</label>
-                        <input type="email" id="reg-email" placeholder="pilot@cdflightcore.com" class="w-full p-2 bg-black border border-gray-800 rounded text-[9px] text-white focus:outline-none focus:border-amber-500">
-                    </div>
-                    <div>
-                        <label class="block text-[7px] text-gray-500 uppercase font-bold tracking-wider mb-1">Access Passcode:</label>
-                        <input type="password" id="reg-password" placeholder="........" class="w-full p-2 bg-black border border-gray-800 rounded text-[9px] text-white focus:outline-none focus:border-amber-500">
-                    </div>
-                </div>
-                <button onclick="executeSecurePlayerRegistration()" class="w-full py-3 bg-gradient-to-r from-amber-500 to-amber-600 text-black font-black font-mono text-[9px] tracking-wider uppercase rounded-xl active:scale-95 transition-all shadow-lg shadow-amber-500/25 cursor-pointer">
-                    Initialize Flight Deck
-                </button>
-            </div>
-        </div>
-
-        <!-- TOP PROGRAMMATIC AD SLOT (GOOGLE / YANDEX REGIONAL MEDIATION) -->
-        <div id="container-ad-top" class="bg-amber-500/5 border-b border-gray-900/60 min-h-[38px] max-h-[38px] flex items-center justify-center overflow-hidden text-[7px] font-mono tracking-widest text-amber-500/40">
-            CONNECTING AD MEDIATION WATERFALL (GOOGLE / YANDEX)...
-        </div>
-
-        <!-- REAL-TIME TICKER STREAM -->
-        <div class="bg-amber-500 border-b border-amber-600 py-0.5 overflow-hidden whitespace-nowrap z-30">
-            <div id="news-ticker-stream" class="inline-block animate-ticker text-[8px] font-black text-black uppercase tracking-wider">
-                [COLLECTIVE DISRUPTIVE FLIGHT CORE]: GLOBAL GEO-ROUTING ACTIVE • $1.00 USD BASELINE EXTRACTION LOCK • 50/50 DEVELOPER RAKE VERIFIED
-            </div>
-        </div>
-
-        <!-- PLAYER STATS CONSOLE HUD -->
-        <div class="p-2 grid grid-cols-3 gap-1.5 bg-black/70 border-b border-gray-900/80 items-center">
-            <div class="p-1 bg-black/60 rounded-xl border border-gray-900 text-center">
-                <span id="player-avatar-hud" class="text-base block">🧑‍✈️</span>
-                <span id="player-title-hud" class="text-[7px] font-mono text-amber-500 uppercase block font-bold truncate">CD Aviator</span>
-                <span id="player-zone-hud" class="text-[6px] font-mono text-amber-400 block mt-0.5 truncate">Loc: Detecting...</span>
-            </div>
-            <div class="p-1.5 bg-black/60 rounded-xl border border-gray-900 col-span-2">
-                <div class="flex justify-between text-[7px] text-gray-500 font-bold uppercase tracking-wider">
-                    <span class="text-amber-400">ARCADE COINS</span>
-                    <span class="text-emerald-400">REAL WALLET (CASH)</span>
-                </div>
-                <div class="flex justify-between font-mono font-black text-[11px] mt-0.5">
-                    <span id="hud-virtual-balance" class="text-amber-400">10,000.00</span>
-                    <span id="hud-settlement-balance" class="text-emerald-400">$0.00</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- CENTRAL PORTRAIT VIEWPORT: HOT-AIR BALLOON ESCAPE GAME WITH VISIBLE BACKGROUND BRANDING -->
-        <div id="central-viewport-display" class="flex-1 flex flex-col p-2 overflow-y-auto space-y-2 relative">
-            
-            <!-- LIVE STATISTICS COUNTER PANEL -->
-            <div id="dashboard-grind-panel" class="p-2.5 bg-[#0b0c12] border border-gray-800 rounded-2xl font-mono text-[8px] space-y-1.5 shadow-xl">
-                <div class="text-[8px] font-black text-amber-500 uppercase tracking-widest flex justify-between items-center border-b border-gray-900 pb-1">
-                    <span class="flex items-center gap-1.5">
-                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span>
-                        ACTIVE GRIND GRAPHS & PERFORMANCE LEDGER
-                    </span>
-                    <span class="text-[6px] bg-amber-500/10 px-1.5 py-0.5 rounded text-amber-400 border border-amber-500/20 font-bold">LIVE TELEMETRY</span>
-                </div>
-                <div class="grid grid-cols-3 gap-1.5 text-center pt-0.5">
-                    <div class="p-1.5 bg-black/60 border border-gray-900 rounded-xl flex flex-col justify-between">
-                        <span class="text-gray-500 text-[6px] font-bold uppercase tracking-wider block mb-0.5">EXTRA FUEL GRINDED</span>
-                        <span id="stat-post-ads" class="text-amber-400 font-black">0 Views</span>
-                    </div>
-                    <div class="p-1.5 bg-black/60 border border-gray-900 rounded-xl flex flex-col justify-between">
-                        <span class="text-gray-500 text-[6px] font-bold uppercase tracking-wider block mb-0.5">COINS SAFELY FARMED</span>
-                        <span id="stat-coins-farmed" class="text-amber-400 font-black">0.00 COINS</span>
-                    </div>
-                    <div class="p-1.5 bg-black/60 border border-gray-900 rounded-xl flex flex-col justify-between">
-                        <span class="text-gray-500 text-[6px] font-bold uppercase tracking-wider block mb-0.5">VAULT STEPS DONE</span>
-                        <span id="stat-vault-tasks" class="text-emerald-400 font-bold">0 / INF</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- HOT-AIR BALLOON ARCADE GAME VIEWPORT -->
-            <div id="flight-arcade-viewport" class="relative w-full h-[260px] bg-gradient-to-b from-[#020308] via-[#0b0f19] to-[#141b2d] rounded-2xl border border-amber-500/30 overflow-hidden flex flex-col justify-between p-2.5 shadow-inner">
-                <!-- BACKGROUND BRANDING WATERMARK -->
-                <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none opacity-15 z-0">
-                    <span class="text-xs font-mono font-bold tracking-[0.4em] text-amber-500 uppercase">COLLECTIVE DISRUPTIVE</span>
-                    <span class="text-lg font-black font-mono tracking-[0.2em] text-amber-400 text-center uppercase neon-glow mt-1">FLIGHT CORE</span>
-                </div>
-
-                <!-- TOP HUD: LIVE MULTIPLIER TICKER & ALTITUDE -->
-                <div class="absolute top-2 left-2 right-2 flex justify-between items-center z-20 font-mono pointer-events-none">
-                    <div class="bg-black/80 border border-amber-500/40 px-2 py-1 rounded-xl shadow-lg">
-                        <span class="text-[6px] text-gray-400 block uppercase font-bold">ALTITUDE TICKER</span>
-                        <span id="hud-altitude-text" class="text-[10px] font-black text-amber-400">0.00m</span>
-                    </div>
-                    <div class="bg-amber-500/20 border border-amber-500 px-3 py-1 rounded-2xl text-center backdrop-blur-md shadow-lg">
-                        <span class="text-[6px] text-amber-300 block font-bold uppercase">LIVE MULTIPLIER</span>
-                        <span id="hud-multiplier-text" class="text-sm font-black text-amber-400 neon-glow">1.00x</span>
-                    </div>
-                    <div class="bg-black/80 border border-emerald-500/40 px-2 py-1 rounded-xl text-right shadow-lg">
-                        <span class="text-[6px] text-gray-400 block uppercase font-bold">LAYER</span>
-                        <span id="hud-layer-text" class="text-[9px] font-bold text-emerald-400">Troposphere</span>
-                    </div>
-                </div>
-
-                <!-- OVERLAY: PERFECT ESCAPE / COLLISION NOTIFICATION -->
-                <div id="flight-status-overlay" class="absolute inset-0 z-30 flex flex-col items-center justify-center pointer-events-none opacity-0 transition-opacity duration-200 bg-black/40 backdrop-blur-[2px]">
-                    <span id="flight-status-title" class="text-xl font-black font-mono tracking-widest text-emerald-400 drop-shadow-lg">PERFECT ESCAPE</span>
-                    <span id="flight-status-payout" class="text-xs font-mono font-bold text-white mt-1">+0.00 COINS</span>
-                </div>
-
-                <!-- 2D PORTRAIT SVG FLIGHT CANVAS GRID & HOT-AIR BALLOON -->
-                <svg id="svg-flight-canvas" class="w-full h-full absolute inset-0 z-10" viewBox="0 0 300 220" preserveAspectRatio="none">
-                    <defs>
-                        <linearGradient id="balloonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stop-color="#f59e0b" />
-                            <stop offset="50%" stop-color="#ef4444" />
-                            <stop offset="100%" stop-color="#8b5cf6" />
-                        </linearGradient>
-                    </defs>
-                    <!-- 3-LANE FLIGHT GRID LINES -->
-                    <line x1="100" y1="0" x2="100" y2="220" class="arcade-grid-line" />
-                    <line x1="200" y1="0" x2="200" y2="220" class="arcade-grid-line" />
-                    
-                    <!-- DYNAMIC OBSTACLE NODE -->
-                    <g id="svg-obstacle-group" transform="translate(150, -30)" class="transition-all duration-75">
-                        <circle cx="0" cy="0" r="16" fill="#ef4444" fill-opacity="0.25" stroke="#ef4444" stroke-width="2"/>
-                        <text id="svg-obstacle-icon" x="0" y="5" text-anchor="middle" font-size="14" fill="#ffffff"></text>
-                    </g>
-                    
-                    <!-- ASCENDING HOT-AIR BALLOON AVATAR WITH 'CD' BRANDING -->
-                    <g id="svg-balloon-group" transform="translate(150, 175)" class="transition-transform duration-150 ease-out">
-                        <!-- Burner Flame -->
-                        <polygon id="svg-turbo-flame" points="-4,12 0,22 4,12" fill="#f59e0b" class="opacity-0 transition-opacity" />
-                        <!-- Balloon Envelope -->
-                        <path d="M 0 -18 C -16 -18, -18 -4, -10 10 C -6 15, 6 15, 10 10 C 18 -4, 16 -18, 0 -18 Z" fill="url(#balloonGrad)" stroke="#fbbf24" stroke-width="2" />
-                        <!-- CD Branding Badge -->
-                        <circle cx="0" cy="-4" r="6" fill="#000000" fill-opacity="0.6" />
-                        <text x="0" y="-1" text-anchor="middle" font-size="6" fill="#f59e0b" font-weight="900">CD</text>
-                        <!-- Riggings & Basket -->
-                        <line x1="-5" y1="10" x2="-2" y2="16" stroke="#d1d5db" stroke-width="1" />
-                        <line x1="5" y1="10" x2="2" y2="16" stroke="#d1d5db" stroke-width="1" />
-                        <rect x="-5" y="16" width="10" height="6" rx="1.5" fill="#78350f" stroke="#b45309" stroke-width="1" />
-                    </g>
-                </svg>
-            </div>
-
-            <!-- PORTRAIT ARCADE DASHBOARD CONTROLS -->
-            <div class="bg-black/60 border border-gray-900 p-2.5 rounded-2xl space-y-2">
-                <div class="grid grid-cols-2 gap-2">
-                    <button id="btn-launch-flight" onclick="initiateBalloonFlight()" class="py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-mono font-black text-[9px] uppercase tracking-wider rounded-xl active:scale-95 transition-all shadow-lg shadow-amber-500/20 cursor-pointer">
-                        LAUNCH FLIGHT (-100 COINS)
-                    </button>
-                    <button id="btn-deploy-parachute" onclick="cashOutParachuteEscape()" disabled class="py-2.5 bg-gray-800 text-gray-500 font-mono font-black text-[9px] uppercase tracking-wider rounded-xl cursor-not-allowed transition-all border border-gray-700/50">
-                        DEPLOY PARACHUTE
-                    </button>
-                </div>
-                <div class="grid grid-cols-4 gap-1 font-mono text-[8px]">
-                    <button onclick="steerBalloonLane(-1)" class="py-2 bg-gray-900 hover:bg-gray-800 text-amber-400 border border-gray-800 rounded-xl font-bold uppercase active:scale-95 transition-all">LEFT</button>
-                    <button onclick="steerBalloonLane(1)" class="py-2 bg-gray-900 hover:bg-gray-800 text-amber-400 border border-gray-800 rounded-xl font-bold uppercase active:scale-95 transition-all">RIGHT</button>
-                    <button onclick="triggerTurboBurn()" class="py-2 bg-amber-500/10 border border-amber-500/30 text-amber-400 font-black uppercase rounded-xl active:scale-95 transition-all">TURBO</button>
-                    <button onclick="triggerBallastDump()" class="py-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-black uppercase rounded-xl active:scale-95 transition-all">BALLAST</button>
-                </div>
-                <div class="space-y-1 pt-0.5">
-                    <div class="flex justify-between text-[7px] font-mono font-bold tracking-wider text-gray-500 uppercase">
-                        <span>FLIGHT CORE FUEL LEVEL</span>
-                        <span id="text-energy-hud" class="text-amber-400 font-black">500/500</span>
-                    </div>
-                    <div class="w-full h-1.5 bg-black/90 rounded-full overflow-hidden border border-gray-900 p-[1px]">
-                        <div id="bar-energy-gauge" class="h-full bg-gradient-to-r from-amber-500 to-amber-600 rounded-full transition-all duration-300" style="width: 100%;"></div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- MONETIZATION HUB: DUAL AD ENGINE -->
-            <div class="w-full p-2.5 bg-[#0b0c12] border border-gray-800 rounded-2xl text-center shadow-xl space-y-1.5">
-                <div class="text-[8px] font-black text-amber-500 uppercase tracking-widest flex justify-between items-center border-b border-gray-900 pb-1">
-                    <span>50/50 REWARDED AD STATION</span>
-                    <span id="ad-limit-badge" class="text-[6px] bg-amber-500/10 px-1.5 py-0.5 rounded text-amber-400 border border-amber-500/20 font-mono font-bold">5/5 DAILY</span>
-                </div>
-                <p class="text-[7px] text-gray-400 font-mono leading-tight">
-                    Stream programmatic ads. Enforces strict 50% House Rake / 50% Player Wallet split credited directly toward the <span id="text-usd-threshold-label" class="text-emerald-400 font-bold">$1.00 USD</span> extraction floor.
-                </p>
-                <div class="grid grid-cols-2 gap-1.5 font-mono text-[8px]">
-                    <button onclick="launchSecureNetworkAdLoop(false)" class="py-2 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white font-bold rounded-xl shadow uppercase active:scale-95 transition-all">
-                        WATCH DAILY AD (+CASH)
-                    </button>
-                    <button onclick="launchSecureNetworkAdLoop(true)" class="py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-black rounded-xl shadow uppercase active:scale-95 transition-all">
-                        SUNDAY SWEEPSTAKES
-                    </button>
-                </div>
-            </div>
-
-            <!-- GEOGRAPHIC PROVINCE / STATE SELECTOR -->
-            <div class="bg-black/60 border border-gray-900 p-2.5 rounded-2xl space-y-1 font-mono">
-                <div class="text-[8px] font-black text-amber-500 uppercase tracking-widest flex justify-between items-center border-b border-gray-900 pb-1">
-                    <span>GEOGRAPHIC COORDINATE LOCK</span>
-                    <span id="detected-country-code" class="text-[6px] text-gray-500 uppercase font-bold">DETECTING...</span>
-                </div>
-                <div class="space-y-1">
-                    <label class="block text-[7px] text-gray-500 uppercase font-bold">Local Province / State Node:</label>
-                    <select id="select-state-node" class="w-full p-2 bg-black border border-gray-800 rounded-xl text-[9px] text-amber-400 focus:outline-none focus:border-amber-500 cursor-pointer">
-                        <!-- Populated dynamically via Geo-IP -->
-                    </select>
-                </div>
-            </div>
-
-        </div>
-
-        <!-- PORTRAIT REAL-MONEY EXTRACTION FOOTER -->
-        <div class="mt-auto p-2.5 bg-black/85 border-t border-gray-900/90 font-mono space-y-2">
-            <div class="p-2 bg-black/60 border border-gray-900 rounded-xl space-y-1">
-                <div class="text-[7px] font-black text-amber-500 uppercase tracking-wider flex justify-between">
-                    <span>FINTECH EXTRACTION GATEWAY</span>
-                    <span id="detected-currency-label" class="text-[6px] text-emerald-400 font-bold">USD Baseline ($1.00)</span>
-                </div>
-                <div class="grid grid-cols-3 gap-1">
-                    <select id="nuban-bank-code" class="col-span-1 p-1 bg-black border border-gray-800 rounded text-[8px] text-amber-400 focus:outline-none">
-                        <!-- Populated via Geo-IP -->
-                    </select>
-                    <input type="text" id="nuban-account-number" placeholder="Account Number" class="col-span-2 p-1 bg-black border border-gray-800 rounded text-[8px] text-white focus:outline-none text-center">
-                </div>
-                <div id="nuban-verification-status" class="text-[6px] text-gray-500 text-center uppercase py-0.5 bg-black/40 rounded border border-gray-900">
-                    STATUS: UNVERIFIED TARGET
-                </div>
-                <button onclick="triggerLiveNubanVerificationPipeline()" class="w-full py-1 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 text-[7px] font-black uppercase rounded border border-amber-500/20 active:scale-98 transition-all">
-                    VERIFY EXTRACTION ACCOUNT
-                </button>
-            </div>
-            <button id="btn-settle-claim" onclick="claimNubanWithdrawal()" disabled class="w-full py-2.5 bg-gray-800 text-gray-500 font-black rounded-xl text-[9px] tracking-wider uppercase border border-gray-700/50 cursor-not-allowed transition-all">
-                EXTRACTION LOCKED: MIN $1.00 USD
-            </button>
-            <!-- BOTTOM PROGRAMMATIC AD SLOT -->
-            <div id="container-ad-bottom" class="bg-amber-500/5 border-t border-gray-900/60 min-h-[35px] max-h-[35px] flex items-center justify-center overflow-hidden text-[7px] font-mono tracking-widest text-amber-500/40">
-                LOADING AD MEDIATION BANNERS...
-            </div>
-        </div>
-
-    </div>
-
-    <!-- EXTERNAL APPLICATION SCRIPTS -->
-    <script src="./app.js"></script>
-    <script>
-        // INLINE UI INITIALIZATION AND VIEWPORT EVENT BINDINGS
-        let flightActive = false;
-        let currentLane = 1; // 0: Left, 1: Center, 2: Right
-        let altitude = 0;
-        let flightMultiplier = 1.00;
-        let flightLoopTimer = null;
-        let obstaclePosition = { lane: 1, y: -30 };
-        let obstacleSpeed = 2.5;
-        let currentAtmosphere = "Troposphere";
-        const laneXCoords = [75, 150, 225];
-
-        window.addEventListener('DOMContentLoaded', async () => {
-            if (window.CDEngine) {
-                await window.CDEngine.initializeGeoLocationAndFintech();
-            }
-        });
-
-        setInterval(updateEngineFuelGauge, 3000);
-
-        function initiateBalloonFlight() {
-            if (flightActive) return;
-            if (window.CDEngine && window.CDEngine.user.coins < 100) {
-                alert("Insufficient Arcade Coins to launch flight!");
-                return;
-            }
-            if (window.CDEngine) {
-                window.CDEngine.user.coins -= 100;
-                window.CDEngine.updateHUDDisplay();
-            }
-            
-            flightActive = true;
-            altitude = 0;
-            flightMultiplier = 1.00;
-            currentLane = 1;
-            obstacleSpeed = 2.5;
-            obstaclePosition = { lane: Math.floor(Math.random() * 3), y: -30 };
-
-            document.getElementById("btn-launch-flight").disabled = true;
-            document.getElementById("btn-launch-flight").classList.add("opacity-40");
-
-            const cashOutBtn = document.getElementById("btn-deploy-parachute");
-            cashOutBtn.disabled = false;
-            cashOutBtn.className = "py-2.5 bg-emerald-500 hover:bg-emerald-400 text-black font-mono font-black text-[9px] uppercase tracking-wider rounded-xl active:scale-95 transition-all shadow-lg shadow-emerald-500/20 cursor-pointer animate-pulse";
-
-            document.getElementById("flight-status-overlay").style.opacity = "0";
-            flightLoopTimer = setInterval(processFlightPhysicsFrame, 33);
-        }
-
-        function processFlightPhysicsFrame() {
-            if (!flightActive) return;
-
-            altitude += 2.5;
-            flightMultiplier = parseFloat((1.00 + (altitude / 80) * (1 + altitude / 800)).toFixed(2));
-
-            if (altitude < 300) currentAtmosphere = "Troposphere";
-            else if (altitude < 900) currentAtmosphere = "Stratosphere";
-            else currentAtmosphere = "Orbital Boundary";
-
-            obstaclePosition.y += obstacleSpeed;
-            if (obstaclePosition.y > 220) {
-                obstaclePosition.y = -30;
-                obstaclePosition.lane = Math.floor(Math.random() * 3);
-                obstacleSpeed += 0.25;
-            }
-
-            updateBalloonPosition();
-            updateObstaclePosition();
-
-            if (obstaclePosition.y >= 150 && obstaclePosition.y <= 190 && obstaclePosition.lane === currentLane) {
-                triggerBalloonObstacleCrash();
-            }
-
-            document.getElementById("hud-altitude-text").innerText = `${altitude.toFixed(0)}m`;
-            document.getElementById("hud-multiplier-text").innerText = `${flightMultiplier.toFixed(2)}x`;
-            document.getElementById("hud-layer-text").innerText = currentAtmosphere;
-        }
-
-        function steerBalloonLane(direction) {
-            if (!flightActive) return;
-            currentLane = Math.max(0, Math.min(2, currentLane + direction));
-            updateBalloonPosition();
-        }
-
-        function triggerTurboBurn() {
-            if (!flightActive) return;
-            altitude += 35;
-            const flame = document.getElementById("svg-turbo-flame");
-            if (flame) {
-                flame.style.opacity = "1";
-                setTimeout(() => flame.style.opacity = "0", 300);
-            }
-        }
-
-        function triggerBallastDump() {
-            if (!flightActive) return;
-            altitude += 60;
-            obstaclePosition.y -= 20;
-        }
-
-        function updateBalloonPosition() {
-            const balloonGroup = document.getElementById("svg-balloon-group");
-            if (balloonGroup) {
-                balloonGroup.setAttribute("transform", `translate(${laneXCoords[currentLane]}, 175)`);
-            }
-        }
-
-        function updateObstaclePosition() {
-            const obstacleGroup = document.getElementById("svg-obstacle-group");
-            const obstacleIcon = document.getElementById("svg-obstacle-icon");
-            if (obstacleGroup) {
-                obstacleGroup.setAttribute("transform", `translate(${laneXCoords[obstaclePosition.lane]}, ${obstaclePosition.y})`);
-                if (currentAtmosphere === "Troposphere") obstacleIcon.textContent = "⚡";
-                else if (currentAtmosphere === "Stratosphere") obstacleIcon.textContent = "☄️";
-                else obstacleIcon.textContent = "🛸";
-            }
-        }
-
-        function cashOutParachuteEscape() {
-            if (!flightActive) return;
-            clearInterval(flightLoopTimer);
-            flightActive = false;
-
-            const payoutCoins = Math.floor(100 * flightMultiplier);
-            if (window.CDEngine) {
-                window.CDEngine.user.coins += payoutCoins;
-                if (window.CDEngine.grindTracker) {
-                    window.CDEngine.grindTracker.coinsFarmedToday += payoutCoins;
-                    window.CDEngine.updateGrindHUDDisplay();
-                }
-                window.CDEngine.updateHUDDisplay();
-            }
-
-            const viewport = document.getElementById("flight-arcade-viewport");
-            const overlay = document.getElementById("flight-status-overlay");
-            const title = document.getElementById("flight-status-title");
-            const payoutText = document.getElementById("flight-status-payout");
-
-            title.innerText = "PERFECT ESCAPE!";
-            title.className = "text-xl font-black font-mono tracking-widest text-emerald-400 drop-shadow-lg animate-bounce";
-            payoutText.innerText = `+${payoutCoins.toLocaleString()} COINS (${flightMultiplier.toFixed(2)}x)`;
-
-            overlay.style.opacity = "1";
-            viewport.classList.add("animate-escape-flash");
-            setTimeout(() => viewport.classList.remove("animate-escape-flash"), 800);
-
-            resetControlsAfterFlight();
-        }
-
-        function triggerBalloonObstacleCrash() {
-            clearInterval(flightLoopTimer);
-            flightActive = false;
-
-            const overlay = document.getElementById("flight-status-overlay");
-            const title = document.getElementById("flight-status-title");
-            const payoutText = document.getElementById("flight-status-payout");
-
-            title.innerText = "OBSTACLE STRIKE!";
-            title.className = "text-xl font-black font-mono tracking-widest text-red-500 drop-shadow-lg";
-            payoutText.innerText = "BALLOON POPPED - 0 COINS";
-
-            overlay.style.opacity = "1";
-            resetControlsAfterFlight();
-        }
-
-        function resetControlsAfterFlight() {
-            document.getElementById("btn-launch-flight").disabled = false;
-            document.getElementById("btn-launch-flight").classList.remove("opacity-40");
-
-            const cashOutBtn = document.getElementById("btn-deploy-parachute");
-            cashOutBtn.disabled = true;
-            cashOutBtn.className = "py-2.5 bg-gray-800 text-gray-500 font-mono font-black text-[9px] uppercase tracking-wider rounded-xl cursor-not-allowed transition-all border border-gray-700/50";
-        }
-
-        async function launchSecureNetworkAdLoop(isSundayGrand) {
-            if (window.CDEngine) {
-                await window.CDEngine.handleAdLoop(isSundayGrand);
-            }
-        }
-
-        function updateEngineFuelGauge() {
-            if (!window.CDEngine) return;
-            document.getElementById("text-energy-hud").innerText = `${window.CDEngine.user.fuel} / 500`;
-            document.getElementById("bar-energy-gauge").style.width = `${(window.CDEngine.user.fuel / 500) * 100}%`;
-        }
-
-        function executeSecurePlayerRegistration() {
-            const username = document.getElementById("reg-username").value.trim();
-            if (!username) return alert("Please specify a valid pilot callsign!");
-            if (window.CDEngine) window.CDEngine.user.username = username;
-            document.getElementById("player-title-hud").innerText = username;
-            document.getElementById("onboarding-gate-modal").classList.add("hidden");
-        }
-
-        function triggerLiveNubanVerificationPipeline() {
-            const acc = document.getElementById("nuban-account-number").value.trim();
-            const status = document.getElementById("nuban-verification-status");
-            if (acc.length < 8) {
-                status.innerText = "❌ INVALID ACCOUNT NUMBER";
-                status.className = "text-[6px] text-red-400 text-center uppercase py-0.5 bg-black/40 rounded border border-red-500/20";
-                return;
-            }
-            status.innerText = "BOUND: VERIFIED EXTRACTION TARGET";
-            status.className = "text-[6px] text-emerald-400 font-bold text-center uppercase py-0.5 bg-emerald-500/10 rounded border border-emerald-500/20";
-        }
-
-        async function claimNubanWithdrawal() {
-            const acc = document.getElementById("nuban-account-number").value.trim();
-            const bank = document.getElementById("nuban-bank-code").value;
-            if (window.CDEngine) {
-                await window.CDEngine.dispatchWithdrawal(acc, bank);
-            }
-        }
-    </script>
+​<!-- PORTRAIT MOBILE VIEWPORT CONTAINER -->
+<div id="viewport-canvas" class="w-full max-w-sm bg-[#08090d] rounded-none sm:rounded-[40px] overflow-hidden flex flex-col h-screen sm:h-[95vh] border-0 sm:border-4 border-amber-500/40 relative z-10 shadow-[0_0_50px_rgba(245,158,11,0.15)]">
+​<!-- PILOT ONBOARDING & AUTHENTICATION GATEWAY MODAL -->
+<div id="onboarding-gate-modal" class="absolute inset-0 bg-[#08090d]/98 z-50 flex flex-col items-center justify-center p-6 text-center backdrop-blur-lg transition-all duration-300">
+<div class="w-full max-w-[280px] space-y-3">
+<div class="text-4xl animate-bounce">🧑‍✈️</div>
+<h2 class="text-xs font-black text-amber-500 uppercase tracking-[0.25em] neon-glow">CD FLIGHT CORE</h2>
+<p class="text-[9px] text-gray-400 font-mono leading-relaxed">
+Global Casual Gaming & Real-Money Extraction Engine. Login or register your pilot callsign to proceed.
+</p>
+​<!-- MODE TOGGLE SWITCH (LOGIN / REGISTER) -->
+<div class="flex bg-black p-1 rounded-xl border border-gray-800 font-mono text-[8px] my-1">
+<button id="auth-tab-login" onclick="switchAuthMode('login')" class="flex-1 py-1 rounded-lg font-bold uppercase transition-all bg-amber-500 text-black">
+Login
+</button>
+<button id="auth-tab-register" onclick="switchAuthMode('register')" class="flex-1 py-1 rounded-lg font-bold uppercase transition-all text-gray-400 hover:text-white">
+Register
+</button>
+</div>
+​<div class="space-y-2 text-left font-mono">
+<div id="field-group-username">
+<label class="block text-[7px] text-gray-500 uppercase font-bold tracking-wider mb-1">Pilot Callsign:</label>
+<input type="text" id="reg-username" placeholder="e.g. Aviator_01" class="w-full p-2 bg-black border border-gray-800 rounded text-[9px] text-amber-400 focus:outline-none focus:border-amber-500">
+</div>
+<div>
+<label class="block text-[7px] text-gray-500 uppercase font-bold tracking-wider mb-1">Secure Email:</label>
+<input type="email" id="reg-email" placeholder="pilot@cdflightcore.com" class="w-full p-2 bg-black border border-gray-800 rounded text-[9px] text-white focus:outline-none focus:border-amber-500">
+</div>
+<div>
+<label class="block text-[7px] text-gray-500 uppercase font-bold tracking-wider mb-1">Access Passcode:</label>
+<input type="password" id="reg-password" placeholder="........" class="w-full p-2 bg-black border border-gray-800 rounded text-[9px] text-white focus:outline-none focus:border-amber-500">
+</div>
+</div>
+​<div id="auth-error-message" class="hidden text-[7px] text-red-400 font-mono bg-red-950/40 p-1.5 border border-red-800/50 rounded"></div>
+​<button id="btn-auth-submit" onclick="executeSecurePlayerAuthentication()" class="w-full py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-black font-mono text-[9px] tracking-wider uppercase rounded-xl active:scale-95 transition-all shadow-lg shadow-amber-500/25 cursor-pointer flex items-center justify-center gap-1.5">
+<span id="auth-btn-text">Authenticate Flight Deck</span>
+<span id="auth-spinner" class="hidden w-2.5 h-2.5 border-2 border-black border-t-transparent rounded-full animate-spin"></span>
+</button>
+</div>
+</div>
+​<!-- TOP PROGRAMMATIC AD SLOT (GOOGLE / YANDEX REGIONAL MEDIATION) -->
+<div id="container-ad-top" class="bg-amber-500/5 border-b border-gray-900/60 min-h-[38px] max-h-[38px] flex items-center justify-center overflow-hidden text-[7px] font-mono tracking-widest text-amber-500/40">
+CONNECTING AD MEDIATION WATERFALL (GOOGLE / YANDEX)...
+</div>
+​<!-- REAL-TIME TICKER STREAM -->
+<div class="bg-amber-500 border-b border-amber-600 py-0.5 overflow-hidden whitespace-nowrap z-30">
+<div id="news-ticker-stream" class="inline-block animate-ticker text-[8px] font-black text-black uppercase tracking-wider">
+[COLLECTIVE DISRUPTIVE FLIGHT CORE]: GLOBAL GEO-ROUTING ACTIVE • $1.00 USD BASELINE EXTRACTION LOCK • 50/50 DEVELOPER RAKE VERIFIED
+</div>
+</div>
+​<!-- PLAYER STATS CONSOLE HUD -->
+<div class="p-2 grid grid-cols-3 gap-1.5 bg-black/70 border-b border-gray-900/80 items-center">
+<div class="p-1 bg-black/60 rounded-xl border border-gray-900 text-center">
+<span id="player-avatar-hud" class="text-base block">🧑‍✈️</span>
+<span id="player-title-hud" class="text-[7px] font-mono text-amber-500 uppercase block font-bold truncate">CD Aviator</span>
+<span id="player-zone-hud" class="text-[6px] font-mono text-amber-400 block mt-0.5 truncate">Loc: Detecting...</span>
+</div>
+<div class="p-1.5 bg-black/60 rounded-xl border border-gray-900 col-span-2">
+<div class="flex justify-between text-[7px] text-gray-500 font-bold uppercase tracking-wider">
+<span class="text-amber-400">ARCADE COINS</span>
+<span class="text-emerald-400">REAL WALLET (CASH)</span>
+</div>
+<div class="flex justify-between font-mono font-black text-[11px] mt-0.5">
+<span id="hud-virtual-balance" class="text-amber-400">10,000.00</span>
+<span id="hud-settlement-balance" class="text-emerald-400">$0.00</span>
+</div>
+</div>
+</div>
+​<!-- CENTRAL PORTRAIT VIEWPORT: HOT-AIR BALLOON ESCAPE GAME WITH VISIBLE BACKGROUND BRANDING -->
+<div id="central-viewport-display" class="flex-1 flex flex-col p-2 overflow-y-auto space-y-2 relative">
+​<!-- LIVE STATISTICS COUNTER PANEL -->
+<div id="dashboard-grind-panel" class="p-2.5 bg-[#0b0c12] border border-gray-800 rounded-2xl font-mono text-[8px] space-y-1.5 shadow-xl">
+<div class="text-[8px] font-black text-amber-500 uppercase tracking-widest flex justify-between items-center border-b border-gray-900 pb-1">
+<span class="flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span>
+ACTIVE GRIND GRAPHS & PERFORMANCE LEDGER
+</span>
+<span class="text-[6px] bg-amber-500/10 px-1.5 py-0.5 rounded text-amber-400 border border-amber-500/20 font-bold">LIVE TELEMETRY</span>
+</div>
+<div class="grid grid-cols-3 gap-1.5 text-center pt-0.5">
+<div class="p-1.5 bg-black/60 border border-gray-900 rounded-xl flex flex-col justify-between">
+<span class="text-gray-500 text-[6px] font-bold uppercase tracking-wider block mb-0.5">EXTRA FUEL GRINDED</span>
+<span id="stat-post-ads" class="text-amber-400 font-black">0 Views</span>
+</div>
+<div class="p-1.5 bg-black/60 border border-gray-900 rounded-xl flex flex-col justify-between">
+<span class="text-gray-500 text-[6px] font-bold uppercase tracking-wider block mb-0.5">COINS SAFELY FARMED</span>
+<span id="stat-coins-farmed" class="text-amber-400 font-black">0.00 COINS</span>
+</div>
+<div class="p-1.5 bg-black/60 border border-gray-900 rounded-xl flex flex-col justify-between">
+<span class="text-gray-500 text-[6px] font-bold uppercase tracking-wider block mb-0.5">VAULT STEPS DONE</span>
+<span id="stat-vault-tasks" class="text-emerald-400 font-bold">0 / INF</span>
+</div>
+</div>
+</div>
+​<!-- HOT-AIR BALLOON ARCADE GAME VIEWPORT -->
+<div id="flight-arcade-viewport" class="relative w-full h-[260px] bg-gradient-to-b from-[#020308] via-[#0b0f19] to-[#141b2d] rounded-2xl border border-amber-500/30 overflow-hidden flex flex-col justify-between p-2.5 shadow-inner">
+<!-- BACKGROUND BRANDING WATERMARK -->
+<div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none opacity-15 z-0">
+<span class="text-xs font-mono font-bold tracking-[0.4em] text-amber-500 uppercase">COLLECTIVE DISRUPTIVE</span>
+<span class="text-lg font-black font-mono tracking-[0.2em] text-amber-400 text-center uppercase neon-glow mt-1">FLIGHT CORE</span>
+</div>
+​<!-- TOP HUD: LIVE MULTIPLIER TICKER & ALTITUDE -->
+<div class="absolute top-2 left-2 right-2 flex justify-between items-center z-20 font-mono pointer-events-none">
+<div class="bg-black/80 border border-amber-500/40 px-2 py-1 rounded-xl shadow-lg">
+<span class="text-[6px] text-gray-400 block uppercase font-bold">ALTITUDE TICKER</span>
+<span id="hud-altitude-text" class="text-[10px] font-black text-amber-400">0.00m</span>
+</div>
+<div class="bg-amber-500/20 border border-amber-500 px-3 py-1 rounded-2xl text-center backdrop-blur-md shadow-lg">
+<span class="text-[6px] text-amber-300 block font-bold uppercase">LIVE MULTIPLIER</span>
+<span id="hud-multiplier-text" class="text-sm font-black text-amber-400 neon-glow">1.00x</span>
+</div>
+<div class="bg-black/80 border border-emerald-500/40 px-2 py-1 rounded-xl text-right shadow-lg">
+<span class="text-[6px] text-gray-400 block uppercase font-bold">LAYER</span>
+<span id="hud-layer-text" class="text-[9px] font-bold text-emerald-400">Troposphere</span>
+</div>
+</div>
+​<!-- OVERLAY: PERFECT ESCAPE / COLLISION NOTIFICATION -->
+<div id="flight-status-overlay" class="absolute inset-0 z-30 flex flex-col items-center justify-center pointer-events-none opacity-0 transition-opacity duration-200 bg-black/40 backdrop-blur-[2px]">
+<span id="flight-status-title" class="text-xl font-black font-mono tracking-widest text-emerald-400 drop-shadow-lg">PERFECT ESCAPE</span>
+<span id="flight-status-payout" class="text-xs font-mono font-bold text-white mt-1">+0.00 COINS</span>
+</div>
+​<!-- 2D PORTRAIT SVG FLIGHT CANVAS GRID & HOT-AIR BALLOON -->
+<svg id="svg-flight-canvas" class="w-full h-full absolute inset-0 z-10" viewBox="0 0 300 220" preserveAspectRatio="none">
+<defs>
+<linearGradient id="balloonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop offset="0%" stop-color="#f59e0b" />
+<stop offset="50%" stop-color="#ef4444" />
+<stop offset="100%" stop-color="#8b5cf6" />
+</linearGradient>
+</defs>
+<!-- 3-LANE FLIGHT GRID LINES -->
+<line x1="100" y1="0" x2="100" y2="220" class="arcade-grid-line" />
+<line x1="200" y1="0" x2="200" y2="220" class="arcade-grid-line" />
+​<!-- DYNAMIC OBSTACLE NODE -->
+<g id="svg-obstacle-group" transform="translate(150, -30)" class="transition-all duration-75">
+<circle cx="0" cy="0" r="16" fill="#ef4444" fill-opacity="0.25" stroke="#ef4444" stroke-width="2"/>
+<text id="svg-obstacle-icon" x="0" y="5" text-anchor="middle" font-size="14" fill="#ffffff"></text>
+</g>
+​<!-- ASCENDING HOT-AIR BALLOON AVATAR WITH 'CD' BRANDING -->
+<g id="svg-balloon-group" transform="translate(150, 175)" class="transition-transform duration-150 ease-out">
+<!-- Burner Flame -->
+<polygon id="svg-turbo-flame" points="-4,12 0,22 4,12" fill="#f59e0b" class="opacity-0 transition-opacity" />
+<!-- Balloon Envelope -->
+<path d="M 0 -18 C -16 -18, -18 -4, -10 10 C -6 15, 6 15, 10 10 C 18 -4, 16 -18, 0 -18 Z" fill="url(#balloonGrad)" stroke="#fbbf24" stroke-width="2" />
+<!-- CD Branding Badge -->
+<circle cx="0" cy="-4" r="6" fill="#000000" fill-opacity="0.6" />
+<text x="0" y="-1" text-anchor="middle" font-size="6" fill="#f59e0b" font-weight="900">CD</text>
+<!-- Riggings & Basket -->
+<line x1="-5" y1="10" x2="-2" y2="16" stroke="#d1d5db" stroke-width="1" />
+<line x1="5" y1="10" x2="2" y2="16" stroke="#d1d5db" stroke-width="1" />
+<rect x="-5" y="16" width="10" height="6" rx="1.5" fill="#78350f" stroke="#b45309" stroke-width="1" />
+</g>
+</svg>
+</div>
+​<!-- PORTRAIT ARCADE DASHBOARD CONTROLS -->
+<div class="bg-black/60 border border-gray-900 p-2.5 rounded-2xl space-y-2">
+<div class="grid grid-cols-2 gap-2">
+<button id="btn-launch-flight" onclick="initiateBalloonFlight()" class="py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-mono font-black text-[9px] uppercase tracking-wider rounded-xl active:scale-95 transition-all shadow-lg shadow-amber-500/20 cursor-pointer">
+LAUNCH FLIGHT (-100 COINS)
+</button>
+<button id="btn-deploy-parachute" onclick="cashOutParachuteEscape()" disabled class="py-2.5 bg-gray-800 text-gray-500 font-mono font-black text-[9px] uppercase tracking-wider rounded-xl cursor-not-allowed transition-all border border-gray-700/50">
+DEPLOY PARACHUTE
+</button>
+</div>
+<div class="grid grid-cols-4 gap-1 font-mono text-[8px]">
+<button onclick="steerBalloonLane(-1)" class="py-2 bg-gray-900 hover:bg-gray-800 text-amber-400 border border-gray-800 rounded-xl font-bold uppercase active:scale-95 transition-all">LEFT</button>
+<button onclick="steerBalloonLane(1)" class="py-2 bg-gray-900 hover:bg-gray-800 text-amber-400 border border-gray-800 rounded-xl font-bold uppercase active:scale-95 transition-all">RIGHT</button>
+<button onclick="triggerTurboBurn()" class="py-2 bg-amber-500/10 border border-amber-500/30 text-amber-400 font-black uppercase rounded-xl active:scale-95 transition-all">TURBO</button>
+<button onclick="triggerBallastDump()" class="py-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-black uppercase rounded-xl active:scale-95 transition-all">BALLAST</button>
+</div>
+<div class="space-y-1 pt-0.5">
+<div class="flex justify-between text-[7px] font-mono font-bold tracking-wider text-gray-500 uppercase">
+<span>FLIGHT CORE FUEL LEVEL</span>
+<span id="text-energy-hud" class="text-amber-400 font-black">500/500</span>
+</div>
+<div class="w-full h-1.5 bg-black/90 rounded-full overflow-hidden border border-gray-900 p-[1px]">
+<div id="bar-energy-gauge" class="h-full bg-gradient-to-r from-amber-500 to-amber-600 rounded-full transition-all duration-300" style="width: 100%;"></div>
+</div>
+</div>
+</div>
+​<!-- MONETIZATION HUB: DUAL AD ENGINE -->
+<div class="w-full p-2.5 bg-[#0b0c12] border border-gray-800 rounded-2xl text-center shadow-xl space-y-1.5">
+<div class="text-[8px] font-black text-amber-500 uppercase tracking-widest flex justify-between items-center border-b border-gray-900 pb-1">
+<span>50/50 REWARDED AD STATION</span>
+<span id="ad-limit-badge" class="text-[6px] bg-amber-500/10 px-1.5 py-0.5 rounded text-amber-400 border border-amber-500/20 font-mono font-bold">5/5 DAILY</span>
+</div>
+<p class="text-[7px] text-gray-400 font-mono leading-tight">
+Stream programmatic ads. Enforces strict 50% House Rake / 50% Player Wallet split credited directly toward the <span id="text-usd-threshold-label" class="text-emerald-400 font-bold">$1.00 USD</span> extraction floor.
+</p>
+<div class="grid grid-cols-2 gap-1.5 font-mono text-[8px]">
+<button onclick="launchSecureNetworkAdLoop(false)" class="py-2 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white font-bold rounded-xl shadow uppercase active:scale-95 transition-all">
+WATCH DAILY AD (+CASH)
+</button>
+<button onclick="launchSecureNetworkAdLoop(true)" class="py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-black rounded-xl shadow uppercase active:scale-95 transition-all">
+SUNDAY SWEEPSTAKES
+</button>
+</div>
+</div>
+​<!-- GEOGRAPHIC PROVINCE / STATE SELECTOR -->
+<div class="bg-black/60 border border-gray-900 p-2.5 rounded-2xl space-y-1 font-mono">
+<div class="text-[8px] font-black text-amber-500 uppercase tracking-widest flex justify-between items-center border-b border-gray-900 pb-1">
+<span>GEOGRAPHIC COORDINATE LOCK</span>
+<span id="detected-country-code" class="text-[6px] text-gray-500 uppercase font-bold">DETECTING...</span>
+</div>
+<div class="space-y-1">
+<label class="block text-[7px] text-gray-500 uppercase font-bold">Local Province / State Node:</label>
+<select id="select-state-node" class="w-full p-2 bg-black border border-gray-800 rounded-xl text-[9px] text-amber-400 focus:outline-none focus:border-amber-500 cursor-pointer">
+<!-- Populated dynamically via Geo-IP -->
+</select>
+</div>
+</div>
+​</div>
+​<!-- PORTRAIT REAL-MONEY EXTRACTION FOOTER -->
+<div class="mt-auto p-2.5 bg-black/85 border-t border-gray-900/90 font-mono space-y-2">
+<div class="p-2 bg-black/60 border border-gray-900 rounded-xl space-y-1">
+<div class="text-[7px] font-black text-amber-500 uppercase tracking-wider flex justify-between">
+<span>FINTECH EXTRACTION GATEWAY</span>
+<span id="detected-currency-label" class="text-[6px] text-emerald-400 font-bold">USD Baseline ($1.00)</span>
+</div>
+<div class="grid grid-cols-3 gap-1">
+<select id="nuban-bank-code" class="col-span-1 p-1 bg-black border border-gray-800 rounded text-[8px] text-amber-400 focus:outline-none">
+<!-- Populated via Geo-IP -->
+</select>
+<input type="text" id="nuban-account-number" placeholder="Account Number" class="col-span-2 p-1 bg-black border border-gray-800 rounded text-[8px] text-white focus:outline-none text-center">
+</div>
+<div id="nuban-verification-status" class="text-[6px] text-gray-500 text-center uppercase py-0.5 bg-black/40 rounded border border-gray-900">
+STATUS: UNVERIFIED TARGET
+</div>
+<button onclick="triggerLiveNubanVerificationPipeline()" class="w-full py-1 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 text-[7px] font-black uppercase rounded border border-amber-500/20 active:scale-98 transition-all">
+VERIFY EXTRACTION ACCOUNT
+</button>
+</div>
+<button id="btn-settle-claim" onclick="claimNubanWithdrawal()" disabled class="w-full py-2.5 bg-gray-800 text-gray-500 font-black rounded-xl text-[9px] tracking-wider uppercase border border-gray-700/50 cursor-not-allowed transition-all">
+EXTRACTION LOCKED: MIN $1.00 USD
+</button>
+<!-- BOTTOM PROGRAMMATIC AD SLOT -->
+<div id="container-ad-bottom" class="bg-amber-500/5 border-t border-gray-900/60 min-h-[35px] max-h-[35px] flex items-center justify-center overflow-hidden text-[7px] font-mono tracking-widest text-amber-500/40">
+LOADING AD MEDIATION BANNERS...
+</div>
+</div>
+​</div>
+​<!-- EXTERNAL APPLICATION SCRIPTS -->
+<script src="./app.js"></script>
+<script>
+// INLINE UI INITIALIZATION AND VIEWPORT EVENT BINDINGS
+let flightActive = false;
+let currentLane = 1; // 0: Left, 1: Center, 2: Right
+let altitude = 0;
+let flightMultiplier = 1.00;
+let flightLoopTimer = null;
+let obstaclePosition = { lane: 1, y: -30 };
+let obstacleSpeed = 2.5;
+let currentAtmosphere = "Troposphere";
+const laneXCoords = [75, 150, 225];
+​let authMode = "login"; // "login" | "register"
+​window.addEventListener('DOMContentLoaded', async () => {
+if (window.CDEngine) {
+await window.CDEngine.initializeGeoLocationAndFintech();
+}
+});
+​setInterval(updateEngineFuelGauge, 3000);
+​function switchAuthMode(mode) {
+authMode = mode;
+const loginTab = document.getElementById("auth-tab-login");
+const registerTab = document.getElementById("auth-tab-register");
+const usernameGroup = document.getElementById("field-group-username");
+const btnText = document.getElementById("auth-btn-text");
+const errDiv = document.getElementById("auth-error-message");
+​errDiv.classList.add("hidden");
+​if (mode === 'login') {
+loginTab.className = "flex-1 py-1 rounded-lg font-bold uppercase transition-all bg-amber-500 text-black";
+registerTab.className = "flex-1 py-1 rounded-lg font-bold uppercase transition-all text-gray-400 hover:text-white";
+usernameGroup.classList.add("hidden");
+btnText.innerText = "Login Pilot";
+} else {
+registerTab.className = "flex-1 py-1 rounded-lg font-bold uppercase transition-all bg-amber-500 text-black";
+loginTab.className = "flex-1 py-1 rounded-lg font-bold uppercase transition-all text-gray-400 hover:text-white";
+usernameGroup.classList.remove("hidden");
+btnText.innerText = "Register Flight Deck";
+}
+}
+​async function executeSecurePlayerAuthentication() {
+const email = document.getElementById("reg-email").value.trim();
+const password = document.getElementById("reg-password").value.trim();
+const usernameInput = document.getElementById("reg-username").value.trim();
+const errDiv = document.getElementById("auth-error-message");
+const btnSpinner = document.getElementById("auth-spinner");
+const btnSubmit = document.getElementById("btn-auth-submit");
+​errDiv.classList.add("hidden");
+​if (!email || !password) {
+showAuthError("Email and Password are required.");
+return;
+}
+​if (authMode === 'register' && !usernameInput) {
+showAuthError("Pilot Callsign is required for registration.");
+return;
+}
+​btnSubmit.disabled = true;
+btnSpinner.classList.remove("hidden");
+​try {
+const apiHost = window.CDEngine?.config?.apiHost || 'https://cd-flight-core-backend.deno.dev';
+const endpoint = authMode === 'register'
+? ${apiHost}/api/v1/auth/register
+: ${apiHost}/api/v1/auth/login;
+​const payload = authMode === 'register'
+? { username: usernameInput, email, password, country_code: window.CDEngine?.geo?.countryCode || 'US' }
+: { email, password };
+​const response = await fetch(endpoint, {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify(payload)
+});
+​const data = await response.json();
+​if (!response.ok || data.error) {
+throw new Error(data.error || "Authentication failed.");
+}
+​// Successful Auth Bind
+const userObj = data.user || data;
+if (window.CDEngine && userObj) {
+window.CDEngine.user.id = userObj.id || userObj.user_id;
+window.CDEngine.user.username = userObj.username || email.split('@')[0];
+window.CDEngine.user.coins = userObj.coins ?? userObj.cash ?? 10000.00;
+window.CDEngine.user.balanceUSD = userObj.cash ?? userObj.balanceUSD ?? 0.00;
+window.CDEngine.updateHUDDisplay();
+}
+​document.getElementById("player-title-hud").innerText = userObj.username || email.split('@')[0];
+document.getElementById("onboarding-gate-modal").classList.add("hidden");
+​} catch (err) {
+showAuthError(err.message || "Invalid username or password credentials.");
+} finally {
+btnSubmit.disabled = false;
+btnSpinner.classList.add("hidden");
+}
+}
+​function showAuthError(msg) {
+const errDiv = document.getElementById("auth-error-message");
+errDiv.innerText = msg;
+errDiv.classList.remove("hidden");
+}
+​function initiateBalloonFlight() {
+if (flightActive) return;
+if (window.CDEngine && window.CDEngine.user.coins < 100) {
+alert("Insufficient Arcade Coins to launch flight!");
+return;
+}
+if (window.CDEngine) {
+window.CDEngine.user.coins -= 100;
+window.CDEngine.updateHUDDisplay();
+}
+​flightActive = true;
+altitude = 0;
+flightMultiplier = 1.00;
+currentLane = 1;
+obstacleSpeed = 2.5;
+obstaclePosition = { lane: Math.floor(Math.random() * 3), y: -30 };
+​document.getElementById("btn-launch-flight").disabled = true;
+document.getElementById("btn-launch-flight").classList.add("opacity-40");
+​const cashOutBtn = document.getElementById("btn-deploy-parachute");
+cashOutBtn.disabled = false;
+cashOutBtn.className = "py-2.5 bg-emerald-500 hover:bg-emerald-400 text-black font-mono font-black text-[9px] uppercase tracking-wider rounded-xl active:scale-95 transition-all shadow-lg shadow-emerald-500/20 cursor-pointer animate-pulse";
+​document.getElementById("flight-status-overlay").style.opacity = "0";
+flightLoopTimer = setInterval(processFlightPhysicsFrame, 33);
+}
+​function processFlightPhysicsFrame() {
+if (!flightActive) return;
+​altitude += 2.5;
+flightMultiplier = parseFloat((1.00 + (altitude / 80) * (1 + altitude / 800)).toFixed(2));
+​if (altitude < 300) currentAtmosphere = "Troposphere";
+else if (altitude < 900) currentAtmosphere = "Stratosphere";
+else currentAtmosphere = "Orbital Boundary";
+​obstaclePosition.y += obstacleSpeed;
+if (obstaclePosition.y > 220) {
+obstaclePosition.y = -30;
+obstaclePosition.lane = Math.floor(Math.random() * 3);
+obstacleSpeed += 0.25;
+}
+​updateBalloonPosition();
+updateObstaclePosition();
+​if (obstaclePosition.y >= 150 && obstaclePosition.y <= 190 && obstaclePosition.lane === currentLane) {
+triggerBalloonObstacleCrash();
+}
+​document.getElementById("hud-altitude-text").innerText = ${altitude.toFixed(0)}m;
+document.getElementById("hud-multiplier-text").innerText = ${flightMultiplier.toFixed(2)}x;
+document.getElementById("hud-layer-text").innerText = currentAtmosphere;
+}
+​function steerBalloonLane(direction) {
+if (!flightActive) return;
+currentLane = Math.max(0, Math.min(2, currentLane + direction));
+updateBalloonPosition();
+}
+​function triggerTurboBurn() {
+if (!flightActive) return;
+altitude += 35;
+const flame = document.getElementById("svg-turbo-flame");
+if (flame) {
+flame.style.opacity = "1";
+setTimeout(() => flame.style.opacity = "0", 300);
+}
+}
+​function triggerBallastDump() {
+if (!flightActive) return;
+altitude += 60;
+obstaclePosition.y -= 20;
+}
+​function updateBalloonPosition() {
+const balloonGroup = document.getElementById("svg-balloon-group");
+if (balloonGroup) {
+balloonGroup.setAttribute("transform", translate(${laneXCoords[currentLane]}, 175));
+}
+}
+​function updateObstaclePosition() {
+const obstacleGroup = document.getElementById("svg-obstacle-group");
+const obstacleIcon = document.getElementById("svg-obstacle-icon");
+if (obstacleGroup) {
+obstacleGroup.setAttribute("transform", translate(${laneXCoords[obstaclePosition.lane]}, ${obstaclePosition.y}));
+if (currentAtmosphere === "Troposphere") obstacleIcon.textContent = "⚡";
+else if (currentAtmosphere === "Stratosphere") obstacleIcon.textContent = "☄️";
+else obstacleIcon.textContent = "🛸";
+}
+}
+​function cashOutParachuteEscape() {
+if (!flightActive) return;
+clearInterval(flightLoopTimer);
+flightActive = false;
+​const payoutCoins = Math.floor(100 * flightMultiplier);
+if (window.CDEngine) {
+window.CDEngine.user.coins += payoutCoins;
+if (window.CDEngine.grindTracker) {
+window.CDEngine.grindTracker.coinsFarmedToday += payoutCoins;
+window.CDEngine.updateGrindHUDDisplay();
+}
+window.CDEngine.updateHUDDisplay();
+}
+​const viewport = document.getElementById("flight-arcade-viewport");
+const overlay = document.getElementById("flight-status-overlay");
+const title = document.getElementById("flight-status-title");
+const payoutText = document.getElementById("flight-status-payout");
+​title.innerText = "PERFECT ESCAPE!";
+title.className = "text-xl font-black font-mono tracking-widest text-emerald-400 drop-shadow-lg animate-bounce";
+payoutText.innerText = +${payoutCoins.toLocaleString()} COINS (${flightMultiplier.toFixed(2)}x);
+​overlay.style.opacity = "1";
+viewport.classList.add("animate-escape-flash");
+setTimeout(() => viewport.classList.remove("animate-escape-flash"), 800);
+​resetControlsAfterFlight();
+}
+​function triggerBalloonObstacleCrash() {
+clearInterval(flightLoopTimer);
+flightActive = false;
+​const overlay = document.getElementById("flight-status-overlay");
+const title = document.getElementById("flight-status-title");
+const payoutText = document.getElementById("flight-status-payout");
+​title.innerText = "OBSTACLE STRIKE!";
+title.className = "text-xl font-black font-mono tracking-widest text-red-500 drop-shadow-lg";
+payoutText.innerText = "BALLOON POPPED - 0 COINS";
+​overlay.style.opacity = "1";
+resetControlsAfterFlight();
+}
+​function resetControlsAfterFlight() {
+document.getElementById("btn-launch-flight").disabled = false;
+document.getElementById("btn-launch-flight").classList.remove("opacity-40");
+​const cashOutBtn = document.getElementById("btn-deploy-parachute");
+cashOutBtn.disabled = true;
+cashOutBtn.className = "py-2.5 bg-gray-800 text-gray-500 font-mono font-black text-[9px] uppercase tracking-wider rounded-xl cursor-not-allowed transition-all border border-gray-700/50";
+}
+​async function launchSecureNetworkAdLoop(isSundayGrand) {
+if (window.CDEngine) {
+await window.CDEngine.handleAdLoop(isSundayGrand);
+}
+}
+​function updateEngineFuelGauge() {
+if (!window.CDEngine) return;
+document.getElementById("text-energy-hud").innerText = ${window.CDEngine.user.fuel} / 500;
+document.getElementById("bar-energy-gauge").style.width = ${(window.CDEngine.user.fuel / 500) * 100}%;
+}
+​function triggerLiveNubanVerificationPipeline() {
+const acc = document.getElementById("nuban-account-number").value.trim();
+const status = document.getElementById("nuban-verification-status");
+if (acc.length < 8) {
+status.innerText = "❌ INVALID ACCOUNT NUMBER";
+status.className = "text-[6px] text-red-400 text-center uppercase py-0.5 bg-black/40 rounded border border-red-500/20";
+return;
+}
+status.innerText = "BOUND: VERIFIED EXTRACTION TARGET";
+status.className = "text-[6px] text-emerald-400 font-bold text-center uppercase py-0.5 bg-emerald-500/10 rounded border border-emerald-500/20";
+}
+​async function claimNubanWithdrawal() {
+const acc = document.getElementById("nuban-account-number").value.trim();
+const bank = document.getElementById("nuban-bank-code").value;
+if (window.CDEngine) {
+await window.CDEngine.dispatchWithdrawal(acc, bank);
+}
+}
+</script>
 </body>
 </html>
