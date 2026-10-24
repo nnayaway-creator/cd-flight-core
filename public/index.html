@@ -118,161 +118,162 @@
             </div>
         </div>
 
-        <!-- CENTRAL PORTRAIT VIEWPORT: HOT-AIR BALLOON ESCAPE GAME WITH VISIBLE BACKGROUND BRANDING -->
-        <div id="central-viewport-display" class="flex-1 flex flex-col p-2 overflow-y-auto space-y-2 relative">
-            
-            <!-- LIVE STATISTICS COUNTER PANEL -->
-            <div id="dashboard-grind-panel" class="p-2.5 bg-[#0b0c12] border border-gray-800 rounded-2xl font-mono text-[8px] space-y-1.5 shadow-xl">
-                <div class="text-[8px] font-black text-amber-500 uppercase tracking-widest flex justify-between items-center border-b border-gray-900 pb-1">
-                    <span class="flex items-center gap-1.5">
-                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span>
-                        ACTIVE GRIND GRAPHS & PERFORMANCE LEDGER
-                    </span>
-                    <span class="text-[6px] bg-amber-500/10 px-1.5 py-0.5 rounded text-amber-400 border border-amber-500/20 font-bold">LIVE TELEMETRY</span>
-                </div>
-                <div class="grid grid-cols-3 gap-1.5 text-center pt-0.5">
-                    <div class="p-1.5 bg-black/60 border border-gray-900 rounded-xl flex flex-col justify-between">
-                        <span class="text-gray-500 text-[6px] font-bold uppercase tracking-wider block mb-0.5">EXTRA FUEL GRINDED</span>
-                        <span id="stat-post-ads" class="text-amber-400 font-black">0 Views</span>
-                    </div>
-                    <div class="p-1.5 bg-black/60 border border-gray-900 rounded-xl flex flex-col justify-between">
-                        <span class="text-gray-500 text-[6px] font-bold uppercase tracking-wider block mb-0.5">COINS SAFELY FARMED</span>
-                        <span id="stat-coins-farmed" class="text-amber-400 font-black">0.00 COINS</span>
-                    </div>
-                    <div class="p-1.5 bg-black/60 border border-gray-900 rounded-xl flex flex-col justify-between">
-                        <span class="text-gray-500 text-[6px] font-bold uppercase tracking-wider block mb-0.5">VAULT STEPS DONE</span>
-                        <span id="stat-vault-tasks" class="text-emerald-400 font-bold">0 / INF</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- HOT-AIR BALLOON ARCADE GAME VIEWPORT -->
-            <div id="flight-arcade-viewport" class="relative w-full h-[260px] bg-gradient-to-b from-[#020308] via-[#0b0f19] to-[#141b2d] rounded-2xl border border-amber-500/30 overflow-hidden flex flex-col justify-between p-2.5 shadow-inner">
-                <!-- BACKGROUND BRANDING WATERMARK -->
-                <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none opacity-15 z-0">
-                    <span class="text-xs font-mono font-bold tracking-[0.4em] text-amber-500 uppercase">COLLECTIVE DISRUPTIVE</span>
-                    <span class="text-lg font-black font-mono tracking-[0.2em] text-amber-400 text-center uppercase neon-glow mt-1">FLIGHT CORE</span>
-                </div>
-
-                <!-- TOP HUD: LIVE MULTIPLIER TICKER & ALTITUDE -->
-                <div class="absolute top-2 left-2 right-2 flex justify-between items-center z-20 font-mono pointer-events-none">
-                    <div class="bg-black/80 border border-amber-500/40 px-2 py-1 rounded-xl shadow-lg">
-                        <span class="text-[6px] text-gray-400 block uppercase font-bold">ALTITUDE TICKER</span>
-                        <span id="hud-altitude-text" class="text-[10px] font-black text-amber-400">0.00m</span>
-                    </div>
-                    <div class="bg-amber-500/20 border border-amber-500 px-3 py-1 rounded-2xl text-center backdrop-blur-md shadow-lg">
-                        <span class="text-[6px] text-amber-300 block font-bold uppercase">LIVE MULTIPLIER</span>
-                        <span id="hud-multiplier-text" class="text-sm font-black text-amber-400 neon-glow">1.00x</span>
-                    </div>
-                    <div class="bg-black/80 border border-emerald-500/40 px-2 py-1 rounded-xl text-right shadow-lg">
-                        <span class="text-[6px] text-gray-400 block uppercase font-bold">LAYER</span>
-                        <span id="hud-layer-text" class="text-[9px] font-bold text-emerald-400">Troposphere</span>
-                    </div>
-                </div>
-
-                <!-- OVERLAY: PERFECT ESCAPE / COLLISION NOTIFICATION -->
-                <div id="flight-status-overlay" class="absolute inset-0 z-30 flex flex-col items-center justify-center pointer-events-none opacity-0 transition-opacity duration-200 bg-black/40 backdrop-blur-[2px]">
-                    <span id="flight-status-title" class="text-xl font-black font-mono tracking-widest text-emerald-400 drop-shadow-lg">PERFECT ESCAPE</span>
-                    <span id="flight-status-payout" class="text-xs font-mono font-bold text-white mt-1">+0.00 COINS</span>
-                </div>
-
-                <!-- 2D PORTRAIT SVG FLIGHT CANVAS GRID & HOT-AIR BALLOON -->
-                <svg id="svg-flight-canvas" class="w-full h-full absolute inset-0 z-10" viewBox="0 0 300 220" preserveAspectRatio="none">
-                    <defs>
-                        <linearGradient id="balloonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stop-color="#f59e0b" />
-                            <stop offset="50%" stop-color="#ef4444" />
-                            <stop offset="100%" stop-color="#8b5cf6" />
-                        </linearGradient>
-                    </defs>
-                    <!-- 3-LANE FLIGHT GRID LINES -->
-                    <line x1="100" y1="0" x2="100" y2="220" class="arcade-grid-line" />
-                    <line x1="200" y1="0" x2="200" y2="220" class="arcade-grid-line" />
-                    
-                    <!-- DYNAMIC OBSTACLE NODE -->
-                    <g id="svg-obstacle-group" transform="translate(150, -30)" class="transition-all duration-75">
-                        <circle cx="0" cy="0" r="16" fill="#ef4444" fill-opacity="0.25" stroke="#ef4444" stroke-width="2"/>
-                        <text id="svg-obstacle-icon" x="0" y="5" text-anchor="middle" font-size="14" fill="#ffffff"></text>
-                    </g>
-                    
-                    <!-- ASCENDING HOT-AIR BALLOON AVATAR WITH 'CD' BRANDING -->
-                    <g id="svg-balloon-group" transform="translate(150, 175)" class="transition-transform duration-150 ease-out">
-                        <!-- Burner Flame -->
-                        <polygon id="svg-turbo-flame" points="-4,12 0,22 4,12" fill="#f59e0b" class="opacity-0 transition-opacity" />
-                        <!-- Balloon Envelope -->
-                        <path d="M 0 -18 C -16 -18, -18 -4, -10 10 C -6 15, 6 15, 10 10 C 18 -4, 16 -18, 0 -18 Z" fill="url(#balloonGrad)" stroke="#fbbf24" stroke-width="2" />
-                        <!-- CD Branding Badge -->
-                        <circle cx="0" cy="-4" r="6" fill="#000000" fill-opacity="0.6" />
-                        <text x="0" y="-1" text-anchor="middle" font-size="6" fill="#f59e0b" font-weight="900">CD</text>
-                        <!-- Riggings & Basket -->
-                        <line x1="-5" y1="10" x2="-2" y2="16" stroke="#d1d5db" stroke-width="1" />
-                        <line x1="5" y1="10" x2="2" y2="16" stroke="#d1d5db" stroke-width="1" />
-                        <rect x="-5" y="16" width="10" height="6" rx="1.5" fill="#78350f" stroke="#b45309" stroke-width="1" />
-                    </g>
-                </svg>
-            </div>
-
-            <!-- PORTRAIT ARCADE DASHBOARD CONTROLS -->
-            <div class="bg-black/60 border border-gray-900 p-2.5 rounded-2xl space-y-2">
-                <div class="grid grid-cols-2 gap-2">
-                    <button id="btn-launch-flight" onclick="initiateBalloonFlight()" class="py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-mono font-black text-[9px] uppercase tracking-wider rounded-xl active:scale-95 transition-all shadow-lg shadow-amber-500/20 cursor-pointer">
-                        LAUNCH FLIGHT (-100 COINS)
-                    </button>
-                    <button id="btn-deploy-parachute" onclick="cashOutParachuteEscape()" disabled class="py-2.5 bg-gray-800 text-gray-500 font-mono font-black text-[9px] uppercase tracking-wider rounded-xl cursor-not-allowed transition-all border border-gray-700/50">
-                        DEPLOY PARACHUTE
-                    </button>
-                </div>
-                <div class="grid grid-cols-4 gap-1 font-mono text-[8px]">
-                    <button onclick="steerBalloonLane(-1)" class="py-2 bg-gray-900 hover:bg-gray-800 text-amber-400 border border-gray-800 rounded-xl font-bold uppercase active:scale-95 transition-all">LEFT</button>
-                    <button onclick="steerBalloonLane(1)" class="py-2 bg-gray-900 hover:bg-gray-800 text-amber-400 border border-gray-800 rounded-xl font-bold uppercase active:scale-95 transition-all">RIGHT</button>
-                    <button onclick="triggerTurboBurn()" class="py-2 bg-amber-500/10 border border-amber-500/30 text-amber-400 font-black uppercase rounded-xl active:scale-95 transition-all">TURBO</button>
-                    <button onclick="triggerBallastDump()" class="py-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-black uppercase rounded-xl active:scale-95 transition-all">BALLAST</button>
-                </div>
-                <div class="space-y-1 pt-0.5">
-                    <div class="flex justify-between text-[7px] font-mono font-bold tracking-wider text-gray-500 uppercase">
-                        <span>FLIGHT CORE FUEL LEVEL</span>
-                        <span id="text-energy-hud" class="text-amber-400 font-black">500/500</span>
-                    </div>
-                    <div class="w-full h-1.5 bg-black/90 rounded-full overflow-hidden border border-gray-900 p-[1px]">
-                        <div id="bar-energy-gauge" class="h-full bg-gradient-to-r from-amber-500 to-amber-600 rounded-full transition-all duration-300" style="width: 100%;"></div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- MONETIZATION HUB: DUAL AD ENGINE -->
-            <div class="w-full p-2.5 bg-[#0b0c12] border border-gray-800 rounded-2xl text-center shadow-xl space-y-1.5">
-                <div class="text-[8px] font-black text-amber-500 uppercase tracking-widest flex justify-between items-center border-b border-gray-900 pb-1">
-                    <span>50/50 REWARDED AD STATION</span>
-                    <span id="ad-limit-badge" class="text-[6px] bg-amber-500/10 px-1.5 py-0.5 rounded text-amber-400 border border-amber-500/20 font-mono font-bold">5/5 DAILY</span>
-                </div>
-                <p class="text-[7px] text-gray-400 font-mono leading-tight">
-                    Stream programmatic ads. Enforces strict 50% House Rake / 50% Player Wallet split credited directly toward the <span id="text-usd-threshold-label" class="text-emerald-400 font-bold">$1.00 USD</span> extraction floor.
-                </p>
-                <div class="grid grid-cols-2 gap-1.5 font-mono text-[8px]">
-                    <button onclick="launchSecureNetworkAdLoop(false)" class="py-2 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white font-bold rounded-xl shadow uppercase active:scale-95 transition-all">
-                        WATCH DAILY AD (+CASH)
-                    </button>
-                    <button onclick="launchSecureNetworkAdLoop(true)" class="py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-black rounded-xl shadow uppercase active:scale-95 transition-all">
-                        SUNDAY SWEEPSTAKES
-                    </button>
-                </div>
-            </div>
-
-            <!-- GEOGRAPHIC PROVINCE / STATE SELECTOR -->
-            <div class="bg-black/60 border border-gray-900 p-2.5 rounded-2xl space-y-1 font-mono">
-                <div class="text-[8px] font-black text-amber-500 uppercase tracking-widest flex justify-between items-center border-b border-gray-900 pb-1">
-                    <span>GEOGRAPHIC COORDINATE LOCK</span>
-                    <span id="detected-country-code" class="text-[6px] text-gray-500 uppercase font-bold">DETECTING...</span>
-                </div>
-                <div class="space-y-1">
-                    <label class="block text-[7px] text-gray-500 uppercase font-bold">Local Province / State Node:</label>
-                    <select id="select-state-node" class="w-full p-2 bg-black border border-gray-800 rounded-xl text-[9px] text-amber-400 focus:outline-none focus:border-amber-500 cursor-pointer">
-                        <!-- Populated dynamically via Geo-IP -->
-                    </select>
-                </div>
-            </div>
-
+       <!-- CENTRAL PORTRAIT VIEWPORT: HOT-AIR BALLOON ESCAPE GAME & DASHBOARD -->
+<div id="central-viewport-display" class="flex-1 flex flex-col p-2 overflow-y-auto space-y-2 relative">
+    
+    <!-- HOT-AIR BALLOON ARCADE GAME VIEWPORT (PLACED FIRST SO IT IS NEVER HIDDEN) -->
+    <div id="flight-arcade-viewport" class="relative w-full min-h-[260px] h-[260px] bg-gradient-to-b from-[#020308] via-[#0b0f19] to-[#141b2d] rounded-2xl border border-amber-500/30 overflow-hidden flex flex-col justify-between p-2.5 shadow-inner shrink-0">
+        <!-- BACKGROUND BRANDING WATERMARK -->
+        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none opacity-15 z-0">
+            <span class="text-xs font-mono font-bold tracking-[0.4em] text-amber-500 uppercase">COLLECTIVE DISRUPTIVE</span>
+            <span class="text-lg font-black font-mono tracking-[0.2em] text-amber-400 text-center uppercase neon-glow mt-1">FLIGHT CORE</span>
         </div>
+
+        <!-- TOP HUD: LIVE MULTIPLIER TICKER & ALTITUDE -->
+        <div class="absolute top-2 left-2 right-2 flex justify-between items-center z-20 font-mono pointer-events-none">
+            <div class="bg-black/80 border border-amber-500/40 px-2 py-1 rounded-xl shadow-lg">
+                <span class="text-[6px] text-gray-400 block uppercase font-bold">ALTITUDE TICKER</span>
+                <span id="hud-altitude-text" class="text-[10px] font-black text-amber-400">0.00m</span>
+            </div>
+            <div class="bg-amber-500/20 border border-amber-500 px-3 py-1 rounded-2xl text-center backdrop-blur-md shadow-lg">
+                <span class="text-[6px] text-amber-300 block font-bold uppercase">LIVE MULTIPLIER</span>
+                <span id="hud-multiplier-text" class="text-sm font-black text-amber-400 neon-glow">1.00x</span>
+            </div>
+            <div class="bg-black/80 border border-emerald-500/40 px-2 py-1 rounded-xl text-right shadow-lg">
+                <span class="text-[6px] text-gray-400 block uppercase font-bold">LAYER</span>
+                <span id="hud-layer-text" class="text-[9px] font-bold text-emerald-400">Troposphere</span>
+            </div>
+        </div>
+
+        <!-- OVERLAY: PERFECT ESCAPE / COLLISION NOTIFICATION -->
+        <div id="flight-status-overlay" class="absolute inset-0 z-30 flex flex-col items-center justify-center pointer-events-none opacity-0 transition-opacity duration-200 bg-black/40 backdrop-blur-[2px]">
+            <span id="flight-status-title" class="text-xl font-black font-mono tracking-widest text-emerald-400 drop-shadow-lg">PERFECT ESCAPE</span>
+            <span id="flight-status-payout" class="text-xs font-mono font-bold text-white mt-1">+0.00 COINS</span>
+        </div>
+
+        <!-- 2D PORTRAIT SVG FLIGHT CANVAS GRID & HOT-AIR BALLOON -->
+        <svg id="svg-flight-canvas" class="w-full h-full absolute inset-0 z-10" viewBox="0 0 300 220" preserveAspectRatio="none">
+            <defs>
+                <linearGradient id="balloonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#f59e0b" />
+                    <stop offset="50%" stop-color="#ef4444" />
+                    <stop offset="100%" stop-color="#8b5cf6" />
+                </linearGradient>
+            </defs>
+            <!-- 3-LANE FLIGHT GRID LINES -->
+            <line x1="100" y1="0" x2="100" y2="220" class="arcade-grid-line" />
+            <line x1="200" y1="0" x2="200" y2="220" class="arcade-grid-line" />
+            
+            <!-- DYNAMIC OBSTACLE NODE -->
+            <g id="svg-obstacle-group" transform="translate(150, -30)" class="transition-all duration-75">
+                <circle cx="0" cy="0" r="16" fill="#ef4444" fill-opacity="0.25" stroke="#ef4444" stroke-width="2"/>
+                <text id="svg-obstacle-icon" x="0" y="5" text-anchor="middle" font-size="14" fill="#ffffff"></text>
+            </g>
+            
+            <!-- ASCENDING HOT-AIR BALLOON AVATAR WITH 'CD' BRANDING -->
+            <g id="svg-balloon-group" transform="translate(150, 175)" class="transition-transform duration-150 ease-out">
+                <!-- Burner Flame -->
+                <polygon id="svg-turbo-flame" points="-4,12 0,22 4,12" fill="#f59e0b" class="opacity-0 transition-opacity" />
+                <!-- Balloon Envelope -->
+                <path d="M 0 -18 C -16 -18, -18 -4, -10 10 C -6 15, 6 15, 10 10 C 18 -4, 16 -18, 0 -18 Z" fill="url(#balloonGrad)" stroke="#fbbf24" stroke-width="2" />
+                <!-- CD Branding Badge -->
+                <circle cx="0" cy="-4" r="6" fill="#000000" fill-opacity="0.6" />
+                <text x="0" y="-1" text-anchor="middle" font-size="6" fill="#f59e0b" font-weight="900">CD</text>
+                <!-- Riggings & Basket -->
+                <line x1="-5" y1="10" x2="-2" y2="16" stroke="#d1d5db" stroke-width="1" />
+                <line x1="5" y1="10" x2="2" y2="16" stroke="#d1d5db" stroke-width="1" />
+                <rect x="-5" y="16" width="10" height="6" rx="1.5" fill="#78350f" stroke="#b45309" stroke-width="1" />
+            </g>
+        </svg>
+    </div>
+
+    <!-- LIVE STATISTICS COUNTER PANEL -->
+    <div id="dashboard-grind-panel" class="p-2.5 bg-[#0b0c12] border border-gray-800 rounded-2xl font-mono text-[8px] space-y-1.5 shadow-xl">
+        <div class="text-[8px] font-black text-amber-500 uppercase tracking-widest flex justify-between items-center border-b border-gray-900 pb-1">
+            <span class="flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span>
+                ACTIVE GRIND GRAPHS & PERFORMANCE LEDGER
+            </span>
+            <span class="text-[6px] bg-amber-500/10 px-1.5 py-0.5 rounded text-amber-400 border border-amber-500/20 font-bold">LIVE TELEMETRY</span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 text-center pt-0.5">
+            <div class="p-1.5 bg-black/60 border border-gray-900 rounded-xl flex flex-col justify-between">
+                <span class="text-gray-500 text-[6px] font-bold uppercase tracking-wider block mb-0.5">EXTRA FUEL GRINDED</span>
+                <span id="stat-post-ads" class="text-amber-400 font-black">0 Views</span>
+            </div>
+            <div class="p-1.5 bg-black/60 border border-gray-900 rounded-xl flex flex-col justify-between">
+                <span class="text-gray-500 text-[6px] font-bold uppercase tracking-wider block mb-0.5">COINS SAFELY FARMED</span>
+                <span id="stat-coins-farmed" class="text-amber-400 font-black">0.00 COINS</span>
+            </div>
+            <div class="p-1.5 bg-black/60 border border-gray-900 rounded-xl flex flex-col justify-between">
+                <span class="text-gray-500 text-[6px] font-bold uppercase tracking-wider block mb-0.5">VAULT STEPS DONE</span>
+                <span id="stat-vault-tasks" class="text-emerald-400 font-bold">0 / INF</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- PORTRAIT ARCADE DASHBOARD CONTROLS -->
+    <div class="bg-black/60 border border-gray-900 p-2.5 rounded-2xl space-y-2">
+        <div class="grid grid-cols-2 gap-2">
+            <button id="btn-launch-flight" onclick="initiateBalloonFlight()" class="py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-mono font-black text-[9px] uppercase tracking-wider rounded-xl active:scale-95 transition-all shadow-lg shadow-amber-500/20 cursor-pointer">
+                LAUNCH FLIGHT (-100 COINS)
+            </button>
+            <button id="btn-deploy-parachute" onclick="cashOutParachuteEscape()" disabled class="py-2.5 bg-gray-800 text-gray-500 font-mono font-black text-[9px] uppercase tracking-wider rounded-xl cursor-not-allowed transition-all border border-gray-700/50">
+                DEPLOY PARACHUTE
+            </button>
+        </div>
+        <div class="grid grid-cols-4 gap-1 font-mono text-[8px]">
+            <button onclick="steerBalloonLane(-1)" class="py-2 bg-gray-900 hover:bg-gray-800 text-amber-400 border border-gray-800 rounded-xl font-bold uppercase active:scale-95 transition-all">LEFT</button>
+            <button onclick="steerBalloonLane(1)" class="py-2 bg-gray-900 hover:bg-gray-800 text-amber-400 border border-gray-800 rounded-xl font-bold uppercase active:scale-95 transition-all">RIGHT</button>
+            <button onclick="triggerTurboBurn()" class="py-2 bg-amber-500/10 border border-amber-500/30 text-amber-400 font-black uppercase rounded-xl active:scale-95 transition-all">TURBO</button>
+            <button onclick="triggerBallastDump()" class="py-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-black uppercase rounded-xl active:scale-95 transition-all">BALLAST</button>
+        </div>
+        <div class="space-y-1 pt-0.5">
+            <div class="flex justify-between text-[7px] font-mono font-bold tracking-wider text-gray-500 uppercase">
+                <span>FLIGHT CORE FUEL LEVEL</span>
+                <span id="text-energy-hud" class="text-amber-400 font-black">500/500</span>
+            </div>
+            <div class="w-full h-1.5 bg-black/90 rounded-full overflow-hidden border border-gray-900 p-[1px]">
+                <div id="bar-energy-gauge" class="h-full bg-gradient-to-r from-amber-500 to-amber-600 rounded-full transition-all duration-300" style="width: 100%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MONETIZATION HUB: DUAL AD ENGINE -->
+    <div class="w-full p-2.5 bg-[#0b0c12] border border-gray-800 rounded-2xl text-center shadow-xl space-y-1.5">
+        <div class="text-[8px] font-black text-amber-500 uppercase tracking-widest flex justify-between items-center border-b border-gray-900 pb-1">
+            <span>50/50 REWARDED AD STATION</span>
+            <span id="ad-limit-badge" class="text-[6px] bg-amber-500/10 px-1.5 py-0.5 rounded text-amber-400 border border-amber-500/20 font-mono font-bold">5/5 DAILY</span>
+        </div>
+        <p class="text-[7px] text-gray-400 font-mono leading-tight">
+            Stream programmatic ads. Enforces strict 50% House Rake / 50% Player Wallet split credited directly toward the <span id="text-usd-threshold-label" class="text-emerald-400 font-bold">$1.00 USD</span> extraction floor.
+        </p>
+        <div class="grid grid-cols-2 gap-1.5 font-mono text-[8px]">
+            <button onclick="launchSecureNetworkAdLoop(false)" class="py-2 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white font-bold rounded-xl shadow uppercase active:scale-95 transition-all">
+                WATCH DAILY AD (+CASH)
+            </button>
+            <button onclick="launchSecureNetworkAdLoop(true)" class="py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-black rounded-xl shadow uppercase active:scale-95 transition-all">
+                SUNDAY SWEEPSTAKES
+            </button>
+        </div>
+    </div>
+
+    <!-- GEOGRAPHIC PROVINCE / STATE SELECTOR -->
+    <div class="bg-black/60 border border-gray-900 p-2.5 rounded-2xl space-y-1 font-mono">
+        <div class="text-[8px] font-black text-amber-500 uppercase tracking-widest flex justify-between items-center border-b border-gray-900 pb-1">
+            <span>GEOGRAPHIC COORDINATE LOCK</span>
+            <span id="detected-country-code" class="text-[6px] text-gray-500 uppercase font-bold">DETECTING...</span>
+        </div>
+        <div class="space-y-1">
+            <label class="block text-[7px] text-gray-500 uppercase font-bold">Local Province / State Node:</label>
+            <select id="select-state-node" class="w-full p-2 bg-black border border-gray-800 rounded-xl text-[9px] text-amber-400 focus:outline-none focus:border-amber-500 cursor-pointer">
+                <!-- Populated dynamically via Geo-IP -->
+            </select>
+        </div>
+    </div>
+
+</div>
+
 
         <!-- PORTRAIT REAL-MONEY EXTRACTION FOOTER -->
         <div class="mt-auto p-2.5 bg-black/85 border-t border-gray-900/90 font-mono space-y-2">
