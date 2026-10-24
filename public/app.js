@@ -1,7 +1,7 @@
 
 class CDFlightEngine {
   constructor() {
-    this.backendUrl = "https://your-deno-server.deno.dev";
+    this.backendUrl = "https://cd-flight-core.nnayaway-creator.deno.net";
     this.hmacSecret = "SUPER_SECRET_HMAC_SIGNING_KEY_CD_FLIGHT_CORE";
     this.user = {
       id: "user-" + Math.random().toString(36).substring(2, 9),
