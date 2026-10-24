@@ -14,6 +14,15 @@ const CORS_HEADERS = {
   "Content-Type": "application/json"
 };
 
+// Cryptographic password hashing helper
+async function hashPassword(password: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(password);
+  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
 async function verifyHmacSignature(payload: string, signature: string): Promise<boolean> {
   const encoder = new TextEncoder();
   const key = await crypto.subtle.importKey(
@@ -89,17 +98,21 @@ serve(async (req: Request) => {
       });
     }
 
-    // 2. PILOT REGISTRATION
+    // 2. PILOT REGISTRATION (WITH PASSWORD HASHING)
     if (path === "/api/v1/auth/register" && req.method === "POST") {
       const { username, email, password, country_code } = await req.json();
-      if (!username || !email) {
-        return new Response(JSON.stringify({ error: "Missing callsign or email" }), { status: 400, headers: CORS_HEADERS });
+      if (!username || !email || !password) {
+        return new Response(JSON.stringify({ error: "Missing callsign, email, or password" }), { status: 400, headers: CORS_HEADERS });
       }
+
+      const passwordHash = await hashPassword(password);
+
       const { data: user, error } = await supabase
         .from("leaderboard")
         .insert([{
           username,
           email,
+          password_hash: passwordHash,
           country_code: country_code || "US",
           cash: 10000.00,
           real_money_wallet: 0.00,
@@ -112,7 +125,33 @@ serve(async (req: Request) => {
       return new Response(JSON.stringify({ success: true, user }), { status: 200, headers: CORS_HEADERS });
     }
 
-    // 3. VERIFY & RECORD REWARDED AD VIEW (50/50 RAKE SPLIT & 30% LOTTERY ALLOCATION)
+    // 3. PILOT LOGIN AUTHENTICATION (NEW ENDPOINT)
+    if (path === "/api/v1/auth/login" && req.method === "POST") {
+      const { email, password } = await req.json();
+      if (!email || !password) {
+        return new Response(JSON.stringify({ error: "Missing email or password" }), { status: 400, headers: CORS_HEADERS });
+      }
+
+      const passwordHash = await hashPassword(password);
+
+      const { data: user, error } = await supabase
+        .from("leaderboard")
+        .select("*")
+        .eq("email", email)
+        .single();
+
+      if (error || !user || user.password_hash !== passwordHash) {
+        return new Response(JSON.stringify({ error: "Invalid username or password credentials." }), { status: 401, headers: CORS_HEADERS });
+      }
+
+      if (user.is_blacklisted) {
+        return new Response(JSON.stringify({ error: "Account is suspended or blacklisted." }), { status: 403, headers: CORS_HEADERS });
+      }
+
+      return new Response(JSON.stringify({ success: true, user }), { status: 200, headers: CORS_HEADERS });
+    }
+
+    // 4. VERIFY & RECORD REWARDED AD VIEW
     if (path === "/api/v1/ads/verify-view" && req.method === "POST") {
       const signature = req.headers.get("X-Device-Signature") || "";
       const bodyText = await req.text();
@@ -124,7 +163,6 @@ serve(async (req: Request) => {
 
       const { user_id, ad_type, country_code, exchange_rate } = body;
       const { data: user } = await supabase.from("leaderboard").select("daily_ad_views, real_money_wallet, current_energy").eq("user_id", user_id).single();
-      
       if (!user) return new Response(JSON.stringify({ error: "User not found" }), { status: 404, headers: CORS_HEADERS });
 
       if (user.daily_ad_views >= 5) {
@@ -132,9 +170,8 @@ serve(async (req: Request) => {
         return new Response(JSON.stringify({ success: true, message: "Daily ad cap reached. +50 Fuel credited." }), { status: 200, headers: CORS_HEADERS });
       }
 
-      const playerShareUSD = 0.001; // Exact 50% split of $0.002 eCPM baseline
+      const playerShareUSD = 0.001;
       const playerShareLocal = playerShareUSD * (exchange_rate || 1.0);
-
       await supabase.from("leaderboard").update({
         daily_ad_views: user.daily_ad_views + 1,
         real_money_wallet: user.real_money_wallet + playerShareLocal
@@ -143,11 +180,10 @@ serve(async (req: Request) => {
       return new Response(JSON.stringify({ success: true, amount_credited: playerShareLocal }), { status: 200, headers: CORS_HEADERS });
     }
 
-    // 4. FINTECH EXTRACTION DISPATCH GATE ($1.00 USD BASELINE) - GLOBAL MULTI-GATEWAY ROUTING HUB
+    // 5. FINTECH EXTRACTION DISPATCH GATE
     if (path === "/api/v1/finance/withdraw" && req.method === "POST") {
       const { user_id, account_number, bank_code, amount, exchange_rate } = await req.json();
       const minThresholdLocal = 1.00 * (exchange_rate || 1.00);
-
       const { data: user, error: userError } = await supabase
         .from("leaderboard")
         .select("real_money_wallet, is_blacklisted, country_code")
@@ -159,24 +195,19 @@ serve(async (req: Request) => {
       }
 
       if (user.real_money_wallet < minThresholdLocal || amount < minThresholdLocal || amount > user.real_money_wallet) {
-        return new Response(JSON.stringify({ error: `Minimum extraction threshold is $1.00 USD equivalent or insufficient funds.` }), { status: 400, headers: CORS_HEADERS });
+        return new Response(JSON.stringify({ error: "Minimum extraction threshold is $1.00 USD equivalent or insufficient funds." }), { status: 400, headers: CORS_HEADERS });
       }
 
-      // Geographic Routing Switchboard & Multi-Gate Integration Matrix
       const country = (user.country_code || "US").toUpperCase();
       let payoutGateway = "PAYPAL";
-
       if (["NG", "GH", "KE", "ZA", "TZ", "UG", "RW"].includes(country)) {
         payoutGateway = "PAYSTACK";
       } else if (["US", "CA"].includes(country)) {
         payoutGateway = "STRIPE";
       } else if (["GB", "DE", "FR", "ES", "IT", "NL", "IE", "AT", "BE", "PT", "EU"].includes(country)) {
         payoutGateway = "WISE";
-      } else {
-        payoutGateway = "PAYPAL";
       }
 
-      // Atomic State Protection: Deduct balance safely via optimistic locking check
       const newWalletBalance = user.real_money_wallet - amount;
       const { error: updateError } = await supabase
         .from("leaderboard")
@@ -188,8 +219,7 @@ serve(async (req: Request) => {
         return new Response(JSON.stringify({ error: "Concurrent transaction conflict or balance duplication prevention triggered." }), { status: 409, headers: CORS_HEADERS });
       }
 
-      // Audit Ledger Entry with precise dynamic gateway tracking label
-      const { error: auditError } = await supabase.from("payout_audit_ledger").insert([{
+      await supabase.from("payout_audit_ledger").insert([{
         user_id,
         bank_account: account_number,
         bank_code,
@@ -199,24 +229,20 @@ serve(async (req: Request) => {
         paystack_reference: `${payoutGateway}-${user_id}-${Date.now()}`
       }]);
 
-      if (auditError) {
-        console.error("Failed to write payout audit ledger:", auditError);
-      }
-
-      return new Response(JSON.stringify({ 
-        success: true, 
-        remaining_balance: newWalletBalance, 
-        gateway_routed: payoutGateway 
+      return new Response(JSON.stringify({
+        success: true,
+        remaining_balance: newWalletBalance,
+        gateway_routed: payoutGateway
       }), { status: 200, headers: CORS_HEADERS });
     }
 
-    // 5. CRON LOTTERY DRAW EXECUTION (Preserving 30% Lottery Rule)
+    // 6. CRON LOTTERY DRAW EXECUTION
     if (path === "/api/v1/cron/trigger-draws" && req.method === "POST") {
       const { data: regionalResult } = await supabase.rpc("execute_all_regional_lottery_draws");
       const { data: sundayResult } = await supabase.rpc("execute_weekly_lottery_draw_event");
       return new Response(JSON.stringify({ success: true, regionalResult, sundayResult }), {
-        status: 200, 
-        headers: CORS_HEADERS 
+        status: 200,
+        headers: CORS_HEADERS
       });
     }
 
@@ -225,4 +251,3 @@ serve(async (req: Request) => {
     return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: CORS_HEADERS });
   }
 });
-
