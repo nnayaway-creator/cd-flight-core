@@ -1,11 +1,5 @@
 {
-  "functions": {
-    "server.ts": {
-      "runtime": "vercel-deno@3.2.0"
-    }
-  },
   "routes": [
-    { "src": "/api/(.*)", "dest": "server.ts" },
     { "src": "/(.*)", "dest": "/public/$1" }
   ]
 }
