@@ -45,7 +45,6 @@
         .animate-escape-flash { animation: escapeFlash 0.8s ease-out forwards; }
         .arcade-grid-line { stroke: rgba(245, 158, 11, 0.15); stroke-dasharray: 6, 6; }
         
-        /* Interactive Bottom Sheet Animation */
         #bottom-fintech-sheet {
             transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
         }
@@ -56,7 +55,6 @@
             transform: translateY(0);
         }
 
-        /* Ascending Cloud FX */
         @keyframes cloudsRise {
             0% { background-position: 0 0; }
             100% { background-position: 0 500px; }
@@ -72,7 +70,6 @@
 </head>
 <body class="flex justify-center items-center min-h-screen p-0 no-select relative overflow-hidden bg-[#030305]">
 
-    <!-- PORTRAIT MOBILE VIEWPORT CONTAINER -->
     <div id="viewport-canvas" class="w-full max-w-md bg-[#08090d] overflow-hidden flex flex-col h-screen relative z-10 shadow-2xl">
         
         <!-- PILOT ONBOARDING GATEWAY MODAL -->
@@ -84,7 +81,6 @@
                     Global Casual Gaming & Real-Money Extraction Engine. Login or register your pilot callsign to proceed.
                 </p>
 
-                <!-- AUTH MODE TABS -->
                 <div class="flex bg-black/80 p-1 rounded-xl border border-gray-800 text-[8px] font-black">
                     <button id="tab-login-btn" onclick="switchAuthMode('login')" class="flex-1 py-2 rounded-lg bg-amber-500 text-black shadow">LOGIN</button>
                     <button id="tab-reg-btn" onclick="switchAuthMode('register')" class="flex-1 py-2 rounded-lg text-gray-400 hover:text-white">REGISTER</button>
@@ -111,12 +107,12 @@
             </div>
         </div>
 
-        <!-- TOP STANDALONE AD BANNER SLOT -->
-        <div id="container-ad-top" class="shrink-0 bg-amber-500/5 border-b border-gray-900 h-[22px] flex items-center justify-center overflow-hidden text-[6px] font-mono tracking-widest text-amber-500/40 z-30">
+        <!-- TOP STANDALONE AD BANNER -->
+        <div id="container-ad-top" class="shrink-0 bg-amber-500/5 border-b border-gray-900 h-[20px] flex items-center justify-center overflow-hidden text-[6px] font-mono tracking-widest text-amber-500/40 z-30">
             CONNECTING AD MEDIATION WATERFALL (GOOGLE / YANDEX)...
         </div>
 
-        <!-- REAL-TIME TICKER STREAM -->
+        <!-- TICKER STREAM -->
         <div class="shrink-0 bg-amber-500 border-b border-amber-600 py-0.5 overflow-hidden whitespace-nowrap z-30">
             <div id="news-ticker-stream" class="inline-block animate-ticker text-[7px] font-black text-black uppercase tracking-wider">
                 [COLLECTIVE DISRUPTIVE FLIGHT CORE]: GLOBAL GEO-ROUTING ACTIVE • $1.00 USD BASELINE EXTRACTION LOCK • 50/50 DEVELOPER RAKE VERIFIED
@@ -124,7 +120,7 @@
         </div>
 
         <!-- COMPACT HUD CONSOLE -->
-        <div class="shrink-0 px-2 py-1.5 grid grid-cols-3 gap-1.5 bg-black/90 border-b border-gray-900 items-center z-30">
+        <div class="shrink-0 px-2 py-1 grid grid-cols-3 gap-1.5 bg-black/90 border-b border-gray-900 items-center z-30">
             <div class="px-1.5 py-1 bg-black/80 rounded-lg border border-gray-900 text-center flex items-center gap-1">
                 <span id="player-avatar-hud" class="text-xs">🧑‍✈️</span>
                 <div class="truncate text-left leading-tight">
@@ -145,19 +141,16 @@
             </div>
         </div>
 
-        <!-- MAIN IMMERSIVE FLIGHT CANVAS CONTAINER -->
-        <div id="central-viewport-display" class="flex-1 relative bg-black flex flex-col justify-between overflow-hidden">
+        <!-- MAIN FLIGHT CANVAS CONTAINER -->
+        <div id="central-viewport-display" class="flex-1 relative bg-black flex flex-col overflow-hidden">
             
-            <!-- IMMERSIVE ARCADE VIEWPORT -->
             <div id="flight-arcade-viewport" class="relative w-full h-full bg-gradient-to-b from-[#020308] via-[#0b0f19] to-[#141b2d] ascending-bg overflow-hidden flex flex-col justify-between p-2 shadow-inner">
                 
-                <!-- BACKGROUND BRANDING WATERMARK -->
                 <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none opacity-10 z-0">
                     <span class="text-sm font-mono font-bold tracking-[0.4em] text-amber-500 uppercase">COLLECTIVE DISRUPTIVE</span>
                     <span class="text-2xl font-black font-mono tracking-[0.2em] text-amber-400 text-center uppercase neon-glow mt-1">FLIGHT CORE</span>
                 </div>
 
-                <!-- TOP HUD OVERLAY: LIVE MULTIPLIER TICKER & ALTITUDE -->
                 <div class="absolute top-2 left-2 right-2 flex justify-between items-center z-20 font-mono pointer-events-none">
                     <div class="bg-black/80 border border-amber-500/40 px-2 py-1 rounded-xl shadow-lg">
                         <span class="text-[6px] text-gray-400 block uppercase font-bold">ALTITUDE TICKER</span>
@@ -173,14 +166,14 @@
                     </div>
                 </div>
 
-                <!-- OVERLAY: PERFECT ESCAPE / COLLISION NOTIFICATION (CLICK TO DISMISS) -->
-                <div id="flight-status-overlay" onclick="dismissCrashOverlay()" class="absolute inset-0 z-40 flex flex-col items-center justify-center pointer-events-auto opacity-0 pointer-events-none transition-opacity duration-200 bg-black/75 backdrop-blur-sm cursor-pointer">
-                    <span id="flight-status-title" class="text-2xl font-black font-mono tracking-widest text-emerald-400 drop-shadow-lg">PERFECT ESCAPE</span>
-                    <span id="flight-status-payout" class="text-sm font-mono font-bold text-white mt-1">+0.00 COINS</span>
-                    <span class="text-[8px] font-mono text-amber-400 uppercase tracking-widest mt-4 bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/30 animate-pulse">TAP ANYWHERE TO PLAY AGAIN</span>
+                <!-- OVERLAY NOTIFICATION -->
+                <div id="flight-status-overlay" onclick="dismissCrashOverlay()" class="absolute inset-0 z-40 flex flex-col items-center justify-center opacity-0 pointer-events-none transition-opacity duration-200 bg-black/80 backdrop-blur-sm cursor-pointer">
+                    <span id="flight-status-title" class="text-xl font-black font-mono tracking-widest text-emerald-400 drop-shadow-lg">PERFECT ESCAPE</span>
+                    <span id="flight-status-payout" class="text-xs font-mono font-bold text-white mt-1">+0.00 COINS</span>
+                    <span class="text-[8px] font-mono text-amber-400 uppercase tracking-widest mt-3 bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/30 animate-pulse">TAP ANYWHERE TO PLAY AGAIN</span>
                 </div>
 
-                <!-- 2D SVG FLIGHT CANVAS GRID & HOT-AIR BALLOON -->
+                <!-- 2D SVG FLIGHT CANVAS -->
                 <svg id="svg-flight-canvas" class="w-full h-full absolute inset-0 z-10" viewBox="0 0 300 220" preserveAspectRatio="none">
                     <defs>
                         <linearGradient id="balloonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -189,34 +182,27 @@
                             <stop offset="100%" stop-color="#8b5cf6" />
                         </linearGradient>
                     </defs>
-                    <!-- 3-LANE FLIGHT GRID LINES -->
                     <line x1="100" y1="0" x2="100" y2="220" class="arcade-grid-line" />
                     <line x1="200" y1="0" x2="200" y2="220" class="arcade-grid-line" />
                     
-                    <!-- DYNAMIC OBSTACLE NODE -->
                     <g id="svg-obstacle-group" transform="translate(150, -30)" class="transition-all duration-75">
                         <circle cx="0" cy="0" r="16" fill="#ef4444" fill-opacity="0.25" stroke="#ef4444" stroke-width="2"/>
                         <text id="svg-obstacle-icon" x="0" y="5" text-anchor="middle" font-size="14" fill="#ffffff"></text>
                     </g>
                     
-                    <!-- ASCENDING HOT-AIR BALLOON AVATAR WITH 'CD' BRANDING -->
                     <g id="svg-balloon-group" transform="translate(150, 175)" class="transition-transform duration-150 ease-out">
-                        <!-- Burner Flame -->
                         <polygon id="svg-turbo-flame" points="-4,12 0,22 4,12" fill="#f59e0b" class="opacity-0 transition-opacity" />
-                        <!-- Balloon Envelope -->
                         <path d="M 0 -18 C -16 -18, -18 -4, -10 10 C -6 15, 6 15, 10 10 C 18 -4, 16 -18, 0 -18 Z" fill="url(#balloonGrad)" stroke="#fbbf24" stroke-width="2" />
-                        <!-- CD Branding Badge -->
                         <circle cx="0" cy="-4" r="6" fill="#000000" fill-opacity="0.6" />
                         <text x="0" y="-1" text-anchor="middle" font-size="6" fill="#f59e0b" font-weight="900">CD</text>
-                        <!-- Riggings & Basket -->
                         <line x1="-5" y1="10" x2="-2" y2="16" stroke="#d1d5db" stroke-width="1" />
                         <line x1="5" y1="10" x2="2" y2="16" stroke="#d1d5db" stroke-width="1" />
                         <rect x="-5" y="16" width="10" height="6" rx="1.5" fill="#78350f" stroke="#b45309" stroke-width="1" />
                     </g>
                 </svg>
 
-                <!-- TOUCH FLIGHT CONTROLS BELOW CANVAS AREA -->
-                <div class="relative z-20 w-full mt-auto pt-2 bg-gradient-to-t from-black/95 via-black/80 to-transparent p-2 rounded-xl space-y-1.5 backdrop-blur-sm">
+                <!-- TOUCH FLIGHT CONTROLS -->
+                <div class="relative z-20 w-full mt-auto bg-gradient-to-t from-black via-black/90 to-transparent pt-3 pb-2 px-2 rounded-xl space-y-1.5">
                     <div class="grid grid-cols-2 gap-2">
                         <button id="btn-launch-flight" onclick="initiateBalloonFlight()" class="py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-mono font-black text-[10px] uppercase tracking-wider rounded-xl active:scale-95 transition-all shadow-lg shadow-amber-500/25 cursor-pointer">
                             LAUNCH FLIGHT (-100)
@@ -226,10 +212,10 @@
                         </button>
                     </div>
                     <div class="grid grid-cols-4 gap-1 font-mono text-[8px]">
-                        <button onclick="steerBalloonLane(-1)" class="py-2 bg-gray-900/90 hover:bg-gray-800 text-amber-400 border border-gray-800 rounded-lg font-bold uppercase active:scale-95 transition-all">LEFT</button>
-                        <button onclick="steerBalloonLane(1)" class="py-2 bg-gray-900/90 hover:bg-gray-800 text-amber-400 border border-gray-800 rounded-lg font-bold uppercase active:scale-95 transition-all">RIGHT</button>
-                        <button onclick="triggerTurboBurn()" class="py-2 bg-amber-500/20 border border-amber-500/40 text-amber-400 font-black uppercase rounded-lg active:scale-95 transition-all">TURBO</button>
-                        <button onclick="triggerBallastDump()" class="py-2 bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 font-black uppercase rounded-lg active:scale-95 transition-all">BALLAST</button>
+                        <button onclick="steerBalloonLane(-1)" class="py-2 bg-gray-900/90 hover:bg-gray-800 text-amber-400 border border-gray-800 rounded-lg font-bold uppercase active:scale-95 transition-all cursor-pointer">LEFT</button>
+                        <button onclick="steerBalloonLane(1)" class="py-2 bg-gray-900/90 hover:bg-gray-800 text-amber-400 border border-gray-800 rounded-lg font-bold uppercase active:scale-95 transition-all cursor-pointer">RIGHT</button>
+                        <button onclick="triggerTurboBurn()" class="py-2 bg-amber-500/20 border border-amber-500/40 text-amber-400 font-black uppercase rounded-lg active:scale-95 transition-all cursor-pointer">TURBO</button>
+                        <button onclick="triggerBallastDump()" class="py-2 bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 font-black uppercase rounded-lg active:scale-95 transition-all cursor-pointer">BALLAST</button>
                     </div>
                     <div class="space-y-0.5 pt-0.5">
                         <div class="flex justify-between text-[6px] font-mono font-bold tracking-wider text-gray-400 uppercase">
@@ -243,18 +229,15 @@
                 </div>
             </div>
 
-            <!-- INTERACTIVE PULL-UP DRAWER FOR FINTECH / COUNTERS -->
+            <!-- INTERACTIVE PULL-UP DRAWER -->
             <div id="bottom-fintech-sheet" class="collapsed absolute bottom-0 left-0 right-0 z-40 bg-[#08090d] border-t border-amber-500/40 rounded-t-2xl shadow-2xl flex flex-col font-mono max-h-[70vh]">
                 
-                <!-- CLICKABLE PULL-UP TOGGLE HANDLE -->
                 <div onclick="toggleFintechSheet()" class="w-full py-2 bg-[#0b0c12] rounded-t-2xl border-b border-gray-900 flex flex-col items-center justify-center cursor-pointer active:bg-gray-900/80 transition-colors">
                     <div class="w-10 h-1 bg-amber-500/60 rounded-full mb-1"></div>
                     <span id="sheet-handle-text" class="text-[7px] font-bold text-amber-400 uppercase tracking-widest">▲ TAP TO UNFOLD LEDGER & FINTECH HUB ▲</span>
                 </div>
 
-                <!-- EXPANDABLE DRAWER CONTENT CONTAINER -->
                 <div class="p-3 overflow-y-auto space-y-2 text-[7px]">
-                    <!-- LIVE STATISTICS COUNTER PANEL -->
                     <div id="dashboard-grind-panel" class="p-2 bg-[#0b0c12] border border-gray-800 rounded-xl space-y-1">
                         <div class="font-black text-amber-500 uppercase tracking-widest flex justify-between items-center border-b border-gray-900 pb-0.5">
                             <span class="flex items-center gap-1">
@@ -279,7 +262,6 @@
                         </div>
                     </div>
 
-                    <!-- MONETIZATION HUB: DUAL AD ENGINE -->
                     <div class="p-2 bg-[#0b0c12] border border-gray-800 rounded-xl text-center space-y-1">
                         <div class="text-[7px] font-black text-amber-500 uppercase tracking-widest flex justify-between items-center border-b border-gray-900 pb-0.5">
                             <span>50/50 REWARDED AD STATION</span>
@@ -295,27 +277,21 @@
                         </div>
                     </div>
 
-                    <!-- GEOGRAPHIC PROVINCE / STATE SELECTOR -->
                     <div class="bg-black/60 border border-gray-900 p-2 rounded-xl space-y-1">
                         <div class="text-[7px] font-black text-amber-500 uppercase tracking-widest flex justify-between items-center border-b border-gray-900 pb-0.5">
                             <span>GEOGRAPHIC COORDINATE LOCK</span>
                             <span id="detected-country-code" class="text-[5px] text-gray-500 uppercase font-bold">DETECTING...</span>
                         </div>
-                        <select id="select-state-node" class="w-full p-1 bg-black border border-gray-800 rounded-lg text-[8px] text-amber-400 focus:outline-none">
-                            <!-- Populated dynamically via Geo-IP -->
-                        </select>
+                        <select id="select-state-node" class="w-full p-1 bg-black border border-gray-800 rounded-lg text-[8px] text-amber-400 focus:outline-none"></select>
                     </div>
 
-                    <!-- FINTECH EXTRACTION GATEWAY -->
                     <div class="p-2 bg-black/60 border border-gray-900 rounded-xl space-y-1">
                         <div class="text-[7px] font-black text-amber-500 uppercase tracking-wider flex justify-between">
                             <span>FINTECH EXTRACTION GATEWAY</span>
                             <span id="detected-currency-label" class="text-[6px] text-emerald-400 font-bold">USD Baseline ($1.00)</span>
                         </div>
                         <div class="grid grid-cols-3 gap-1">
-                            <select id="nuban-bank-code" class="col-span-1 p-1 bg-black border border-gray-800 rounded text-[7px] text-amber-400 focus:outline-none">
-                                <!-- Populated via Geo-IP -->
-                            </select>
+                            <select id="nuban-bank-code" class="col-span-1 p-1 bg-black border border-gray-800 rounded text-[7px] text-amber-400 focus:outline-none"></select>
                             <input type="text" id="nuban-account-number" placeholder="Account Number" class="col-span-2 p-1 bg-black border border-gray-800 rounded text-[7px] text-white focus:outline-none text-center">
                         </div>
                         <div id="nuban-verification-status" class="text-[5px] text-gray-500 text-center uppercase py-0.5 bg-black/40 rounded border border-gray-900">
@@ -334,26 +310,23 @@
 
         </div>
 
-        <!-- STANDALONE BOTTOM AD BANNER (STAYS AT VERY BOTTOM OUTSIDE SHEET) -->
-        <div id="container-ad-bottom" class="shrink-0 bg-amber-500/5 border-t border-gray-900/60 h-[28px] flex items-center justify-center overflow-hidden text-[6px] font-mono tracking-widest text-amber-500/40 z-30">
+        <div id="container-ad-bottom" class="shrink-0 bg-amber-500/5 border-t border-gray-900/60 h-[24px] flex items-center justify-center overflow-hidden text-[6px] font-mono tracking-widest text-amber-500/40 z-30">
             LOADING AD MEDIATION BANNERS...
         </div>
 
     </div>
 
-    <!-- EXTERNAL APPLICATION SCRIPTS -->
     <script src="./app.js"></script>
     <script>
-        // INLINE UI INITIALIZATION AND VIEWPORT EVENT BINDINGS
         let flightActive = false;
-        let currentLane = 1; // 0: Left, 1: Center, 2: Right
+        let currentLane = 1;
         let altitude = 0;
         let flightMultiplier = 1.00;
         let flightLoopTimer = null;
         let obstaclePosition = { lane: 1, y: -30 };
         let obstacleSpeed = 2.5;
         let currentAtmosphere = "Troposphere";
-        let authMode = 'login'; // 'login' or 'register'
+        let authMode = 'login';
         let sheetExpanded = false;
         const laneXCoords = [75, 150, 225];
 
@@ -369,7 +342,6 @@
 
         setInterval(updateEngineFuelGauge, 3000);
 
-        // Fold / Unfold Bottom Sheet Drawer
         function toggleFintechSheet() {
             const sheet = document.getElementById('bottom-fintech-sheet');
             const handleText = document.getElementById('sheet-handle-text');
@@ -386,7 +358,6 @@
             }
         }
 
-        // Dismiss crash/escape overlay on tap to reset immediately
         function dismissCrashOverlay() {
             const overlay = document.getElementById("flight-status-overlay");
             if (overlay) {
@@ -395,7 +366,6 @@
             }
         }
 
-        // Tab switcher for Login / Register UI
         function switchAuthMode(mode) {
             authMode = mode;
             const loginBtn = document.getElementById('tab-login-btn');
@@ -413,7 +383,6 @@
             }
         }
 
-        // Fully responsive authentication dispatcher
         async function executeSecurePlayerAuthentication() {
             const usernameInput = document.getElementById("reg-username");
             const emailInput = document.getElementById("reg-email");
@@ -456,7 +425,6 @@
                     throw new Error(result.error || "Authentication failed.");
                 }
 
-                // Bind user profile data
                 if (window.CDEngine && result.user) {
                     window.CDEngine.user.id = result.user.user_id || result.user.id;
                     window.CDEngine.user.username = result.user.username;
@@ -475,7 +443,6 @@
                 }
 
             } catch (err) {
-                // Fallback for standalone offline testing so the button is never permanently stuck
                 if (username && password) {
                     console.warn("Backend auth unreachable, allowing sandbox session:", err);
                     const modal = document.getElementById("onboarding-gate-modal");
@@ -493,7 +460,6 @@
             }
         }
 
-        // Flight Game Logic Controllers
         function initiateBalloonFlight() {
             if (flightActive) return;
             if (window.CDEngine && window.CDEngine.user.coins < 100) {
@@ -512,7 +478,6 @@
             obstacleSpeed = 2.5;
             obstaclePosition = { lane: Math.floor(Math.random() * 3), y: -30 };
 
-            // Trigger ascending background animation
             const viewport = document.getElementById("flight-arcade-viewport");
             if(viewport) viewport.classList.add("ascending-active");
 
@@ -631,7 +596,7 @@
 
             if(title) {
                 title.innerText = "PERFECT ESCAPE!";
-                title.className = "text-2xl font-black font-mono tracking-widest text-emerald-400 drop-shadow-lg animate-bounce";
+                title.className = "text-xl font-black font-mono tracking-widest text-emerald-400 drop-shadow-lg animate-bounce";
             }
             if(payoutText) payoutText.innerText = `+${payoutCoins.toLocaleString()} COINS (${flightMultiplier.toFixed(2)}x)`;
 
@@ -660,7 +625,7 @@
 
             if(title) {
                 title.innerText = "OBSTACLE STRIKE!";
-                title.className = "text-2xl font-black font-mono tracking-widest text-red-500 drop-shadow-lg";
+                title.className = "text-xl font-black font-mono tracking-widest text-red-500 drop-shadow-lg";
             }
             if(payoutText) payoutText.innerText = "BALLOON POPPED - 0 COINS";
 
