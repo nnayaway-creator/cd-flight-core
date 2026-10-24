@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cd-flight-core-v1';
+const CACHE_NAME = 'cd-flight-core-v2';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
