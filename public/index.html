@@ -105,7 +105,7 @@
     <!-- TICKER STREAM -->
     <div class="shrink-0 bg-amber-500 border-b border-amber-600 py-0.5 overflow-hidden whitespace-nowrap z-30">
         <div id="news-ticker-stream" class="inline-block animate-ticker text-[7px] font-black text-black uppercase tracking-wider">
-            [COLLECTIVE DISRUPTIVE JET CORE]: GLOBAL AUTO-GEO ROUTING ACTIVE • $1.00 USD BASELINE EXTRACTION LOCK • 50/50 DEVELOPER RAKE VERIFIED • 4 REGIONAL WINNERS / 7 SUNDAY WINNERS ACTIVE
+            [COLLECTIVE DISRUPTIVE JET CORE]: GLOBAL AUTO-GEO ROUTING ACTIVE • $1.00 USD BASELINE EXTRACTION LOCK • 4-STAGE PROGRESSION SYSTEM ACTIVE • 4 REGIONAL / 7 SUNDAY WINNERS
         </div>
     </div>
 
@@ -137,26 +137,36 @@
         <!-- HIGH-PERFORMANCE CANVAS 2D RENDERER -->
         <canvas id="game-canvas" class="w-full h-full absolute inset-0 z-10"></canvas>
 
-        <!-- HUD STATS OVERLAY -->
+        <!-- HUD STATS & STAGE / PAUSE OVERLAY -->
         <div class="absolute top-2 left-2 right-2 flex justify-between items-center z-20 font-mono pointer-events-none">
-            <div class="bg-black/80 border border-amber-500/40 px-2.5 py-1 rounded-xl shadow-lg">
-                <span class="text-[6px] text-gray-400 block uppercase font-bold">CURRENT SCORE</span>
-                <span id="hud-live-score" class="text-[10px] font-black text-amber-400">0</span>
+            <div class="bg-black/80 border border-amber-500/40 px-2 py-1 rounded-xl shadow-lg pointer-events-auto">
+                <span class="text-[5px] text-gray-400 block uppercase font-bold" id="hud-stage-name">STAGE 1: ALPHA</span>
+                <span id="hud-live-score" class="text-[9px] font-black text-amber-400">Score: 0</span>
             </div>
-            <div id="hud-weapon-badge" class="bg-amber-500/20 border border-amber-500 px-3 py-1 rounded-2xl text-center backdrop-blur-md shadow-lg">
-                <span class="text-[6px] text-amber-300 block font-bold uppercase">WEAPON</span>
-                <span id="hud-weapon-type" class="text-[8px] font-black text-amber-400">PLASMA CANNON</span>
+            <div class="flex items-center gap-1 pointer-events-auto">
+                <div id="hud-weapon-badge" class="bg-amber-500/20 border border-amber-500 px-2 py-1 rounded-xl text-center backdrop-blur-md shadow-lg">
+                    <span id="hud-weapon-type" class="text-[7px] font-black text-amber-400">PLASMA</span>
+                </div>
+                <button onclick="toggleGamePause()" class="bg-amber-500/20 hover:bg-amber-500/40 border border-amber-500 px-2.5 py-1 rounded-xl text-[7px] font-black text-amber-400 active:scale-95 transition-all">
+                    ⏸ PAUSE
+                </button>
             </div>
-            <div class="bg-black/80 border border-emerald-500/40 px-2.5 py-1 rounded-xl text-right shadow-lg">
-                <span class="text-[6px] text-gray-400 block uppercase font-bold">SHIELD STATUS</span>
-                <span id="hud-shield-text" class="text-[8px] font-bold text-emerald-400">NORMAL</span>
+        </div>
+
+        <!-- PAUSE MENU OVERLAY -->
+        <div id="pause-menu-overlay" class="absolute inset-0 z-40 bg-black/90 backdrop-blur-md hidden flex flex-col items-center justify-center p-4 text-center font-mono">
+            <h2 class="text-lg font-black text-amber-400 mb-2 neon-glow tracking-widest">GAME PAUSED</h2>
+            <p class="text-[8px] text-gray-400 mb-4">Flight telemetry on hold. Take a breather, pilot.</p>
+            <div class="space-y-2 w-48">
+                <button onclick="toggleGamePause()" class="w-full py-2.5 bg-amber-500 text-black font-black uppercase text-[8px] rounded-xl shadow active:scale-95">RESUME FLIGHT</button>
+                <button onclick="restartGameSession()" class="w-full py-2.5 bg-gray-800 text-amber-400 border border-amber-500/30 font-bold uppercase text-[8px] rounded-xl active:scale-95">RESTART MISSION</button>
             </div>
         </div>
 
         <!-- GAME OVER / START OVERLAY WITH UNCAPPED REVIVE PROMPT -->
         <div id="flight-status-overlay" onclick="startJetGame()" class="absolute inset-0 z-40 flex flex-col items-center justify-center bg-black/85 backdrop-blur-md cursor-pointer transition-opacity duration-200 text-center p-4">
             <span id="flight-status-title" class="text-xl font-black font-mono tracking-widest text-amber-400 drop-shadow-lg neon-glow">TAP TO LAUNCH JET</span>
-            <span id="flight-status-payout" class="text-xs font-mono font-bold text-white mt-2 leading-relaxed px-2">DRAG / TOUCH TO STEER • AUTO FIRE ACTIVE</span>
+            <span id="flight-status-payout" class="text-xs font-mono font-bold text-white mt-2 leading-relaxed px-2">DRAG / TOUCH TO STEER • CONTINUOUS AUTO FIRE</span>
             <span id="flight-status-action-btn" class="text-[8px] font-mono text-amber-400 uppercase tracking-widest mt-4 bg-amber-500/15 px-4 py-2 rounded-full border border-amber-500/40 animate-pulse">TAP ANYWHERE TO PLAY</span>
         </div>
     </div>
@@ -171,7 +181,7 @@
         
         <div class="p-3 overflow-y-auto space-y-2 text-[7px]">
             
-            <!-- STRICT AUTOMATIC GEO-LOCK DISPLAY (ZERO MANUAL DROPDOWNS TO PREVENT CHEATING) -->
+            <!-- STRICT AUTOMATIC GEO-LOCK DISPLAY -->
             <div class="bg-black/80 border border-amber-500/30 p-2.5 rounded-xl space-y-2">
                 <div class="text-[7px] font-black text-amber-500 uppercase tracking-widest flex justify-between items-center border-b border-gray-900 pb-1">
                     <span class="flex items-center gap-1">
@@ -196,7 +206,6 @@
                     </div>
                 </div>
 
-                <!-- READ-ONLY GEO-LOCK METRICS -->
                 <div class="grid grid-cols-2 gap-1 pt-1 font-mono">
                     <div class="bg-black/60 p-1.5 border border-gray-900 rounded">
                         <span class="text-[5px] text-gray-500 uppercase block font-bold">LOCKED COUNTRY</span>
@@ -209,7 +218,7 @@
                 </div>
             </div>
 
-            <!-- REGIONAL LOTTERY TICKET STATION (5/5 DAILY TICKET TRACKER) -->
+            <!-- REGIONAL LOTTERY TICKET STATION -->
             <div class="p-2.5 bg-[#0b0c12] border border-gray-800 rounded-xl text-center space-y-1.5">
                 <div class="text-[7px] font-black text-amber-500 uppercase tracking-widest flex justify-between items-center border-b border-gray-900 pb-1">
                     <span>REGIONAL LOTTERY TICKET STATION</span>
@@ -238,31 +247,6 @@
                 </div>
             </div>
 
-            <!-- TELEMETRY & ARBITRAGE LEDGER -->
-            <div id="dashboard-grind-panel" class="p-2 bg-[#0b0c12] border border-gray-800 rounded-xl space-y-1">
-                <div class="font-black text-amber-500 uppercase tracking-widest flex justify-between items-center border-b border-gray-900 pb-0.5">
-                    <span class="flex items-center gap-1">
-                        <span class="w-1 h-1 rounded-full bg-amber-500 animate-ping"></span>
-                        ACTIVE ARBITRAGE LEDGER
-                    </span>
-                    <span class="text-[5px] bg-amber-500/10 px-1 py-0.5 rounded text-amber-400 border border-amber-500/20 font-bold">TELEMETRY</span>
-                </div>
-                <div class="grid grid-cols-3 gap-1 text-center pt-0.5">
-                    <div class="p-1 bg-black/60 border border-gray-900 rounded-lg">
-                        <span class="text-gray-500 text-[5px] font-bold uppercase block">POST-CAP VIEWS</span>
-                        <span id="stat-post-ads" class="text-amber-400 font-black">0 Views</span>
-                    </div>
-                    <div class="p-1 bg-black/60 border border-gray-900 rounded-lg">
-                        <span class="text-gray-500 text-[5px] font-bold uppercase block">COINS FARMED</span>
-                        <span id="stat-coins-farmed" class="text-amber-400 font-black">0.00</span>
-                    </div>
-                    <div class="p-1 bg-black/60 border border-gray-900 rounded-lg">
-                        <span class="text-gray-500 text-[5px] font-bold uppercase block">VAULT TASKS</span>
-                        <span id="stat-vault-tasks" class="text-emerald-400 font-bold">0 / INF</span>
-                    </div>
-                </div>
-            </div>
-
             <!-- FINTECH EXTRACTION GATEWAY -->
             <div class="p-2 bg-black/60 border border-gray-900 rounded-xl space-y-1">
                 <div class="text-[7px] font-black text-amber-500 uppercase tracking-wider flex justify-between">
@@ -286,7 +270,7 @@
         </div>
     </div>
 
-    <!-- BOTTOM STICKY BANNER AD (FIXED VISIBILITY) -->
+    <!-- BOTTOM STICKY BANNER AD -->
     <div id="container-ad-bottom" class="shrink-0 bg-amber-500/10 border-t border-gray-900 h-[28px] flex items-center justify-center overflow-hidden text-[7px] font-mono font-bold tracking-widest text-amber-400 z-30">
         YANDEX & GOOGLE MEDIATION BANNERS READY
     </div>
@@ -294,7 +278,6 @@
 
 <script src="./app.js"></script>
 <script>
-    // COMPREHENSIVE DYNAMIC CURRENCY & GEOLOCATION MAP
     const COUNTRY_CURRENCY_MAP = {
         "NG": { symbol: "₦", name: "NGN", baselineAmount: 1600, baselineStr: "₦1,600" },
         "US": { symbol: "$", name: "USD", baselineAmount: 1.00, baselineStr: "$1.00" },
@@ -308,9 +291,9 @@
         "BR": { symbol: "R$", name: "BRL", baselineAmount: 5.00, baselineStr: "R$5.00" }
     };
 
-    // ENGINE STATE
     let canvas, ctx;
     let gameActive = false;
+    let gamePaused = false;
     let gameLoopId = null;
     let liveScore = 0;
     let highScore = parseInt(localStorage.getItem('cd_jet_highscore') || '0', 10);
@@ -323,7 +306,8 @@
     let weaponMode = 'PLASMA'; 
     let shieldActive = false;
     let spawnFrameCounter = 0;
-    let momentumSpeed = 1.8; // Smooth calibrated speed
+    let momentumSpeed = 2.0;
+    let currentStage = 1;
     let sheetExpanded = false;
     let authMode = 'login';
     let deferredPrompt = null;
@@ -333,28 +317,21 @@
     let activeCurrencySymbol = "₦";
     let currentCurrencyData = COUNTRY_CURRENCY_MAP["NG"];
 
-    // PWA Install Prompt Intercept
     window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
         deferredPrompt = e;
-        console.log("PWA Auto-Install Prompt Intercepted.");
     });
 
     window.addEventListener('DOMContentLoaded', async () => {
         setupCanvas();
-
         const highScoreNode = document.getElementById("hud-high-score");
         if (highScoreNode) highScoreNode.innerText = highScore.toLocaleString();
         
-        // Automatic Geo-Location & Currency Locking
         if (window.CDEngine) {
             try {
                 await window.CDEngine.initializeGeoLocationAndFintech();
-                const countryCode = window.CDEngine.geo?.countryCode || "NG";
-                const regionName = window.CDEngine.geo?.regionName || "Anambra State";
-                applyAutomaticGeoAndCurrencyLock(countryCode, regionName);
+                applyAutomaticGeoAndCurrencyLock(window.CDEngine.geo?.countryCode || "NG", window.CDEngine.geo?.regionName || "Anambra State");
             } catch(e) {
-                console.warn("Geo init fallback:", e);
                 applyAutomaticGeoAndCurrencyLock("NG", "Anambra State");
             }
         } else {
@@ -371,12 +348,12 @@
         window.addEventListener('resize', resizeCanvas);
         
         stars = [];
-        for (let i = 0; i < 50; i++) {
+        for (let i = 0; i < 60; i++) {
             stars.push({
                 x: Math.random() * canvas.width,
                 y: Math.random() * canvas.height,
                 size: Math.random() * 2 + 0.5,
-                speed: Math.random() * 1.2 + 0.3,
+                speed: Math.random() * 1.5 + 0.4,
                 opacity: Math.random()
             });
         }
@@ -392,34 +369,24 @@
         }
     }
 
-    // STRICT AUTOMATIC GEO-LOCK & DYNAMIC CURRENCY CALCULATION
     function applyAutomaticGeoAndCurrencyLock(countryCode, regionName) {
         currentCurrencyData = COUNTRY_CURRENCY_MAP[countryCode] || COUNTRY_CURRENCY_MAP["NG"];
         activeCurrencySymbol = currentCurrencyData.symbol;
 
-        // Update Wallet & Threshold labels dynamically based on user's country currency
         const walletHud = document.getElementById("hud-settlement-balance");
         if (walletHud) walletHud.innerText = `${activeCurrencySymbol}0.00`;
-
         const lockedZone = document.getElementById("display-locked-zone");
         if (lockedZone) lockedZone.innerText = `AUTO-LOCKED: ${countryCode}`;
-
         const textCountry = document.getElementById("text-locked-country");
         if (textCountry) textCountry.innerText = `${countryCode} (${currentCurrencyData.name})`;
-
         const textRegion = document.getElementById("text-locked-region");
         if (textRegion) textRegion.innerText = regionName;
-
         const zoneHud = document.getElementById("player-zone-hud");
         if (zoneHud) zoneHud.innerText = `Loc: ${regionName}, ${countryCode}`;
-
         const currLabel = document.getElementById("detected-currency-label");
         if (currLabel) currLabel.innerText = `${currentCurrencyData.name} Baseline (${currentCurrencyData.baselineStr})`;
-
         const extractionBtn = document.getElementById("btn-settle-claim");
-        if (extractionBtn) {
-            extractionBtn.innerText = `EXTRACTION LOCKED: MIN ${currentCurrencyData.baselineStr} EQUIVALENT`;
-        }
+        if (extractionBtn) extractionBtn.innerText = `EXTRACTION LOCKED: MIN ${currentCurrencyData.baselineStr} EQUIVALENT`;
     }
 
     function toggleFintechSheet() {
@@ -434,6 +401,19 @@
             sheet.classList.remove('expanded');
             sheet.classList.add('collapsed');
             if(handleText) handleText.innerText = "▲ TAP TO UNFOLD LEDGER & FINTECH HUB ▲";
+        }
+    }
+
+    function toggleGamePause() {
+        if (!gameActive) return;
+        gamePaused = !gamePaused;
+        const pauseMenu = document.getElementById("pause-menu-overlay");
+        if (gamePaused) {
+            if (pauseMenu) pauseMenu.classList.remove("hidden");
+            if (gameLoopId) cancelAnimationFrame(gameLoopId);
+        } else {
+            if (pauseMenu) pauseMenu.classList.add("hidden");
+            runCanvasGameLoop();
         }
     }
 
@@ -480,37 +460,22 @@
             const response = await fetch(endpoint, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    username,
-                    email,
-                    password,
-                    country_code: window.CDEngine?.geo?.countryCode || 'NG'
-                })
+                body: JSON.stringify({ username, email, password, country_code: window.CDEngine?.geo?.countryCode || 'NG' })
             });
 
             const result = await response.json();
-            if (!response.ok || result.error) {
-                throw new Error(result.error || "Authentication failed.");
-            }
+            if (!response.ok || result.error) throw new Error(result.error || "Authentication failed.");
 
             if (window.CDEngine && result.user) {
                 window.CDEngine.user.id = result.user.user_id || result.user.id;
                 window.CDEngine.user.username = result.user.username;
-                window.CDEngine.user.coins = result.user.cash || 10000.00;
-                window.CDEngine.user.realMoneyWallet = result.user.real_money_wallet || 0.00;
             }
 
             const titleHud = document.getElementById("player-title-hud");
             if (titleHud) titleHud.innerText = username;
-
             const modal = document.getElementById("onboarding-gate-modal");
             if (modal) modal.classList.add("hidden");
-
-            if (window.CDEngine && typeof window.CDEngine.updateHUDDisplay === 'function') {
-                window.CDEngine.updateHUDDisplay();
-            }
         } catch (err) {
-            console.warn("Backend auth fallback session:", err);
             const modal = document.getElementById("onboarding-gate-modal");
             if (modal) modal.classList.add("hidden");
             const titleHud = document.getElementById("player-title-hud");
@@ -525,7 +490,7 @@
 
     function setupTouchAndMouseControls() {
         const handlePointerMove = (e) => {
-            if (!gameActive || !canvas) return;
+            if (!gameActive || gamePaused || !canvas) return;
             const rect = canvas.getBoundingClientRect();
             const clientX = e.touches ? e.touches[0].clientX : e.clientX;
             const relX = clientX - rect.left;
@@ -538,8 +503,10 @@
     function startJetGame() {
         if (gameActive) return;
         gameActive = true;
+        gamePaused = false;
         liveScore = 0;
-        momentumSpeed = 1.8; // Calibrated smooth speed
+        momentumSpeed = 2.0;
+        currentStage = 1;
         bullets = [];
         entities = [];
         particles = [];
@@ -550,70 +517,102 @@
         if (overlay) {
             overlay.style.opacity = "0";
             overlay.classList.add("pointer-events-none");
-            overlay.onclick = startJetGame; 
         }
+        const pauseMenu = document.getElementById("pause-menu-overlay");
+        if (pauseMenu) pauseMenu.classList.add("hidden");
 
         if (gameLoopId) cancelAnimationFrame(gameLoopId);
         runCanvasGameLoop();
     }
 
-    function runCanvasGameLoop() {
-        if (!gameActive) return;
+    function restartGameSession() {
+        const pauseMenu = document.getElementById("pause-menu-overlay");
+        if (pauseMenu) pauseMenu.classList.add("hidden");
+        gameActive = false;
+        gamePaused = false;
+        startJetGame();
+    }
 
-        liveScore += 1;
+    function runCanvasGameLoop() {
+        if (!gameActive || gamePaused) return;
+
+        // Stage progression based on liveScore
+        if (liveScore < 500) {
+            currentStage = 1;
+            momentumSpeed = 2.0;
+        } else if (liveScore < 1500) {
+            currentStage = 2;
+            momentumSpeed = 2.6;
+        } else if (liveScore < 3500) {
+            currentStage = 3;
+            momentumSpeed = 3.3;
+        } else {
+            currentStage = 4;
+            momentumSpeed = 4.2;
+        }
+
+        const stageNames = ["STAGE 1: ALPHA", "STAGE 2: BETA", "STAGE 3: ORBITAL", "STAGE 4: QUANTUM"];
+        const stageNode = document.getElementById("hud-stage-name");
+        if (stageNode) stageNode.innerText = stageNames[currentStage - 1];
+
+        liveScore += 1; // Score counts for survival time
         spawnFrameCounter++;
-        momentumSpeed = 1.8 + Math.min(3.5, liveScore / 400);
 
         const liveScoreNode = document.getElementById("hud-live-score");
-        if (liveScoreNode) liveScoreNode.innerText = liveScore;
+        if (liveScoreNode) liveScoreNode.innerText = `Score: ${liveScore}`;
 
-        ctx.fillStyle = '#030305';
+        // Dynamic background tint based on stage
+        let bgColors = ['#030305', '#060814', '#12061a', '#1a0303'];
+        ctx.fillStyle = bgColors[currentStage - 1];
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
         // Starfield
         ctx.fillStyle = '#ffffff';
         stars.forEach(s => {
-            s.y += s.speed * (momentumSpeed / 1.8);
+            s.y += s.speed * (momentumSpeed / 2.0);
             if (s.y > canvas.height) s.y = 0;
             ctx.globalAlpha = s.opacity;
             ctx.fillRect(s.x, s.y, s.size, s.size);
         });
         ctx.globalAlpha = 1.0;
 
-        // Auto-fire bullets
-        let fireInterval = weaponMode === 'PLASMA' ? 7 : 5;
+        // Continuous Auto-Fire bullets (DOES NOT COUNT SCORE UNLESS HITTING OBSTACLES)
+        let fireInterval = weaponMode === 'PLASMA' ? 8 : 6;
         if (spawnFrameCounter % fireInterval === 0) {
             if (weaponMode === 'LASER') {
-                bullets.push({ x: jetX - 10, y: jetY - 18, vx: 0, vy: -12, type: 'LASER' });
-                bullets.push({ x: jetX + 10, y: jetY - 18, vx: 0, vy: -12, type: 'LASER' });
+                bullets.push({ x: jetX - 10, y: jetY - 18, vx: 0, vy: -13, type: 'LASER' });
+                bullets.push({ x: jetX + 10, y: jetY - 18, vx: 0, vy: -13, type: 'LASER' });
             } else if (weaponMode === 'SPREAD') {
-                bullets.push({ x: jetX - 6, y: jetY - 18, vx: -2.0, vy: -10, type: 'SPREAD' });
-                bullets.push({ x: jetX, y: jetY - 20, vx: 0, vy: -11, type: 'SPREAD' });
-                bullets.push({ x: jetX + 6, y: jetY - 18, vx: 2.0, vy: -10, type: 'SPREAD' });
+                bullets.push({ x: jetX - 6, y: jetY - 18, vx: -2.2, vy: -11, type: 'SPREAD' });
+                bullets.push({ x: jetX, y: jetY - 20, vx: 0, vy: -12, type: 'SPREAD' });
+                bullets.push({ x: jetX + 6, y: jetY - 18, vx: 2.2, vy: -11, type: 'SPREAD' });
             } else {
-                bullets.push({ x: jetX, y: jetY - 18, vx: 0, vy: -10, type: 'PLASMA' });
+                bullets.push({ x: jetX, y: jetY - 18, vx: 0, vy: -11, type: 'PLASMA' });
             }
         }
 
-        // Obstacle & Powerup Spawning
-        let spawnRate = Math.max(16, Math.floor(32 - momentumSpeed * 2));
+        // Obstacle vs Package frequency adjustment: Obstacles are much more frequent (85% obstacles, 15% packages)
+        let spawnRate = Math.max(14, Math.floor(30 - currentStage * 3));
         if (spawnFrameCounter % spawnRate === 0) {
-            let entType = Math.random() > 0.82 ? 'POWERUP' : 'OBSTACLE';
-            let subType = entType === 'OBSTACLE' ? (Math.random() > 0.5 ? 'METEOR' : 'SATELLITE') : (Math.random() > 0.5 ? 'SHIELD' : 'GIFT_BOX');
+            let entType = Math.random() > 0.85 ? 'POWERUP' : 'OBSTACLE';
+            let subType = entType === 'OBSTACLE' ? (Math.random() > 0.4 ? 'METEOR' : 'SATELLITE') : (Math.random() > 0.5 ? 'SHIELD' : 'GIFT_BOX');
+            let obstacleHp = currentStage >= 3 && subType === 'SATELLITE' ? 3 : (currentStage >= 2 ? 2 : 1);
+            
             entities.push({
                 x: Math.random() * (canvas.width - 50) + 25,
                 y: -30,
-                vx: (Math.random() - 0.5) * 1.0,
-                vy: momentumSpeed * (entType === 'POWERUP' ? 0.9 : 1.0),
+                vx: (Math.random() - 0.5) * (1.0 + currentStage * 0.2),
+                vy: momentumSpeed * (entType === 'POWERUP' ? 0.9 : (1.0 + currentStage * 0.1)),
                 type: entType,
                 subType: subType,
-                r: entType === 'POWERUP' ? 14 : 18,
-                hp: subType === 'SATELLITE' ? 2 : 1,
+                r: entType === 'POWERUP' ? 14 : (16 + currentStage * 2),
+                hp: obstacleHp,
+                maxHp: obstacleHp,
                 rot: 0
             });
         }
 
-        // Bullets update & obstacle destruction logic
+        // Bullets update & obstacle destruction score rewards
         for (let i = bullets.length - 1; i >= 0; i--) {
             let b = bullets[i];
             b.x += b.vx;
@@ -649,14 +648,14 @@
                 let e = entities[j];
                 let distToEnt = Math.hypot(b.x - e.x, b.y - e.y);
                 if (distToEnt < e.r + 6) {
-                    createParticleExplosion(b.x, b.y, b.type === 'LASER' ? '#f43f5e' : '#38bdf8', 6);
+                    createParticleExplosion(b.x, b.y, b.type === 'LASER' ? '#f43f5e' : '#38bdf8', 5);
                     bullets.splice(i, 1);
 
                     if (e.type === 'OBSTACLE') {
                         e.hp -= 1;
                         if (e.hp <= 0) {
-                            createParticleExplosion(e.x, e.y, e.subType === 'SATELLITE' ? '#38bdf8' : '#ef4444', 16);
-                            liveScore += 50; // Bonus score for shooting down obstacles
+                            createParticleExplosion(e.x, e.y, e.subType === 'SATELLITE' ? '#38bdf8' : '#ef4444', 18);
+                            liveScore += 100 * currentStage; // Score earned strictly by destroying obstacles
                             entities.splice(j, 1);
                         }
                     }
@@ -670,7 +669,7 @@
             let e = entities[i];
             e.x += e.vx;
             e.y += e.vy;
-            e.rot += 0.02;
+            e.rot += 0.03;
 
             ctx.save();
             ctx.translate(e.x, e.y);
@@ -733,7 +732,7 @@
                         entities.splice(i, 1);
                         continue;
                     } else {
-                        createParticleExplosion(jetX, jetY, '#ef4444', 20);
+                        createParticleExplosion(jetX, jetY, '#ef4444', 22);
                         triggerJetCrash();
                         return;
                     }
@@ -786,7 +785,7 @@
         ctx.fillStyle = '#f59e0b';
         ctx.beginPath();
         ctx.moveTo(-5, 15);
-        ctx.lineTo(0, 24 + Math.random() * 5);
+        ctx.lineTo(0, 24 + Math.random() * 6);
         ctx.lineTo(5, 15);
         ctx.fill();
 
@@ -870,12 +869,10 @@
         shieldActive = true;
         entities = entities.filter(e => Math.abs(e.y - jetY) > 100);
 
-        if (overlay) {
-            overlay.style.opacity = "0";
-            overlay.onclick = startJetGame;
-        }
+        if (overlay) overlay.style.opacity = "0";
 
         gameActive = true;
+        gamePaused = false;
         runCanvasGameLoop();
     }
 
