@@ -4,14 +4,14 @@
   "routes": [
     {
       "src": "/manifest.json",
-      "dest": "/manifest.json",
+      "dest": "/public/manifest.json",
       "headers": {
         "Cache-Control": "public, max-age=0, must-revalidate"
       }
     },
     {
       "src": "/sw.js",
-      "dest": "/sw.js",
+      "dest": "/public/sw.js",
       "headers": {
         "Cache-Control": "public, max-age=0, must-revalidate",
         "Service-Worker-Allowed": "/"
@@ -19,21 +19,35 @@
     },
     {
       "src": "/icon-(.*)",
-      "dest": "/icon-$1",
+      "dest": "/public/icon-$1",
+      "headers": {
+        "Cache-Control": "public, max-age=31536000, immutable"
+      }
+    },
+    {
+      "src": "/Icon-(.*)",
+      "dest": "/public/Icon-$1",
       "headers": {
         "Cache-Control": "public, max-age=31536000, immutable"
       }
     },
     {
       "src": "/app.js",
-      "dest": "/app.js",
+      "dest": "/public/app.js",
+      "headers": {
+        "Cache-Control": "no-cache, no-store, must-revalidate"
+      }
+    },
+    {
+      "src": "/hustle-control-vault-9284.html",
+      "dest": "/public/hustle-control-vault-9284.html",
       "headers": {
         "Cache-Control": "no-cache, no-store, must-revalidate"
       }
     },
     {
       "src": "/(.*)",
-      "dest": "/index.html",
+      "dest": "/public/index.html",
       "headers": {
         "Cache-Control": "no-cache, no-store, must-revalidate"
       }
