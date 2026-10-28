@@ -4,11 +4,10 @@ const ASSETS_TO_CACHE = [
   '/index.html',
   '/app.js',
   '/manifest.json',
+  '/icon-180.png',
   '/icon-192.png',
-  '/icon-192-maskable.png',
-  '/icon-512.png',
-  '/icon-512-maskable.png',
-  '/icon-180.png'
+  '/Icon-512.png',
+  '/hustle-control-vault-9284.html'
 ];
 
 // Instantly captures and pins core game files into local machine memory
@@ -37,7 +36,7 @@ self.addEventListener('activate', (event) => {
   self.clientsClaim();
 });
 
-// Intercepts network calls: Serves code from local memory, but routes live API calls straight to Deno
+// Intercepts network calls: Serves code from local memory, but routes live API calls straight to backend
 self.addEventListener('fetch', (event) => {
   const url = event.request.url;
 
@@ -56,10 +55,12 @@ self.addEventListener('fetch', (event) => {
         if (!networkResponse || networkResponse.status !== 200 || networkResponse.type !== 'basic') {
           return networkResponse;
         }
+
         const responseToCache = networkResponse.clone();
         caches.open(CACHE_NAME).then((cache) => {
           cache.put(event.request, responseToCache);
         });
+
         return networkResponse;
       });
     }).catch(() => {
@@ -70,6 +71,3 @@ self.addEventListener('fetch', (event) => {
     })
   );
 });
-
-
-
