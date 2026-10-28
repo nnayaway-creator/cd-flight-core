@@ -224,12 +224,12 @@ serve(async (req: Request) => {
     }
     const clientTimestamp = Number(clientTimestampStr);
     const serverTimestamp = Date.now();
-    if (isNaN(clientTimestamp) || Math.abs(serverTimestamp - clientTimestamp) > 60000) {
-      return new Response(JSON.stringify({ error: "Security Lock Active: Request timestamp skew exceeds 60-second tolerance window." }), {
+    if (isNaN(clientTimestamp) || Math.abs(serverTimestamp - clientTimestamp) > 120000) {
+    return new Response(JSON.stringify({ error: "Security Lock Active: Request timestamp skew exceeds 2-minute tolerance window." }), {
         status: 400,
         headers: CORS_HEADERS
-      });
-    }
+    });
+}
   }
 
   try {
