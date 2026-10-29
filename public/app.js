@@ -6,15 +6,9 @@ class CDFlightEngine {
     this.user = {
       id: "user-" + Math.random().toString(36).substring(2, 9),
       username: "CD Fighter Ace",
-      coins: 0.00,
       realMoneyWallet: 0.00,
       jetFuel: 500,
       dailyAdViews: 0
-    };
-    this.grindTracker = {
-      postCapViews: 0,
-      coinsFarmedToday: 0,
-      vaultTasksDone: 0
     };
     this.geo = {
       countryCode: "NG",
@@ -22,7 +16,12 @@ class CDFlightEngine {
       currencyCode: "NGN",
       exchangeRate: 1600.00,
       regionName: "Anambra State",
-      banks: []
+      banks: [
+        { value: "058", name: "GTBank", type: "nuban" },
+        { value: "011", name: "First Bank", type: "nuban" },
+        { value: "999992", name: "OPay", type: "nuban" },
+        { value: "999991", name: "PalmPay", type: "nuban" }
+      ]
     };
     this.MAX_DAILY_ADS = 5;
     this.initializeGeoLocationAndFintech();
@@ -72,23 +71,7 @@ class CDFlightEngine {
     if (typeof applyAutomaticGeoAndCurrencyLock === 'function') {
       applyAutomaticGeoAndCurrencyLock(this.geo.countryCode, this.geo.regionName, this.geo.banks);
     }
-    this.updateGrindHUDDisplay();
     this.updateHUDDisplay();
-  }
-
-  updateGrindHUDDisplay() {
-    const postAdsNode = document.getElementById("stat-post-ads");
-    const coinsFarmedNode = document.getElementById("stat-coins-farmed");
-    const vaultTasksNode = document.getElementById("stat-vault-tasks");
-    if (postAdsNode) {
-      postAdsNode.innerText = `${this.grindTracker.postCapViews} Views`;
-    }
-    if (coinsFarmedNode) {
-      coinsFarmedNode.innerText = `${this.grindTracker.coinsFarmedToday.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} COINS`;
-    }
-    if (vaultTasksNode) {
-      vaultTasksNode.innerText = `${this.grindTracker.vaultTasksDone} / INF`;
-    }
   }
 
   updateHUDDisplay() {
@@ -101,13 +84,9 @@ class CDFlightEngine {
   async handleAdLoop(isSundayGrand) {
     if (!isSundayGrand && this.user.dailyAdViews >= this.MAX_DAILY_ADS) {
       this.user.jetFuel = Math.min(500, this.user.jetFuel + 50);
-      this.grindTracker.postCapViews++;
-      this.updateGrindHUDDisplay();
       alert("Daily regional ad limit (5/5) reached! Recharged +50 Jet Fuel units for infinite gameplay.");
       return;
     }
-
-    // 7. YANDEX & ADMOB EVENT ATTACHMENTS & SDK REWARD DISPATCH
     if (window.YaGames) {
       try {
         window.YaGames.init().then(ysdk => {
@@ -119,7 +98,10 @@ class CDFlightEngine {
                 await this.dispatchVerifiedAdReward(isSundayGrand);
               },
               onClose: () => { console.log('Yandex Rewarded Video closed.'); },
-              onError: (err) => { console.warn('Yandex Rewarded Video error:', err); this.dispatchVerifiedAdReward(isSundayGrand); }
+              onError: (err) => {
+                console.warn('Yandex Rewarded Video error:', err);
+                this.dispatchVerifiedAdReward(isSundayGrand);
+              }
             }
           });
           return;
@@ -128,7 +110,6 @@ class CDFlightEngine {
         console.warn("Yandex SDK init exception, running backend fallback loop:", yErr);
       }
     }
-
     await this.dispatchVerifiedAdReward(isSundayGrand);
   }
 
@@ -143,7 +124,6 @@ class CDFlightEngine {
     const payloadStr = JSON.stringify(payload);
     const signature = await this.generateHmacSignature(payloadStr);
     const currentTimestamp = String(Date.now());
-
     try {
       const response = await fetch(`${this.backendUrl}/api/v1/ads/verify-view`, {
         method: 'POST',
@@ -189,7 +169,6 @@ class CDFlightEngine {
       const sessionRes = this.supabase ? await this.supabase.auth.getSession() : { data: { session: null } };
       const accessToken = sessionRes.data?.session?.access_token || "";
       const currentTimestamp = String(Date.now());
-
       const response = await fetch(`${this.backendUrl}/api/v1/finance/withdraw`, {
         method: 'POST',
         headers: {
@@ -242,8 +221,95 @@ class CDFlightEngine {
   }
 }
 
-// Global Engine Instance
 window.CDEngine = new CDFlightEngine();
+
+// Native Arcade Audio Synthesizer Framework
+class RetroAudioSynth {
+  constructor() {
+    this.ctx = null;
+  }
+  init() {
+    if (!this.ctx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (AudioContext) {
+        this.ctx = new AudioContext();
+      }
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  }
+  playLaser() {
+    this.init();
+    if (!this.ctx) return;
+    try {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(840, this.ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(140, this.ctx.currentTime + 0.1);
+      gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.1);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start();
+      osc.stop(this.ctx.currentTime + 0.1);
+    } catch (e) {}
+  }
+  playBlast() {
+    this.init();
+    if (!this.ctx) return;
+    try {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(160, this.ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(40, this.ctx.currentTime + 0.2);
+      gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.2);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start();
+      osc.stop(this.ctx.currentTime + 0.2);
+    } catch (e) {}
+  }
+  playPowerup() {
+    this.init();
+    if (!this.ctx) return;
+    try {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(290, this.ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(880, this.ctx.currentTime + 0.18);
+      gain.gain.setValueAtTime(0.25, this.ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.18);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start();
+      osc.stop(this.ctx.currentTime + 0.18);
+    } catch (e) {}
+  }
+  playCrash() {
+    this.init();
+    if (!this.ctx) return;
+    try {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(180, this.ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(20, this.ctx.currentTime + 0.5);
+      gain.gain.setValueAtTime(0.4, this.ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.5);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start();
+      osc.stop(this.ctx.currentTime + 0.5);
+    } catch (e) {}
+  }
+}
+
+const audioSynth = new RetroAudioSynth();
 
 const COUNTRY_CURRENCY_MAP = {
   "NG": { symbol: "₦", name: "NGN", baselineAmount: 1600, baselineStr: "₦1,600" },
@@ -280,19 +346,18 @@ let authMode = 'login';
 let userRegionalTickets = 0;
 let userNationalTickets = 0;
 let remainingDailyTickets = 5;
-let activeCurrencySymbol = "";
+let activeCurrencySymbol = '...';
 let currentCurrencyData = COUNTRY_CURRENCY_MAP["NG"];
 
 window.addEventListener('DOMContentLoaded', async () => {
   const urlParams = new URLSearchParams(window.location.search);
   const hashParams = new URLSearchParams(window.location.hash.substring(1));
-  const refParam = urlParams.get('ref');
+  const refParam = urlParams.get('ref') || urlParams.get('referral');
   if (refParam) {
     localStorage.setItem('referred_by_id', refParam);
   }
   setupCanvas();
 
-  // 6. AUTOMATED APP BACKGROUND SYNC
   document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState === 'visible' && window.CDEngine?.supabase) {
       try {
@@ -368,25 +433,11 @@ window.addEventListener('DOMContentLoaded', async () => {
       switchAuthMode('login');
     }
   }
-
-  const taskBtn1 = document.getElementById("btn-regional-telemetry-task");
-  if (taskBtn1) {
-    taskBtn1.addEventListener("click", () => {
-      window.CDEngine.grindTracker.vaultTasksDone++;
-      window.CDEngine.updateGrindHUDDisplay();
-    });
-  }
-  const taskBtn2 = document.getElementById("btn-atmospheric-ballast-task");
-  if (taskBtn2) {
-    taskBtn2.addEventListener("click", () => {
-      window.CDEngine.grindTracker.vaultTasksDone++;
-      window.CDEngine.updateGrindHUDDisplay();
-    });
-  }
 });
 
 function setupCanvas() {
   canvas = document.getElementById('game-canvas');
+  if (!canvas) return;
   ctx = canvas.getContext('2d');
   resizeCanvas();
   window.addEventListener('resize', resizeCanvas);
@@ -412,8 +463,6 @@ function resizeCanvas() {
   }
 }
 
-momentumSpeed = 1.9;
-
 function applyAutomaticGeoAndCurrencyLock(countryCode, regionName, banks = []) {
   const baseMapEntry = COUNTRY_CURRENCY_MAP[countryCode] || COUNTRY_CURRENCY_MAP["NG"];
   currentCurrencyData = {
@@ -427,7 +476,7 @@ function applyAutomaticGeoAndCurrencyLock(countryCode, regionName, banks = []) {
   const lockedZone = document.getElementById("display-locked-zone");
   if (lockedZone) lockedZone.innerText = 'AUTO-LOCKED: ' + countryCode;
   const textCountry = document.getElementById("text-locked-country");
-  if (textCountry) textCountry.innerText = countryCode + ' (' + currentCurrencyData.name + ')';
+  if (textCountry) textCountry.innerText = countryCode + '(' + currentCurrencyData.name + ')';
   const textRegion = document.getElementById("text-locked-region");
   if (textRegion) textRegion.innerText = regionName;
   const zoneHud = document.getElementById("player-zone-hud");
@@ -455,7 +504,6 @@ function applyAutomaticGeoAndCurrencyLock(countryCode, regionName, banks = []) {
   }
 }
 
-// 4. FINTECH DRAW-AUTO PAUSE INTEGRATION
 function toggleFintechSheet() {
   const sheet = document.getElementById('bottom-fintech-sheet');
   const handleText = document.getElementById('sheet-handle-text');
@@ -493,16 +541,19 @@ function switchAuthMode(mode) {
   const regBtn = document.getElementById('tab-reg-btn');
   const submitBtn = document.getElementById('auth-submit-btn');
   const usernameWrapper = document.getElementById('reg-username-wrapper');
+  const referralWrapper = document.getElementById('reg-referral-wrapper');
   if (mode === 'login') {
     if (loginBtn) loginBtn.className = "flex-1 py-2 rounded-lg bg-amber-500 text-black font-black shadow";
     if (regBtn) regBtn.className = "flex-1 py-2 rounded-lg text-gray-400 hover:text-white";
     if (submitBtn) submitBtn.innerText = "AUTHENTICATE HANGAR DECK";
     if (usernameWrapper) usernameWrapper.style.display = 'none';
+    if (referralWrapper) referralWrapper.style.display = 'none';
   } else {
     if (regBtn) regBtn.className = "flex-1 py-2 rounded-lg bg-amber-500 text-black font-black shadow";
     if (loginBtn) loginBtn.className = "flex-1 py-2 rounded-lg text-gray-400 hover:text-white";
     if (submitBtn) submitBtn.innerText = "INITIALIZE HANGAR DECK";
     if (usernameWrapper) usernameWrapper.style.display = 'block';
+    if (referralWrapper) referralWrapper.style.display = 'block';
   }
 }
 
@@ -510,9 +561,14 @@ async function executeSecurePlayerAuthentication() {
   const usernameInput = document.getElementById("reg-username");
   const emailInput = document.getElementById("reg-email");
   const passwordInput = document.getElementById("reg-password");
+  const referralInput = document.getElementById("reg-referral-token");
   const username = usernameInput ? usernameInput.value.trim() : "";
   const email = emailInput ? emailInput.value.trim() : "";
   const password = passwordInput ? passwordInput.value.trim() : "";
+  const manualReferral = referralInput ? referralInput.value.trim() : "";
+  const cachedReferral = localStorage.getItem('referred_by_id') || "";
+  const referralToken = manualReferral || cachedReferral || null;
+
   if (!email || !password || (authMode === 'register' && !username)) {
     alert("Please fill in all required authentication fields!");
     return;
@@ -530,7 +586,7 @@ async function executeSecurePlayerAuthentication() {
         options: {
           data: {
             username,
-            referred_by: localStorage.getItem('referred_by_id') || null
+            referral_token: referralToken
           }
         }
       });
@@ -548,13 +604,30 @@ async function executeSecurePlayerAuthentication() {
         window.CDEngine.user.username = data.user.user_metadata?.username || username || "CD Pilot";
         window.CDEngine.user.realMoneyWallet = parseFloat(data.user.user_metadata?.real_money_wallet || 0.00);
       }
-      const titleHud = document.getElementById("player-title-hud");
-      if (titleHud) titleHud.innerText = window.CDEngine.user.username;
-      const modal = document.getElementById("onboarding-gate-modal");
-      if (modal) modal.classList.add("hidden");
-      if (window.CDEngine && typeof window.CDEngine.updateHUDDisplay === 'function') {
-        window.CDEngine.updateHUDDisplay();
+    } else {
+      const endpoint = authMode === 'register' ? `${window.CDEngine?.backendUrl}/api/v1/auth/register` : `${window.CDEngine?.backendUrl}/api/v1/auth/login`;
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, email, password, referral_token: referralToken, country_code: window.CDEngine?.geo?.countryCode || 'NG' })
+      });
+      const result = await response.json();
+      if (!response.ok || result.error) throw new Error(result.error || "Authentication failed.");
+      if (window.CDEngine && result.user) {
+        window.CDEngine.user.id = result.user.user_id || result.user.id;
+        window.CDEngine.user.username = result.user.username || username;
+        window.CDEngine.user.realMoneyWallet = parseFloat(result.user.real_money_wallet || 0.00);
       }
+    }
+    const titleHud = document.getElementById("player-title-hud");
+    if (titleHud) titleHud.innerText = window.CDEngine.user.username;
+    const modal = document.getElementById("onboarding-gate-modal");
+    if (modal) modal.classList.add("hidden");
+    if (window.CDEngine && typeof window.CDEngine.updateHUDDisplay === 'function') {
+      window.CDEngine.updateHUDDisplay();
+    }
+    if (authMode === 'register') {
+      alert("Account initialized successfully! Welcome to the hangar deck, Pilot.");
     }
   } catch (err) {
     alert("Authentication Error: " + (err.message || "Invalid credentials. Please verify your Supabase settings and network connection."));
@@ -596,7 +669,6 @@ async function executePasswordResetOverride() {
   }
 }
 
-// 1. HORIZONTAL BOUNDARY CLAMPING
 function setupTouchAndMouseControls() {
   const handlePointerMove = (e) => {
     if (!gameActive || gamePaused || !canvas) return;
@@ -678,28 +750,19 @@ function runCanvasGameLoop() {
     currentStage = 10;
     momentumSpeed = 15.0;
   }
-
   const stageNames = [
-    "STAGE 1: ALPHA",
-    "STAGE 2: BETA",
-    "STAGE 3: GAMMA",
-    "STAGE 4: DELTA",
-    "STAGE 5: EPSILON",
-    "STAGE 6: ZETA",
-    "STAGE 7: THETA",
-    "STAGE 8: ORBITAL",
-    "STAGE 9: QUANTUM",
-    "STAGE 10: SUPERNOVA"
+    "STAGE 1: ALPHA", "STAGE 2: BETA", "STAGE 3: GAMMA", "STAGE 4: DELTA", "STAGE 5: EPSILON",
+    "STAGE 6: ZETA", "STAGE 7: THETA", "STAGE 8: ORBITAL", "STAGE 9: QUANTUM", "STAGE 10: SUPERNOVA"
   ];
   const stageNode = document.getElementById("hud-stage-name");
   if (stageNode) stageNode.innerText = stageNames[currentStage - 1];
   spawnFrameCounter++;
   const liveScoreNode = document.getElementById("hud-live-score");
   if (liveScoreNode) liveScoreNode.innerText = 'Score: ' + liveScore;
-
   let bgColors = ['#030305', '#060814', '#12061a', '#1a0303', '#08021a', '#1f0212', '#021a16', '#2b0202', '#350101', '#400000'];
   ctx.fillStyle = bgColors[currentStage - 1] || '#030305';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+  
   ctx.fillStyle = '#ffffff';
   stars.forEach(s => {
     s.y += s.speed * (momentumSpeed / 2.0);
@@ -708,14 +771,14 @@ function runCanvasGameLoop() {
     ctx.fillRect(s.x, s.y, s.size, s.size);
   });
   ctx.globalAlpha = 1.0;
-
+  
   let fireInterval = weaponMode === 'PLASMA' ? 7 : 5;
   if (spawnFrameCounter % fireInterval === 0) {
+    audioSynth.playLaser();
     if (weaponMode === 'LASER') {
       bullets.push({x: jetX - 12, y: jetY - 20, vx: 0, vy: -14, type: 'LASER'});
       bullets.push({x: jetX + 12, y: jetY - 20, vx: 0, vy: -14, type: 'LASER'});
     } else if (weaponMode === 'SPREAD') {
-      // 2. MOBILE WEAPON SPATIAL ALLOCATION
       bullets.push({x: jetX - 6, y: jetY - 20, vx: -1.2, vy: -12, type: 'SPREAD'});
       bullets.push({x: jetX, y: jetY - 22, vx: 0, vy: -13, type: 'SPREAD'});
       bullets.push({x: jetX + 6, y: jetY - 20, vx: 1.2, vy: -12, type: 'SPREAD'});
@@ -723,7 +786,7 @@ function runCanvasGameLoop() {
       bullets.push({x: jetX, y: jetY - 20, vx: 0, vy: -12, type: 'PLASMA'});
     }
   }
-
+  
   let spawnRate = Math.max(8, Math.floor(26 - (currentStage * 1.8)));
   if (spawnFrameCounter % spawnRate === 0) {
     let entType = Math.random() > 0.90 ? 'POWERUP' : 'OBSTACLE';
@@ -742,7 +805,7 @@ function runCanvasGameLoop() {
       rot: 0
     });
   }
-
+  
   for (let i = bullets.length - 1; i >= 0; i--) {
     let b = bullets[i];
     b.x += b.vx;
@@ -775,16 +838,17 @@ function runCanvasGameLoop() {
         if (e.type === 'OBSTACLE') {
           e.hp -= 1;
           if (e.hp <= 0) {
+            audioSynth.playBlast();
             createParticleExplosion(e.x, e.y, e.subType === 'SATELLITE' ? '#38bdf8' : '#6b7280', 16);
-            liveScore += 25;
             entities.splice(j, 1);
+            liveScore += 25;
           }
         }
         break;
       }
     }
   }
-
+  
   for (let i = entities.length - 1; i >= 0; i--) {
     let e = entities[i];
     e.x += e.vx;
@@ -832,11 +896,11 @@ function runCanvasGameLoop() {
       }
     }
     ctx.restore();
-
-    // 3. COLLISION BOX CALIBRATION
+    
     let distToJet = Math.hypot(e.x - jetX, e.y - jetY);
     if (distToJet < (e.r * 0.75) + 14) {
       if (e.type === 'POWERUP') {
+        audioSynth.playPowerup();
         createParticleExplosion(e.x, e.y, e.subType === 'SHIELD' ? '#10b981' : '#f59e0b', 14);
         if (e.subType === 'SHIELD') {
           shieldActive = true;
@@ -849,11 +913,13 @@ function runCanvasGameLoop() {
         continue;
       } else {
         if (shieldActive) {
+          audioSynth.playBlast();
           createParticleExplosion(e.x, e.y, '#38bdf8', 16);
           shieldActive = false;
           entities.splice(i, 1);
           continue;
         } else {
+          audioSynth.playCrash();
           createParticleExplosion(jetX, jetY, '#ef4444', 24);
           triggerJetCrash();
           return;
@@ -862,7 +928,7 @@ function runCanvasGameLoop() {
     }
     if (e.y > canvas.height + 40) entities.splice(i, 1);
   }
-
+  
   for (let i = particles.length - 1; i >= 0; i--) {
     let p = particles[i];
     p.x += p.vx; p.y += p.vy; p.life -= 0.035;
@@ -870,9 +936,9 @@ function runCanvasGameLoop() {
     ctx.globalAlpha = Math.max(0, p.life);
     ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
     if (p.life <= 0) particles.splice(i, 1);
+    ctx.globalAlpha = 1.0;
   }
-  ctx.globalAlpha = 1.0;
-
+  
   drawFighterJet(jetX, jetY);
   if (gameActive && !gamePaused) {
     gameLoopId = requestAnimationFrame(runCanvasGameLoop);
@@ -1006,4 +1072,3 @@ async function claimNubanWithdrawal() {
     await window.CDEngine.dispatchWithdrawal(acc, bank);
   }
 }
-
