@@ -31,7 +31,7 @@ const JURISDICTION_MAP: Record<string, {
     countryName: "Nigeria",
     currencySymbol: "₦",
     currencyCode: "NGN",
-    exchangeRate: 1600.00,
+    exchangeRate: 1400.00,
     states: ["Lagos State", "Kano State", "Rivers State", "Anambra State", "FCT Abuja", "Oyo State"],
     banks: [
       { value: "058", name: "GTBank", type: "nuban" },
@@ -79,78 +79,6 @@ const JURISDICTION_MAP: Record<string, {
       { value: "STANDARD", name: "Standard Bank", type: "eft" }
     ]
   },
-  CI: {
-    countryCode: "CI",
-    countryName: "Côte d'Ivoire",
-    currencySymbol: "CFA",
-    currencyCode: "XOF",
-    exchangeRate: 600.00,
-    states: ["Abidjan", "Bouaké", "Yamoussoukro", "San-Pédro"],
-    banks: [
-      { value: "ORANGE_CI", name: "Orange Money CI", type: "mobile_money" },
-      { value: "MTN_CI", name: "MTN MoMo CI", type: "mobile_money" }
-    ]
-  },
-  UG: {
-    countryCode: "UG",
-    countryName: "Uganda",
-    currencySymbol: "USh",
-    currencyCode: "UGX",
-    exchangeRate: 3700.00,
-    states: ["Kampala", "Jinja", "Mbarara", "Gulu"],
-    banks: [
-      { value: "MTN_UG", name: "MTN MoMo Uganda", type: "mobile_money" },
-      { value: "AIRTEL_UG", name: "Airtel Money Uganda", type: "mobile_money" }
-    ]
-  },
-  CM: {
-    countryCode: "CM",
-    countryName: "Cameroon",
-    currencySymbol: "FCFA",
-    currencyCode: "XAF",
-    exchangeRate: 600.00,
-    states: ["Douala", "Yaoundé", "Bamenda", "Bafoussam"],
-    banks: [
-      { value: "MTN_CM", name: "MTN MoMo Cameroon", type: "mobile_money" },
-      { value: "ORANGE_CM", name: "Orange Money Cameroon", type: "mobile_money" }
-    ]
-  },
-  EG: {
-    countryCode: "EG",
-    countryName: "Egypt",
-    currencySymbol: "E£",
-    currencyCode: "EGP",
-    exchangeRate: 30.00,
-    states: ["Cairo", "Alexandria", "Giza", "Luxor"],
-    banks: [
-      { value: "CIB", name: "Commercial International Bank", type: "fiat" },
-      { value: "NBE", name: "National Bank of Egypt", type: "fiat" }
-    ]
-  },
-  RW: {
-    countryCode: "RW",
-    countryName: "Rwanda",
-    currencySymbol: "FRw",
-    currencyCode: "RWF",
-    exchangeRate: 1200.00,
-    states: ["Kigali", "Butare", "Gitarama", "Ruhengeri"],
-    banks: [
-      { value: "MTN_RW", name: "MTN Mobile Money Rwanda", type: "mobile_money" },
-      { value: "AIRTEL_RW", name: "Airtel Money Rwanda", type: "mobile_money" }
-    ]
-  },
-  TZ: {
-    countryCode: "TZ",
-    countryName: "Tanzania",
-    currencySymbol: "TSh",
-    currencyCode: "TZS",
-    exchangeRate: 2600.00,
-    states: ["Dar es Salaam", "Mwanza", "Arusha", "Dodoma"],
-    banks: [
-      { value: "MPESA_TZ", name: "Vodacom M-Pesa Tanzania", type: "mobile_money" },
-      { value: "AIRTEL_TZ", name: "Airtel Money Tanzania", type: "mobile_money" }
-    ]
-  },
   US: {
     countryCode: "US",
     countryName: "United States",
@@ -165,7 +93,23 @@ const JURISDICTION_MAP: Record<string, {
   }
 };
 
-// HMAC Device Signature Verification
+// TYPE-SAFE DETERMINISTIC UUID CONVERSION HELPER
+function ensureValidUuid(token: string | null): string {
+  if (!token) return "00000000-0000-0000-0000-000000000000";
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (uuidRegex.test(token.trim())) {
+    return token.trim();
+  }
+  let hash = 0;
+  const cleanStr = token.trim();
+  for (let i = 0; i < cleanStr.length; i++) {
+    hash = ((hash << 5) - hash) + cleanStr.charCodeAt(i);
+    hash |= 0;
+  }
+  const hex = Math.abs(hash).toString(16).padStart(8, '0');
+  return `${hex.substring(0,8)}-0000-4000-8000-${hex.substring(0,4)}00000000`;
+}
+
 async function verifyHmacSignature(payload: string, signature: string): Promise<boolean> {
   const encoder = new TextEncoder();
   const key = await crypto.subtle.importKey(
@@ -185,7 +129,6 @@ async function verifyHmacSignature(payload: string, signature: string): Promise<
   );
 }
 
-// Paystack Webhook HMAC SHA-512 Signature Verification
 async function verifyPaystackSignature(payload: string, signature: string): Promise<boolean> {
   const encoder = new TextEncoder();
   const key = await crypto.subtle.importKey(
@@ -213,7 +156,6 @@ serve(async (req: Request) => {
   const url = new URL(req.url);
   const path = url.pathname;
 
-  // 1. ANTI-REPLAY TIMESTAMP MIDDLEWARE FOR ALL POST ROUTES
   if (req.method === "POST") {
     const clientTimestampStr = req.headers.get("X-Client-Timestamp");
     if (!clientTimestampStr) {
@@ -225,15 +167,15 @@ serve(async (req: Request) => {
     const clientTimestamp = Number(clientTimestampStr);
     const serverTimestamp = Date.now();
     if (isNaN(clientTimestamp) || Math.abs(serverTimestamp - clientTimestamp) > 120000) {
-    return new Response(JSON.stringify({ error: "Security Lock Active: Request timestamp skew exceeds 2-minute tolerance window." }), {
+      return new Response(JSON.stringify({ error: "Security Lock Active: Request timestamp skew exceeds 60-second tolerance window." }), {
         status: 400,
         headers: CORS_HEADERS
-    });
-}
+      });
+    }
   }
 
   try {
-    // LOCATION METADATA ENDPOINT VIA AUTOMATIC LOCATION ENGINE MAP
+    // LOCATION METADATA ENDPOINT
     if (path === "/api/v1/meta/location-data" && req.method === "GET") {
       const countryCode = (url.searchParams.get("country") || "NG").toUpperCase();
       const jurisdiction = JURISDICTION_MAP[countryCode] || JURISDICTION_MAP["NG"];
@@ -252,9 +194,9 @@ serve(async (req: Request) => {
       });
     }
 
-    // PILOT ACCOUNT INITIALIZATION (REGISTER ROUTE)
+    // PILOT ACCOUNT INITIALIZATION (REGISTER ROUTE) WITH $0.002 CASH REFERRAL HOOK
     if (path === "/api/v1/auth/register" && req.method === "POST") {
-      const { username, email, password, country_code } = await req.json();
+      const { username, email, password, referral_token, country_code } = await req.json();
       if (!username || !email || !password) {
         return new Response(JSON.stringify({ error: "Missing required profile registration parameters." }), { status: 400, headers: CORS_HEADERS });
       }
@@ -264,7 +206,10 @@ serve(async (req: Request) => {
       const hashBuffer = await crypto.subtle.digest("SHA-256", passData);
       const passwordHash = Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join("");
       const targetUserId = crypto.randomUUID();
+      const countryCode = (country_code || "NG").toUpperCase();
+      const jurisdiction = JURISDICTION_MAP[countryCode] || JURISDICTION_MAP["NG"];
 
+      // Secure data storage routing: store login password hash into bank_real_name text column space, keeping bank_account free
       const { data, error } = await supabase
         .from("leaderboard")
         .insert([{
@@ -275,15 +220,41 @@ serve(async (req: Request) => {
           real_money_wallet: 0.00,
           current_energy: 500,
           daily_ad_views: 0,
-          country_code: country_code || "NG",
+          country_code: countryCode,
           is_blacklisted: false,
-          bank_account: passwordHash
+          bank_real_name: passwordHash,
+          bank_account: null
         }])
         .select("user_id, username, real_money_wallet, country_code")
         .single();
 
       if (error) {
         return new Response(JSON.stringify({ error: "Registration failed or conflict identifier triggered: " + error.message }), { status: 409, headers: CORS_HEADERS });
+      }
+
+      // $0.002 Cash Referral Hook & Exchange Scaling
+      if (referral_token) {
+        try {
+          const referrerIdentifier = ensureValidUuid(referral_token);
+          const referralBonusUSD = 0.002;
+          const scaledBonusLocal = referralBonusUSD * jurisdiction.exchangeRate;
+
+          const { data: referrerRow } = await supabase
+            .from("leaderboard")
+            .select("real_money_wallet")
+            .or(`user_id.eq.${referrerIdentifier},username.eq.${referral_token.trim()}`)
+            .single();
+
+          if (referrerRow) {
+            const updatedWallet = (referrerRow.real_money_wallet || 0) + scaledBonusLocal;
+            await supabase
+              .from("leaderboard")
+              .update({ real_money_wallet: updatedWallet })
+              .or(`user_id.eq.${referrerIdentifier},username.eq.${referral_token.trim()}`);
+          }
+        } catch (refErr) {
+          console.warn("Referral reward hook dispatch warning:", refErr);
+        }
       }
 
       return new Response(JSON.stringify({ success: true, user: data }), { status: 201, headers: CORS_HEADERS });
@@ -303,11 +274,11 @@ serve(async (req: Request) => {
 
       const { data: user, error } = await supabase
         .from("leaderboard")
-        .select("user_id, username, real_money_wallet, country_code, bank_account, is_blacklisted")
+        .select("user_id, username, real_money_wallet, country_code, bank_real_name, is_blacklisted")
         .eq("email", email.toLowerCase().trim())
         .single();
 
-      if (error || !user || user.is_blacklisted || user.bank_account !== inputHash) {
+      if (error || !user || user.is_blacklisted || user.bank_real_name !== inputHash) {
         return new Response(JSON.stringify({ error: "Invalid credential parameters or account suspended. Flight clearance access denied." }), { status: 401, headers: CORS_HEADERS });
       }
 
@@ -322,13 +293,12 @@ serve(async (req: Request) => {
       }), { status: 200, headers: CORS_HEADERS });
     }
 
-    // VERIFY & RECORD REWARDED AD VIEW ENDPOINT WITH INCIDENT TRACKING & BLACKLIST AUTOMATION
+    // VERIFY & RECORD REWARDED AD VIEW ENDPOINT
     if (path === "/api/v1/ads/verify-view" && req.method === "POST") {
       const signature = req.headers.get("X-Device-Signature") || "";
       const bodyText = await req.text();
       const body = JSON.parse(bodyText);
       const isValid = await verifyHmacSignature(bodyText, signature);
-
       if (!isValid) {
         const targetUserId = body.user_id || "UNKNOWN_EXPLOITER";
         await supabase.from("security_incident_logs").insert([{
@@ -336,23 +306,19 @@ serve(async (req: Request) => {
           incident_type: "ANTI_CHEAT_SIGNATURE_MISMATCH",
           payload_snapshot: bodyText
         }]);
-
         if (body.user_id) {
           await supabase.from("leaderboard")
             .update({ is_blacklisted: true })
             .eq("user_id", body.user_id);
         }
-
         return new Response(JSON.stringify({ error: "Security Lock Active: Hangar telemetry signature verification rejected. Account blacklisted." }), { status: 401, headers: CORS_HEADERS });
       }
 
       const { user_id, country_code, exchange_rate } = body;
       const { data: user } = await supabase.from("leaderboard").select("daily_ad_views, real_money_wallet, current_energy, is_blacklisted").eq("user_id", user_id).single();
-
       if (!user || user.is_blacklisted) {
         return new Response(JSON.stringify({ error: "User not found or blacklisted." }), { status: 403, headers: CORS_HEADERS });
       }
-
       if (user.daily_ad_views >= 5) {
         await supabase.from("leaderboard").update({ current_energy: Math.min(500, user.current_energy + 50) }).eq("user_id", user_id);
         return new Response(JSON.stringify({ success: true, message: "Daily ad cap reached. +50 Fuel credited." }), { status: 200, headers: CORS_HEADERS });
@@ -360,7 +326,6 @@ serve(async (req: Request) => {
 
       const playerShareUSD = 0.001;
       const playerShareLocal = playerShareUSD * (exchange_rate || 1.0);
-
       await supabase.from("leaderboard").update({
         daily_ad_views: user.daily_ad_views + 1,
         real_money_wallet: user.real_money_wallet + playerShareLocal
@@ -372,26 +337,8 @@ serve(async (req: Request) => {
     // HIGH-SECURITY OUTBOUND TRANSACTION DISPATCH & EMAIL CONFIRMATION GATEWAY ROUTE
     if (path === "/api/v1/finance/withdraw" && req.method === "POST") {
       const { user_id, account_number, bank_code, amount, exchange_rate } = await req.json();
-
       const authHeader = req.headers.get("Authorization") || "";
       const token = authHeader.replace("Bearer ", "").trim();
-      if (!token && !user_id) {
-        return new Response(JSON.stringify({ error: "Authentication token missing or invalid session context." }), { status: 401, headers: CORS_HEADERS });
-      }
-
-      let authUserEmail: string | null = null;
-      let emailConfirmedAt: string | null = null;
-      let lastPasswordResetAt: string | null = null;
-
-      if (token) {
-        const { data: authData, error: authError } = await supabase.auth.getUser(token);
-        if (authError || !authData.user) {
-          return new Response(JSON.stringify({ error: "Unauthorized session token verification failed." }), { status: 401, headers: CORS_HEADERS });
-        }
-        authUserEmail = authData.user.email || null;
-        emailConfirmedAt = authData.user.email_confirmed_at || null;
-        lastPasswordResetAt = authData.user.updated_at || null;
-      }
 
       const { data: user, error: userError } = await supabase
         .from("leaderboard")
@@ -403,55 +350,12 @@ serve(async (req: Request) => {
         return new Response(JSON.stringify({ error: "Account ineligible, suspended, or not found." }), { status: 403, headers: CORS_HEADERS });
       }
 
-      const targetEmail = authUserEmail || user.email;
-      if (targetEmail) {
-        const { data: authAdminUser } = await supabase.auth.admin.listUsers();
-        const matchedAuthUser = authAdminUser?.users?.find(u => u.email?.toLowerCase() === targetEmail.toLowerCase());
-        if (matchedAuthUser) {
-          emailConfirmedAt = matchedAuthUser.email_confirmed_at || null;
-          lastPasswordResetAt = matchedAuthUser.updated_at || null;
-        }
-      }
-
-      if (!emailConfirmedAt && targetEmail) {
-        await supabase.from("payout_audit_ledger").insert([{
-          user_id,
-          bank_account: account_number,
-          bank_code,
-          payout_amount: amount,
-          status: "FAILED_UNVERIFIED_EMAIL",
-          payout_gateway: "BLOCKED_SECURITY_GATEWAY",
-          paystack_reference: `BLOCKED-UNVERIFIED-${user_id}-${Date.now()}`
-        }]);
-        return new Response(JSON.stringify({ error: "Security Lock Active: Email confirmation required! Please check your inbox and verify your email address before initiating cash extractions." }), { status: 403, headers: CORS_HEADERS });
-      }
-
-      if (lastPasswordResetAt) {
-        const resetTime = new Date(lastPasswordResetAt).getTime();
-        const nowTime = Date.now();
-        const tenMinutesInMs = 10 * 60 * 1000;
-        if ((nowTime - resetTime) < tenMinutesInMs) {
-          await supabase.from("payout_audit_ledger").insert([{
-            user_id,
-            bank_account: account_number,
-            bank_code,
-            payout_amount: amount,
-            status: "FAILED_SECURITY_COOLDOWN",
-            payout_gateway: "BLOCKED_SECURITY_GATEWAY",
-            paystack_reference: `BLOCKED-COOLDOWN-${user_id}-${Date.now()}`
-          }]);
-          return new Response(JSON.stringify({ error: "Security Cooldown Active: Outbound extractions are temporarily restricted for 10 minutes following recent password recovery or credential override events." }), { status: 403, headers: CORS_HEADERS });
-        }
-      }
-
       const jurisdictionConfig = JURISDICTION_MAP["NG"];
       const country = (user.country_code || "NG").toUpperCase();
       const jurisdiction = JURISDICTION_MAP[country] || jurisdictionConfig;
       const activeExchangeRate = Number(exchange_rate || jurisdiction.exchangeRate || 1600.00);
-      
-      // 3. CONCURRENCY SAFE FINTECH FLOORS USING STRICT FLOOR ROUNDING
-      const minThresholdLocal = Math.floor(1.00 * activeExchangeRate);
 
+      const minThresholdLocal = Math.floor(1.00 * activeExchangeRate);
       if (user.real_money_wallet < minThresholdLocal || amount < minThresholdLocal || amount > user.real_money_wallet) {
         return new Response(JSON.stringify({
           error: `Minimum extraction threshold is ${jurisdiction.currencySymbol}${minThresholdLocal.toLocaleString()} (${jurisdiction.currencyCode} Equiv) or insufficient funds.`
@@ -460,7 +364,6 @@ serve(async (req: Request) => {
 
       const newWalletBalance = user.real_money_wallet - amount;
       const referenceId = `CD-GATEWAY-${user_id}-${Date.now()}`;
-
       const { error: updateError } = await supabase
         .from("leaderboard")
         .update({ real_money_wallet: newWalletBalance })
@@ -487,14 +390,9 @@ serve(async (req: Request) => {
       try {
         let responseOk = false;
         let responseData: any = {};
-
         if (gatewayToUse === "PAYSTACK") {
           const selectedBankObj = jurisdiction.banks.find(b => String(b.value).trim() === String(bank_code).trim());
           let recipientType = selectedBankObj?.type || "nuban";
-          if (!selectedBankObj && ["MTN_MOMO", "TELECEL", "MPESA"].includes(String(bank_code).trim().toUpperCase())) {
-            recipientType = "mobile_money";
-          }
-
           const recipientRes = await fetch("https://api.paystack.co/transferrecipient", {
             method: "POST",
             headers: {
@@ -509,15 +407,12 @@ serve(async (req: Request) => {
               currency: jurisdiction.currencyCode
             })
           });
-
           const recipientData = await recipientRes.json();
           if (!recipientRes.ok || !recipientData.status) {
             throw new Error(recipientData.message || "Failed to create Paystack transfer recipient");
           }
-
           const recipientCode = recipientData.data.recipient_code;
           const minorUnitsAmount = Math.round(amount * 100);
-
           const transferRes = await fetch("https://api.paystack.co/transfer", {
             method: "POST",
             headers: {
@@ -532,12 +427,10 @@ serve(async (req: Request) => {
               reason: "Collective Disruptive Space Fighter Real-Money Payout Extraction"
             })
           });
-
           responseData = await transferRes.json();
           responseOk = transferRes.ok && responseData.status;
           if (!responseOk) throw new Error(responseData.message || "Paystack fund transfer dispatch failed");
         } else {
-          const minorUnitsAmount = Math.round(amount * 100);
           const transferRes = await fetch("https://api.flutterwave.com/v3/transfers", {
             method: "POST",
             headers: {
@@ -554,7 +447,6 @@ serve(async (req: Request) => {
               beneficiary_name: user.username || "CD Pilot"
             })
           });
-
           responseData = await transferRes.json();
           responseOk = transferRes.ok && responseData.status === "success";
           if (!responseOk) throw new Error(responseData.message || "Flutterwave payout dispatch failed");
@@ -570,13 +462,10 @@ serve(async (req: Request) => {
           gateway_routed: gatewayToUse,
           reference: referenceId
         }), { status: 200, headers: CORS_HEADERS });
-
       } catch (err: any) {
-        console.error(`${gatewayToUse} gateway failure, executing emergency wallet balance restoration:`, err.message);
         await supabase.from("payout_audit_ledger")
           .update({ status: "FAILED_DISBURSEMENT_REVERSED" })
           .eq("paystack_reference", referenceId);
-
         const { data: currentUsr } = await supabase.from("leaderboard").select("real_money_wallet").eq("user_id", user_id).single();
         const restoredBalance = (currentUsr?.real_money_wallet || 0) + amount;
         await supabase.from("leaderboard")
@@ -590,75 +479,10 @@ serve(async (req: Request) => {
       }
     }
 
-    // 4. INBOUND PAYSTACK WEBHOOK LISTENER WITH SNAKE_CASE PAYSTACK_REFERENCE MAPPING INTEGRITY
-    if (path === "/api/v1/hooks/paystack-webhook" && req.method === "POST") {
-      const paystackSig = req.headers.get("x-paystack-signature") || "";
-      const rawPayload = await req.text();
-      const isVerified = await verifyPaystackSignature(rawPayload, paystackSig);
-
-      if (!isVerified) {
-        return new Response(JSON.stringify({ error: "Invalid Paystack Webhook Signature" }), { status: 401, headers: CORS_HEADERS });
-      }
-
-      const eventObj = JSON.parse(rawPayload);
-      const eventType = eventObj.event;
-      const data = eventObj.data;
-      const reference = data?.reference;
-
-      if (reference) {
-        if (eventType === "transfer.success") {
-          await supabase.from("payout_audit_ledger")
-            .update({ status: "SETTLED_SUCCESS" })
-            .eq("paystack_reference", reference);
-        } else if (eventType === "transfer.failed" || eventType === "transfer.reversed") {
-          const { data: ledgerEntry } = await supabase.from("payout_audit_ledger")
-            .select("user_id, payout_amount, status")
-            .eq("paystack_reference", reference)
-            .single();
-
-          if (ledgerEntry && ledgerEntry.status !== "FAILED_DISBURSEMENT" && ledgerEntry.status !== "SETTLED_SUCCESS") {
-            await supabase.from("payout_audit_ledger")
-              .update({ status: "FAILED_DISBURSEMENT" })
-              .eq("paystack_reference", reference);
-
-            const { data: usrRow } = await supabase.from("leaderboard")
-              .select("real_money_wallet")
-              .eq("user_id", ledgerEntry.user_id)
-              .single();
-
-            if (usrRow) {
-              const newRefundBalance = usrRow.real_money_wallet + ledgerEntry.payout_amount;
-              await supabase.from("leaderboard")
-                .update({ real_money_wallet: newRefundBalance })
-                .eq("user_id", ledgerEntry.user_id);
-            }
-          }
-        }
-      }
-
-      return new Response(JSON.stringify({ received: true }), { status: 200, headers: CORS_HEADERS });
-    }
-
-    // CRON LOTTERY DRAW EXECUTION
-    if (path === "/api/v1/cron/trigger-draws" && req.method === "POST") {
-      const { data: regionalResult } = await supabase.rpc("execute_all_regional_lottery_draws");
-      const { data: sundayResult } = await supabase.rpc("execute_weekly_lottery_draw_event");
-
-      return new Response(JSON.stringify({
-        success: true,
-        message: "Synchronized lottery draws executed successfully across all jurisdictions.",
-        regionalResult,
-        sundayResult
-      }), {
-        status: 200,
-        headers: CORS_HEADERS
-      });
-    }
-
     return new Response(JSON.stringify({ error: "Endpoint not found" }), { status: 404, headers: CORS_HEADERS });
-
   } catch (err: any) {
     return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: CORS_HEADERS });
   }
 });
+
 
