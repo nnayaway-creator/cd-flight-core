@@ -1,6 +1,7 @@
 class CDFlightEngine {
   constructor() {
-    this.backendUrl = "https://cd-flight-core.nnayaway-creator.deno.net";
+    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || localStorage.getItem('local_test') === 'true';
+    this.backendUrl = isLocal ? (localStorage.getItem('local_backend_url') || "http://localhost:8000") : "https://cd-flight-core.nnayaway-creator.deno.net";
     this.hmacSecret = "SUPER_SECRET_HMAC_SIGNING_KEY_CD_FLIGHT_CORE";
     this.supabase = window.supabase ? window.supabase.createClient("https://supabase.co", "YOUR_SUPABASE_ANON_KEY") : null;
     this.user = {
@@ -70,8 +71,8 @@ class CDFlightEngine {
     }
     if (typeof applyAutomaticGeoAndCurrencyLock === 'function') {
       applyAutomaticGeoAndCurrencyLock(this.geo.countryCode, this.geo.regionName, this.geo.banks);
+      this.updateHUDDisplay();
     }
-    this.updateHUDDisplay();
   }
 
   updateHUDDisplay() {
@@ -104,8 +105,8 @@ class CDFlightEngine {
               }
             }
           });
-          return;
         });
+        return;
       } catch (yErr) {
         console.warn("Yandex SDK init exception, running backend fallback loop:", yErr);
       }
@@ -233,10 +234,10 @@ class RetroAudioSynth {
       const AudioContext = window.AudioContext || window.webkitAudioContext;
       if (AudioContext) {
         this.ctx = new AudioContext();
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
       }
-    }
-    if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume();
     }
   }
   playLaser() {
@@ -357,7 +358,6 @@ window.addEventListener('DOMContentLoaded', async () => {
     localStorage.setItem('referred_by_id', refParam);
   }
   setupCanvas();
-
   document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState === 'visible' && window.CDEngine?.supabase) {
       try {
@@ -396,7 +396,6 @@ window.addEventListener('DOMContentLoaded', async () => {
   } else {
     applyAutomaticGeoAndCurrencyLock("NG", "Anambra State", []);
   }
-
   setupTouchAndMouseControls();
 
   const recoveryType = urlParams.get('type') || hashParams.get('type');
@@ -558,6 +557,9 @@ function switchAuthMode(mode) {
 }
 
 async function executeSecurePlayerAuthentication() {
+  if (document.documentElement.requestFullscreen) {
+    document.documentElement.requestFullscreen().catch((err) => console.log("Fullscreen request deferred: ", err));
+  }
   const usernameInput = document.getElementById("reg-username");
   const emailInput = document.getElementById("reg-email");
   const passwordInput = document.getElementById("reg-password");
@@ -568,7 +570,6 @@ async function executeSecurePlayerAuthentication() {
   const manualReferral = referralInput ? referralInput.value.trim() : "";
   const cachedReferral = localStorage.getItem('referred_by_id') || "";
   const referralToken = manualReferral || cachedReferral || null;
-
   if (!email || !password || (authMode === 'register' && !username)) {
     alert("Please fill in all required authentication fields!");
     return;
@@ -593,7 +594,7 @@ async function executeSecurePlayerAuthentication() {
       if (error) throw error;
       alert("Registration successful! Your profile initialization is pending security clearance. Please check your inbox and click the verification link before logging in.");
       switchAuthMode('login');
-    } else if (window.CDEngine?.supabase) {
+    } else if (window.CDEngine?.supabase && authMode === 'login') {
       const { data, error } = await window.CDEngine.supabase.auth.signInWithPassword({
         email,
         password
@@ -605,7 +606,9 @@ async function executeSecurePlayerAuthentication() {
         window.CDEngine.user.realMoneyWallet = parseFloat(data.user.user_metadata?.real_money_wallet || 0.00);
       }
     } else {
-      const endpoint = authMode === 'register' ? `${window.CDEngine?.backendUrl}/api/v1/auth/register` : `${window.CDEngine?.backendUrl}/api/v1/auth/login`;
+      const endpoint = authMode === 'register'
+        ? `${window.CDEngine?.backendUrl}/api/v1/auth/register`
+        : `${window.CDEngine?.backendUrl}/api/v1/auth/login`;
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -762,7 +765,6 @@ function runCanvasGameLoop() {
   let bgColors = ['#030305', '#060814', '#12061a', '#1a0303', '#08021a', '#1f0212', '#021a16', '#2b0202', '#350101', '#400000'];
   ctx.fillStyle = bgColors[currentStage - 1] || '#030305';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  
   ctx.fillStyle = '#ffffff';
   stars.forEach(s => {
     s.y += s.speed * (momentumSpeed / 2.0);
@@ -771,22 +773,20 @@ function runCanvasGameLoop() {
     ctx.fillRect(s.x, s.y, s.size, s.size);
   });
   ctx.globalAlpha = 1.0;
-  
   let fireInterval = weaponMode === 'PLASMA' ? 7 : 5;
   if (spawnFrameCounter % fireInterval === 0) {
     audioSynth.playLaser();
     if (weaponMode === 'LASER') {
-      bullets.push({x: jetX - 12, y: jetY - 20, vx: 0, vy: -14, type: 'LASER'});
-      bullets.push({x: jetX + 12, y: jetY - 20, vx: 0, vy: -14, type: 'LASER'});
+      bullets.push({ x: jetX - 12, y: jetY - 20, vx: 0, vy: -14, type: 'LASER' });
+      bullets.push({ x: jetX + 12, y: jetY - 20, vx: 0, vy: -14, type: 'LASER' });
     } else if (weaponMode === 'SPREAD') {
-      bullets.push({x: jetX - 6, y: jetY - 20, vx: -1.2, vy: -12, type: 'SPREAD'});
-      bullets.push({x: jetX, y: jetY - 22, vx: 0, vy: -13, type: 'SPREAD'});
-      bullets.push({x: jetX + 6, y: jetY - 20, vx: 1.2, vy: -12, type: 'SPREAD'});
+      bullets.push({ x: jetX - 6, y: jetY - 20, vx: -1.2, vy: -12, type: 'SPREAD' });
+      bullets.push({ x: jetX, y: jetY - 22, vx: 0, vy: -13, type: 'SPREAD' });
+      bullets.push({ x: jetX + 6, y: jetY - 20, vx: 1.2, vy: -12, type: 'SPREAD' });
     } else {
-      bullets.push({x: jetX, y: jetY - 20, vx: 0, vy: -12, type: 'PLASMA'});
+      bullets.push({ x: jetX, y: jetY - 20, vx: 0, vy: -12, type: 'PLASMA' });
     }
   }
-  
   let spawnRate = Math.max(8, Math.floor(26 - (currentStage * 1.8)));
   if (spawnFrameCounter % spawnRate === 0) {
     let entType = Math.random() > 0.90 ? 'POWERUP' : 'OBSTACLE';
@@ -805,7 +805,6 @@ function runCanvasGameLoop() {
       rot: 0
     });
   }
-  
   for (let i = bullets.length - 1; i >= 0; i--) {
     let b = bullets[i];
     b.x += b.vx;
@@ -848,7 +847,6 @@ function runCanvasGameLoop() {
       }
     }
   }
-  
   for (let i = entities.length - 1; i >= 0; i--) {
     let e = entities[i];
     e.x += e.vx;
@@ -896,7 +894,6 @@ function runCanvasGameLoop() {
       }
     }
     ctx.restore();
-    
     let distToJet = Math.hypot(e.x - jetX, e.y - jetY);
     if (distToJet < (e.r * 0.75) + 14) {
       if (e.type === 'POWERUP') {
@@ -928,17 +925,17 @@ function runCanvasGameLoop() {
     }
     if (e.y > canvas.height + 40) entities.splice(i, 1);
   }
-  
   for (let i = particles.length - 1; i >= 0; i--) {
     let p = particles[i];
-    p.x += p.vx; p.y += p.vy; p.life -= 0.035;
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life -= 0.035;
     ctx.fillStyle = p.color;
     ctx.globalAlpha = Math.max(0, p.life);
     ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
     if (p.life <= 0) particles.splice(i, 1);
     ctx.globalAlpha = 1.0;
   }
-  
   drawFighterJet(jetX, jetY);
   if (gameActive && !gamePaused) {
     gameLoopId = requestAnimationFrame(runCanvasGameLoop);
