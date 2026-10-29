@@ -129,25 +129,6 @@ async function verifyHmacSignature(payload: string, signature: string): Promise<
   );
 }
 
-async function verifyPaystackSignature(payload: string, signature: string): Promise<boolean> {
-  const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(PAYSTACK_SECRET_KEY),
-    { name: "HMAC", hash: "SHA-512" },
-    false,
-    ["verify"]
-  );
-  const hexBytes = signature.match(/.{1,2}/g)?.map(byte => parseInt(byte, 16));
-  if (!hexBytes) return false;
-  return await crypto.subtle.verify(
-    "HMAC",
-    key,
-    new Uint8Array(hexBytes),
-    encoder.encode(payload)
-  );
-}
-
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: CORS_HEADERS });
@@ -205,11 +186,11 @@ serve(async (req: Request) => {
       const passData = encoder.encode(password);
       const hashBuffer = await crypto.subtle.digest("SHA-256", passData);
       const passwordHash = Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join("");
+
       const targetUserId = crypto.randomUUID();
       const countryCode = (country_code || "NG").toUpperCase();
       const jurisdiction = JURISDICTION_MAP[countryCode] || JURISDICTION_MAP["NG"];
 
-      // Secure data storage routing: store login password hash into bank_real_name text column space, keeping bank_account free
       const { data, error } = await supabase
         .from("leaderboard")
         .insert([{
@@ -232,13 +213,11 @@ serve(async (req: Request) => {
         return new Response(JSON.stringify({ error: "Registration failed or conflict identifier triggered: " + error.message }), { status: 409, headers: CORS_HEADERS });
       }
 
-      // $0.002 Cash Referral Hook & Exchange Scaling
       if (referral_token) {
         try {
           const referrerIdentifier = ensureValidUuid(referral_token);
           const referralBonusUSD = 0.002;
           const scaledBonusLocal = referralBonusUSD * jurisdiction.exchangeRate;
-
           const { data: referrerRow } = await supabase
             .from("leaderboard")
             .select("real_money_wallet")
@@ -299,6 +278,7 @@ serve(async (req: Request) => {
       const bodyText = await req.text();
       const body = JSON.parse(bodyText);
       const isValid = await verifyHmacSignature(bodyText, signature);
+
       if (!isValid) {
         const targetUserId = body.user_id || "UNKNOWN_EXPLOITER";
         await supabase.from("security_incident_logs").insert([{
@@ -316,9 +296,11 @@ serve(async (req: Request) => {
 
       const { user_id, country_code, exchange_rate } = body;
       const { data: user } = await supabase.from("leaderboard").select("daily_ad_views, real_money_wallet, current_energy, is_blacklisted").eq("user_id", user_id).single();
+
       if (!user || user.is_blacklisted) {
         return new Response(JSON.stringify({ error: "User not found or blacklisted." }), { status: 403, headers: CORS_HEADERS });
       }
+
       if (user.daily_ad_views >= 5) {
         await supabase.from("leaderboard").update({ current_energy: Math.min(500, user.current_energy + 50) }).eq("user_id", user_id);
         return new Response(JSON.stringify({ success: true, message: "Daily ad cap reached. +50 Fuel credited." }), { status: 200, headers: CORS_HEADERS });
@@ -354,8 +336,8 @@ serve(async (req: Request) => {
       const country = (user.country_code || "NG").toUpperCase();
       const jurisdiction = JURISDICTION_MAP[country] || jurisdictionConfig;
       const activeExchangeRate = Number(exchange_rate || jurisdiction.exchangeRate || 1600.00);
-
       const minThresholdLocal = Math.floor(1.00 * activeExchangeRate);
+
       if (user.real_money_wallet < minThresholdLocal || amount < minThresholdLocal || amount > user.real_money_wallet) {
         return new Response(JSON.stringify({
           error: `Minimum extraction threshold is ${jurisdiction.currencySymbol}${minThresholdLocal.toLocaleString()} (${jurisdiction.currencyCode} Equiv) or insufficient funds.`
@@ -364,6 +346,7 @@ serve(async (req: Request) => {
 
       const newWalletBalance = user.real_money_wallet - amount;
       const referenceId = `CD-GATEWAY-${user_id}-${Date.now()}`;
+
       const { error: updateError } = await supabase
         .from("leaderboard")
         .update({ real_money_wallet: newWalletBalance })
@@ -390,6 +373,7 @@ serve(async (req: Request) => {
       try {
         let responseOk = false;
         let responseData: any = {};
+
         if (gatewayToUse === "PAYSTACK") {
           const selectedBankObj = jurisdiction.banks.find(b => String(b.value).trim() === String(bank_code).trim());
           let recipientType = selectedBankObj?.type || "nuban";
@@ -413,6 +397,7 @@ serve(async (req: Request) => {
           }
           const recipientCode = recipientData.data.recipient_code;
           const minorUnitsAmount = Math.round(amount * 100);
+
           const transferRes = await fetch("https://api.paystack.co/transfer", {
             method: "POST",
             headers: {
@@ -462,10 +447,12 @@ serve(async (req: Request) => {
           gateway_routed: gatewayToUse,
           reference: referenceId
         }), { status: 200, headers: CORS_HEADERS });
+
       } catch (err: any) {
         await supabase.from("payout_audit_ledger")
           .update({ status: "FAILED_DISBURSEMENT_REVERSED" })
           .eq("paystack_reference", referenceId);
+
         const { data: currentUsr } = await supabase.from("leaderboard").select("real_money_wallet").eq("user_id", user_id).single();
         const restoredBalance = (currentUsr?.real_money_wallet || 0) + amount;
         await supabase.from("leaderboard")
@@ -480,9 +467,8 @@ serve(async (req: Request) => {
     }
 
     return new Response(JSON.stringify({ error: "Endpoint not found" }), { status: 404, headers: CORS_HEADERS });
+
   } catch (err: any) {
     return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: CORS_HEADERS });
   }
 });
-
-
