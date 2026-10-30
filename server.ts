@@ -9,6 +9,7 @@ const FLUTTERWAVE_SECRET_KEY = Deno.env.get("FLUTTERWAVE_SECRET_KEY") || "FLWSEC
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
+// 1. CORS HEADER EXPANSION FOR MOBILE & CROSS-ORIGIN STABILITY
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
@@ -43,7 +44,7 @@ const JURISDICTION_MAP: Record<string, {
   GH: {
     countryCode: "GH",
     countryName: "Ghana",
-    currencySymbol: "GH₵",
+    currencySymbol: "GHC",
     currencyCode: "GHS",
     exchangeRate: 15.00,
     states: ["Greater Accra", "Ashanti", "Western", "Eastern", "Northern"],
@@ -116,6 +117,25 @@ async function verifyHmacSignature(payload: string, signature: string): Promise<
     "raw",
     encoder.encode(HMAC_SERVER_SECRET),
     { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["verify"]
+  );
+  const hexBytes = signature.match(/.{1,2}/g)?.map(byte => parseInt(byte, 16));
+  if (!hexBytes) return false;
+  return await crypto.subtle.verify(
+    "HMAC",
+    key,
+    new Uint8Array(hexBytes),
+    encoder.encode(payload)
+  );
+}
+
+async function verifyPaystackSignature(payload: string, signature: string): Promise<boolean> {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(PAYSTACK_SECRET_KEY),
+    { name: "HMAC", hash: "SHA-512" },
     false,
     ["verify"]
   );
@@ -377,6 +397,7 @@ serve(async (req: Request) => {
         if (gatewayToUse === "PAYSTACK") {
           const selectedBankObj = jurisdiction.banks.find(b => String(b.value).trim() === String(bank_code).trim());
           let recipientType = selectedBankObj?.type || "nuban";
+
           const recipientRes = await fetch("https://api.paystack.co/transferrecipient", {
             method: "POST",
             headers: {
@@ -391,10 +412,12 @@ serve(async (req: Request) => {
               currency: jurisdiction.currencyCode
             })
           });
+
           const recipientData = await recipientRes.json();
           if (!recipientRes.ok || !recipientData.status) {
             throw new Error(recipientData.message || "Failed to create Paystack transfer recipient");
           }
+
           const recipientCode = recipientData.data.recipient_code;
           const minorUnitsAmount = Math.round(amount * 100);
 
@@ -412,8 +435,10 @@ serve(async (req: Request) => {
               reason: "Collective Disruptive Space Fighter Real-Money Payout Extraction"
             })
           });
+
           responseData = await transferRes.json();
           responseOk = transferRes.ok && responseData.status;
+
           if (!responseOk) throw new Error(responseData.message || "Paystack fund transfer dispatch failed");
         } else {
           const transferRes = await fetch("https://api.flutterwave.com/v3/transfers", {
@@ -432,8 +457,10 @@ serve(async (req: Request) => {
               beneficiary_name: user.username || "CD Pilot"
             })
           });
+
           responseData = await transferRes.json();
           responseOk = transferRes.ok && responseData.status === "success";
+
           if (!responseOk) throw new Error(responseData.message || "Flutterwave payout dispatch failed");
         }
 
@@ -455,6 +482,7 @@ serve(async (req: Request) => {
 
         const { data: currentUsr } = await supabase.from("leaderboard").select("real_money_wallet").eq("user_id", user_id).single();
         const restoredBalance = (currentUsr?.real_money_wallet || 0) + amount;
+
         await supabase.from("leaderboard")
           .update({ real_money_wallet: restoredBalance })
           .eq("user_id", user_id);
