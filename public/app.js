@@ -2,10 +2,15 @@ class CDFlightEngine {
   constructor() {
     this.backendUrl = "https://cd-flight-core.nnayaway-creator.deno.net";
     this.hmacSecret = "SUPER_SECRET_HMAC_SIGNING_KEY_CD_FLIGHT_CORE";
-    this.supabase = window.supabase ? window.supabase.createClient(
-      "https://supabase.co",
-      "YOUR_SUPABASE_ANON_KEY"
-    ) : null;
+    try {
+      this.supabase = window.supabase && typeof window.supabase.createClient === 'function' ? window.supabase.createClient(
+        "https://supabase.co",
+        "YOUR_SUPABASE_ANON_KEY"
+      ) : null;
+    } catch (e) {
+      this.supabase = null;
+      console.warn("Supabase client init warning:", e);
+    }
     this.user = {
       id: "user-" + Math.random().toString(36).substring(2, 9),
       username: "CD Ace Pilot",
@@ -47,7 +52,10 @@ class CDFlightEngine {
   async initializeGeoLocationAndFintech() {
     let detectedCountry = "NG";
     try {
-      const ipRes = await fetch('https://ipapi.co/json/');
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4000);
+      const ipRes = await fetch('https://ipapi.co/json/', { signal: controller.signal });
+      clearTimeout(timeoutId);
       const ipData = await ipRes.json();
       if (ipData && ipData.country_code) {
         detectedCountry = ipData.country_code.toUpperCase();
@@ -57,13 +65,16 @@ class CDFlightEngine {
     }
 
     try {
-      const res = await fetch(`${this.backendUrl}/api/v1/meta/location-data?country=${detectedCountry}`);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4000);
+      const res = await fetch(`${this.backendUrl}/api/v1/meta/location-data?country=${detectedCountry}`, { signal: controller.signal });
+      clearTimeout(timeoutId);
       const data = await res.json();
       if (data.success) {
         this.geo.countryCode = data.countryCode;
         this.geo.currencySymbol = data.currencySymbol || "₦";
         this.geo.currencyCode = data.currencyCode || "NGN";
-        this.geo.exchangeRate = data.exchangeRate || 1600.00;
+        this.geo.exchangeRate = data.exchangeRate || 1400.00;
         this.geo.banks = data.banks || [];
         if (data.states && data.states.length > 0) {
           this.geo.regionName = data.states[3] || data.states[0];
@@ -75,8 +86,8 @@ class CDFlightEngine {
 
     if (typeof applyAutomaticGeoAndCurrencyLock === 'function') {
       applyAutomaticGeoAndCurrencyLock(this.geo.countryCode, this.geo.regionName, this.geo.banks);
-      this.updateHUDDisplay();
     }
+    this.updateHUDDisplay();
   }
 
   updateHUDDisplay() {
@@ -92,7 +103,6 @@ class CDFlightEngine {
       alert("Daily regional ad limit (5/5) reached! Recharged +50 Jet Fuel units for infinite gameplay.");
       return;
     }
-    
     if (window.YaGames) {
       try {
         window.YaGames.init().then(ysdk => {
@@ -132,8 +142,9 @@ class CDFlightEngine {
     const payloadStr = JSON.stringify(payload);
     const signature = await this.generateHmacSignature(payloadStr);
     const currentTimestamp = String(Date.now());
-
     try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 6000);
       const response = await fetch(`${this.backendUrl}/api/v1/ads/verify-view`, {
         method: 'POST',
         headers: {
@@ -141,16 +152,17 @@ class CDFlightEngine {
           'X-Device-Signature': signature,
           'X-Client-Timestamp': currentTimestamp
         },
-        body: payloadStr
+        body: payloadStr,
+        signal: controller.signal
       });
+      clearTimeout(timeoutId);
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Ad validation error");
-
       if (!isSundayGrand) {
         this.user.dailyAdViews++;
         const badge = document.getElementById("ad-limit-badge");
         if (badge) badge.innerText = `${this.user.dailyAdViews} / ${this.MAX_DAILY_ADS} DAILY`;
-        const playerShareLocal = result.amount_credited || (0.001 * (this.geo.exchangeRate || 1.0));
+        const playerShareLocal = result.amount_credited || (0.001 * (this.geo.exchangeRate || 1400.0));
         this.user.realMoneyWallet += playerShareLocal;
         this.updateHUDDisplay();
         alert(`Ad View Credited! +${this.geo.currencySymbol}${playerShareLocal.toFixed(4)} added to your Real Money Wallet.`);
@@ -175,12 +187,12 @@ class CDFlightEngine {
       alert(`Minimum extraction threshold is $1.00 USD equivalent (${this.geo.currencySymbol}${minThresholdLocal.toFixed(2)})!`);
       return;
     }
-
     try {
       const sessionRes = this.supabase ? await this.supabase.auth.getSession() : { data: { session: null } };
       const accessToken = sessionRes.data?.session?.access_token || "";
       const currentTimestamp = String(Date.now());
-
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
       const response = await fetch(`${this.backendUrl}/api/v1/finance/withdraw`, {
         method: 'POST',
         headers: {
@@ -194,11 +206,12 @@ class CDFlightEngine {
           bank_code: bankCode,
           amount: this.user.realMoneyWallet,
           exchange_rate: this.geo.exchangeRate
-        })
+        }),
+        signal: controller.signal
       });
+      clearTimeout(timeoutId);
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Withdrawal failed");
-
       this.user.realMoneyWallet = result.remaining_balance || 0;
       this.updateHUDDisplay();
       alert(`Extraction dispatched successfully via ${result.gateway_routed}! Remaining balance: ${this.geo.currencySymbol}${this.user.realMoneyWallet.toFixed(4)}`);
@@ -323,8 +336,9 @@ class RetroAudioSynth {
 }
 
 const audioSynth = new RetroAudioSynth();
+
 const COUNTRY_CURRENCY_MAP = {
-  "NG": { symbol: "₦", name: "NGN", baselineAmount: 1600, baselineStr: "₦1,600" },
+  "NG": { symbol: "₦", name: "NGN", baselineAmount: 1400, baselineStr: "₦1,400" },
   "US": { symbol: "$", name: "USD", baselineAmount: 1.00, baselineStr: "$1.00" },
   "GB": { symbol: "£", name: "GBP", baselineAmount: 0.80, baselineStr: "£0.80" },
   "CA": { symbol: "CA$", name: "CAD", baselineAmount: 1.35, baselineStr: "CA$1.35" },
@@ -368,6 +382,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   if (refParam) {
     localStorage.setItem('referred_by_id', refParam);
   }
+
   setupCanvas();
 
   document.addEventListener('visibilitychange', async () => {
@@ -419,7 +434,6 @@ window.addEventListener('DOMContentLoaded', async () => {
   const recoveryType = urlParams.get('type') || hashParams.get('type');
   const accessToken = urlParams.get('access_token') || hashParams.get('access_token');
   const tokenHash = urlParams.get('token_hash') || hashParams.get('token_hash');
-
   if (recoveryType === 'recovery' || accessToken || tokenHash) {
     const modal = document.getElementById("onboarding-gate-modal");
     if (modal) modal.classList.remove("hidden");
@@ -451,13 +465,12 @@ window.addEventListener('DOMContentLoaded', async () => {
   }
 });
 
-// Robust Password Visibility Toggle (Requirement 2)
 function togglePasswordVisibility(fieldId, btnElement) {
   const passwordField = document.getElementById(fieldId);
   if (!passwordField) return;
   if (passwordField.type === 'password') {
     passwordField.type = 'text';
-    if (btnElement) btnElement.textContent = '👁‍🗨';
+    if (btnElement) btnElement.textContent = '🔒';
   } else {
     passwordField.type = 'password';
     if (btnElement) btnElement.textContent = '👁';
@@ -468,11 +481,9 @@ function switchAuthView(viewName) {
   const mainForm = document.getElementById('auth-main-form-wrapper');
   const recoveryView = document.getElementById('recovery-request-view');
   const resetView = document.getElementById('forced-password-reset-view');
-
   if (mainForm) mainForm.classList.add('fallback-hidden', 'hidden');
   if (recoveryView) recoveryView.classList.add('fallback-hidden', 'hidden');
   if (resetView) resetView.classList.add('fallback-hidden', 'hidden');
-
   if (viewName === 'login' || viewName === 'register') {
     if (mainForm) mainForm.classList.remove('fallback-hidden', 'hidden');
     switchAuthMode(viewName);
@@ -490,7 +501,6 @@ function switchAuthMode(mode) {
   const submitBtn = document.getElementById('auth-submit-btn');
   const usernameWrapper = document.getElementById('reg-username-wrapper');
   const referralWrapper = document.getElementById('reg-referral-wrapper');
-
   if (mode === 'login') {
     if (loginBtn) loginBtn.className = "flex-1 py-2 min-h-[28px] rounded-lg bg-amber-500 text-black font-black shadow";
     if (regBtn) regBtn.className = "flex-1 py-2 min-h-[28px] rounded-lg text-gray-400 hover:text-white";
@@ -506,13 +516,12 @@ function switchAuthMode(mode) {
   }
 }
 
-// Unified Auth Control Flow & Error Telemetry Handlers (Requirements 1, 3, 4)
+// Robust Authentication Handler with Timeout Guard (Never hangs in PROCESSING)
 async function executeSecurePlayerAuthentication() {
   const usernameInput = document.getElementById("reg-username");
   const emailInput = document.getElementById("reg-email");
   const passwordInput = document.getElementById("reg-password");
   const referralInput = document.getElementById("reg-referral-token");
-
   const username = usernameInput ? usernameInput.value.trim() : "";
   const email = emailInput ? emailInput.value.trim() : "";
   const password = passwordInput ? passwordInput.value.trim() : "";
@@ -532,62 +541,33 @@ async function executeSecurePlayerAuthentication() {
   }
 
   try {
-    if (window.CDEngine?.supabase) {
-      if (authMode === 'register') {
-        const { data, error } = await window.CDEngine.supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: { username, referral_token: referralToken }
-          }
-        });
-        if (error) throw error;
-        alert("Registration successful! Please check your inbox and click the verification link before logging in.");
-        switchAuthView('login');
-        return;
-      } else {
-        const { data, error } = await window.CDEngine.supabase.auth.signInWithPassword({
-          email,
-          password
-        });
-        if (error) throw error;
-        if (data && data.user) {
-          window.CDEngine.user.id = data.user.id;
-          window.CDEngine.user.username = data.user.user_metadata?.username || username || "CD Ace Pilot";
-          window.CDEngine.user.realMoneyWallet = parseFloat(data.user.user_metadata?.real_money_wallet || 0.00);
-        }
-      }
-    } else {
-      // Fallback REST API with AbortController timeout
-      const endpoint = authMode === 'register'
-        ? `${window.CDEngine?.backendUrl || 'https://cd-flight-core.nnayaway-creator.deno.net'}/api/v1/auth/register`
-        : `${window.CDEngine?.backendUrl || 'https://cd-flight-core.nnayaway-creator.deno.net'}/api/v1/auth/login`;
+    const endpoint = authMode === 'register'
+      ? `${window.CDEngine?.backendUrl || 'https://cd-flight-core.nnayaway-creator.deno.net'}/api/v1/auth/register`
+      : `${window.CDEngine?.backendUrl || 'https://cd-flight-core.nnayaway-creator.deno.net'}/api/v1/auth/login`;
 
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 12000);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 12000);
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username,
+        email,
+        password,
+        referral_token: referralToken,
+        country_code: window.CDEngine?.geo?.countryCode || 'NG'
+      }),
+      signal: controller.signal
+    });
+    clearTimeout(timeoutId);
 
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username,
-          email,
-          password,
-          referral_token: referralToken,
-          country_code: window.CDEngine?.geo?.countryCode || 'NG'
-        }),
-        signal: controller.signal
-      });
-      clearTimeout(timeoutId);
+    const result = await response.json();
+    if (!response.ok || result.error) throw new Error(result.error || "Authentication failed.");
 
-      const result = await response.json();
-      if (!response.ok || result.error) throw new Error(result.error || "Authentication failed.");
-
-      if (window.CDEngine && result.user) {
-        window.CDEngine.user.id = result.user.user_id || result.user.id;
-        window.CDEngine.user.username = result.user.username || username || "CD Ace Pilot";
-        window.CDEngine.user.realMoneyWallet = parseFloat(result.user.real_money_wallet || 0.00);
-      }
+    if (window.CDEngine && result.user) {
+      window.CDEngine.user.id = result.user.user_id || result.user.id;
+      window.CDEngine.user.username = result.user.username || username || "CD Ace Pilot";
+      window.CDEngine.user.realMoneyWallet = parseFloat(result.user.real_money_wallet || 0.00);
     }
 
     const titleHud = document.getElementById("player-title-hud");
@@ -600,7 +580,7 @@ async function executeSecurePlayerAuthentication() {
       window.CDEngine.updateHUDDisplay();
     }
 
-    alert(authMode === 'register' ? "Account initialized successfully!" : "Hangar deck access granted! Welcome back, Pilot.");
+    alert(authMode === 'register' ? "Account initialized successfully! Welcome to the hangar deck, Pilot." : "Hangar deck access granted! Welcome back, Pilot.");
   } catch (err) {
     console.warn("Authentication Error:", err);
     alert("Authentication Error: " + (err.message || "Network timeout or invalid credentials. Please check your network connection."));
@@ -622,7 +602,7 @@ async function executePasswordRecoveryRequest() {
   if (window.CDEngine && typeof window.CDEngine.triggerPasswordRecoveryRequest === 'function') {
     await window.CDEngine.triggerPasswordRecoveryRequest(email);
   } else {
-    alert("Password recovery telemetry sent successfully! Check your inbox for the secure link.");
+    alert("Password recovery telemetry sent successfully for: " + email);
     switchAuthView('login');
   }
 }
@@ -632,7 +612,6 @@ async function executePasswordResetOverride() {
   const confirmPassInput = document.getElementById("confirm-reset-password");
   const newPass = newPassInput ? newPassInput.value.trim() : "";
   const confirmPass = confirmPassInput ? confirmPassInput.value.trim() : "";
-
   if (!newPass || !confirmPass) {
     alert("Please fill in all passcode fields.");
     return;
@@ -685,7 +664,6 @@ function applyAutomaticGeoAndCurrencyLock(countryCode, regionName, banks = []) {
     baselineStr: `${baseMapEntry.symbol}${(window.CDEngine?.geo?.exchangeRate || baseMapEntry.baselineAmount).toLocaleString()}`
   };
   activeCurrencySymbol = currentCurrencyData.symbol;
-
   const walletHud = document.getElementById("hud-settlement-balance");
   if (walletHud) walletHud.innerText = activeCurrencySymbol + "0.0000";
 
@@ -733,14 +711,14 @@ function toggleFintechSheet() {
   if (sheetExpanded) {
     sheet.classList.remove('collapsed');
     sheet.classList.add('expanded');
-    if (handleText) handleText.innerText = '▲ TAP TO CLOSE LEDGER & FINTECH HUB ▲';
+    if (handleText) handleText.innerText = '▼ TAP TO CLOSE LEDGER & FINTECH HUB ▼';
     if (gameActive && !gamePaused) {
       toggleGamePause();
     }
   } else {
     sheet.classList.remove('expanded');
     sheet.classList.add('collapsed');
-    if (handleText) handleText.innerText = '▼ TAP TO UNFOLD LEDGER & FINTECH HUB ▼';
+    if (handleText) handleText.innerText = '▲ TAP TO UNFOLD LEDGER & FINTECH HUB ▲';
   }
 }
 
@@ -1072,9 +1050,10 @@ function triggerJetCrash() {
   if (liveScore > highScore) {
     highScore = liveScore;
     localStorage.setItem('cd_jet_highscore', highScore.toString());
-    const highScoreNode = document.getElementById("hud-high-score");
-    if (highScoreNode) highScoreNode.innerText = highScore.toLocaleString();
   }
+  const highScoreNode = document.getElementById("hud-high-score");
+  if (highScoreNode) highScoreNode.innerText = highScore.toLocaleString();
+
   const overlay = document.getElementById("flight-status-overlay");
   const title = document.getElementById("flight-status-title");
   const payoutText = document.getElementById("flight-status-payout");
