@@ -2,7 +2,10 @@ class CDFlightEngine {
   constructor() {
     this.backendUrl = "https://cd-flight-core.nnayaway-creator.deno.net";
     this.hmacSecret = "SUPER_SECRET_HMAC_SIGNING_KEY_CD_FLIGHT_CORE";
-    this.supabase = window.supabase ? window.supabase.createClient("https://supabase.co", "YOUR_SUPABASE_ANON_KEY") : null;
+    this.supabase = window.supabase ? window.supabase.createClient(
+      "https://supabase.co",
+      "YOUR_SUPABASE_ANON_KEY"
+    ) : null;
     this.user = {
       id: "user-" + Math.random().toString(36).substring(2, 9),
       username: "CD Ace Pilot",
@@ -52,6 +55,7 @@ class CDFlightEngine {
     } catch (ipErr) {
       console.warn("IP Geolocation lookup fallback to default:", ipErr);
     }
+
     try {
       const res = await fetch(`${this.backendUrl}/api/v1/meta/location-data?country=${detectedCountry}`);
       const data = await res.json();
@@ -68,6 +72,7 @@ class CDFlightEngine {
     } catch (e) {
       console.warn("Geo metadata fetch fallback to default local settings:", e);
     }
+
     if (typeof applyAutomaticGeoAndCurrencyLock === 'function') {
       applyAutomaticGeoAndCurrencyLock(this.geo.countryCode, this.geo.regionName, this.geo.banks);
       this.updateHUDDisplay();
@@ -87,6 +92,7 @@ class CDFlightEngine {
       alert("Daily regional ad limit (5/5) reached! Recharged +50 Jet Fuel units for infinite gameplay.");
       return;
     }
+    
     if (window.YaGames) {
       try {
         window.YaGames.init().then(ysdk => {
@@ -126,6 +132,7 @@ class CDFlightEngine {
     const payloadStr = JSON.stringify(payload);
     const signature = await this.generateHmacSignature(payloadStr);
     const currentTimestamp = String(Date.now());
+
     try {
       const response = await fetch(`${this.backendUrl}/api/v1/ads/verify-view`, {
         method: 'POST',
@@ -138,6 +145,7 @@ class CDFlightEngine {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Ad validation error");
+
       if (!isSundayGrand) {
         this.user.dailyAdViews++;
         const badge = document.getElementById("ad-limit-badge");
@@ -167,10 +175,12 @@ class CDFlightEngine {
       alert(`Minimum extraction threshold is $1.00 USD equivalent (${this.geo.currencySymbol}${minThresholdLocal.toFixed(2)})!`);
       return;
     }
+
     try {
       const sessionRes = this.supabase ? await this.supabase.auth.getSession() : { data: { session: null } };
       const accessToken = sessionRes.data?.session?.access_token || "";
       const currentTimestamp = String(Date.now());
+
       const response = await fetch(`${this.backendUrl}/api/v1/finance/withdraw`, {
         method: 'POST',
         headers: {
@@ -188,6 +198,7 @@ class CDFlightEngine {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Withdrawal failed");
+
       this.user.realMoneyWallet = result.remaining_balance || 0;
       this.updateHUDDisplay();
       alert(`Extraction dispatched successfully via ${result.gateway_routed}! Remaining balance: ${this.geo.currencySymbol}${this.user.realMoneyWallet.toFixed(4)}`);
@@ -312,7 +323,6 @@ class RetroAudioSynth {
 }
 
 const audioSynth = new RetroAudioSynth();
-
 const COUNTRY_CURRENCY_MAP = {
   "NG": { symbol: "₦", name: "NGN", baselineAmount: 1600, baselineStr: "₦1,600" },
   "US": { symbol: "$", name: "USD", baselineAmount: 1.00, baselineStr: "$1.00" },
@@ -359,6 +369,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     localStorage.setItem('referred_by_id', refParam);
   }
   setupCanvas();
+
   document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState === 'visible' && window.CDEngine?.supabase) {
       try {
@@ -387,21 +398,28 @@ window.addEventListener('DOMContentLoaded', async () => {
 
   const highScoreNode = document.getElementById("hud-high-score");
   if (highScoreNode) highScoreNode.innerText = highScore.toLocaleString();
+
   if (window.CDEngine) {
     try {
       await window.CDEngine.initializeGeoLocationAndFintech();
-      applyAutomaticGeoAndCurrencyLock(window.CDEngine.geo?.countryCode || "NG", window.CDEngine.geo?.regionName || "Anambra State", window.CDEngine.geo?.banks || []);
+      applyAutomaticGeoAndCurrencyLock(
+        window.CDEngine.geo?.countryCode || "NG",
+        window.CDEngine.geo?.regionName || "Anambra State",
+        window.CDEngine.geo?.banks || []
+      );
     } catch(e) {
       applyAutomaticGeoAndCurrencyLock("NG", "Anambra State", []);
     }
   } else {
     applyAutomaticGeoAndCurrencyLock("NG", "Anambra State", []);
   }
+
   setupTouchAndMouseControls();
 
   const recoveryType = urlParams.get('type') || hashParams.get('type');
   const accessToken = urlParams.get('access_token') || hashParams.get('access_token');
   const tokenHash = urlParams.get('token_hash') || hashParams.get('token_hash');
+
   if (recoveryType === 'recovery' || accessToken || tokenHash) {
     const modal = document.getElementById("onboarding-gate-modal");
     if (modal) modal.classList.remove("hidden");
@@ -433,7 +451,19 @@ window.addEventListener('DOMContentLoaded', async () => {
   }
 });
 
-// Refactored isolated auth view switching with fallback class suppression
+// Robust Password Visibility Toggle (Requirement 2)
+function togglePasswordVisibility(fieldId, btnElement) {
+  const passwordField = document.getElementById(fieldId);
+  if (!passwordField) return;
+  if (passwordField.type === 'password') {
+    passwordField.type = 'text';
+    if (btnElement) btnElement.textContent = '👁‍🗨';
+  } else {
+    passwordField.type = 'password';
+    if (btnElement) btnElement.textContent = '👁';
+  }
+}
+
 function switchAuthView(viewName) {
   const mainForm = document.getElementById('auth-main-form-wrapper');
   const recoveryView = document.getElementById('recovery-request-view');
@@ -453,7 +483,6 @@ function switchAuthView(viewName) {
   }
 }
 
-// Refactored mode switching maintaining consistent data monikers
 function switchAuthMode(mode) {
   authMode = mode;
   const loginBtn = document.getElementById('tab-login-btn');
@@ -477,11 +506,13 @@ function switchAuthMode(mode) {
   }
 }
 
+// Unified Auth Control Flow & Error Telemetry Handlers (Requirements 1, 3, 4)
 async function executeSecurePlayerAuthentication() {
   const usernameInput = document.getElementById("reg-username");
   const emailInput = document.getElementById("reg-email");
   const passwordInput = document.getElementById("reg-password");
   const referralInput = document.getElementById("reg-referral-token");
+
   const username = usernameInput ? usernameInput.value.trim() : "";
   const email = emailInput ? emailInput.value.trim() : "";
   const password = passwordInput ? passwordInput.value.trim() : "";
@@ -501,42 +532,57 @@ async function executeSecurePlayerAuthentication() {
   }
 
   try {
-    if (authMode === 'register' && window.CDEngine?.supabase) {
-      const { data, error } = await window.CDEngine.supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            username,
-            referral_token: referralToken
+    if (window.CDEngine?.supabase) {
+      if (authMode === 'register') {
+        const { data, error } = await window.CDEngine.supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { username, referral_token: referralToken }
           }
+        });
+        if (error) throw error;
+        alert("Registration successful! Please check your inbox and click the verification link before logging in.");
+        switchAuthView('login');
+        return;
+      } else {
+        const { data, error } = await window.CDEngine.supabase.auth.signInWithPassword({
+          email,
+          password
+        });
+        if (error) throw error;
+        if (data && data.user) {
+          window.CDEngine.user.id = data.user.id;
+          window.CDEngine.user.username = data.user.user_metadata?.username || username || "CD Ace Pilot";
+          window.CDEngine.user.realMoneyWallet = parseFloat(data.user.user_metadata?.real_money_wallet || 0.00);
         }
-      });
-      if (error) throw error;
-      alert("Registration successful! Your profile initialization is pending security clearance. Please check your inbox and click the verification link before logging in.");
-      switchAuthView('login');
-    } else if (window.CDEngine?.supabase) {
-      const { data, error } = await window.CDEngine.supabase.auth.signInWithPassword({
-        email,
-        password
-      });
-      if (error) throw error;
-      if (data && data.user) {
-        window.CDEngine.user.id = data.user.id;
-        window.CDEngine.user.username = data.user.user_metadata?.username || username || "CD Ace Pilot";
-        window.CDEngine.user.realMoneyWallet = parseFloat(data.user.user_metadata?.real_money_wallet || 0.00);
       }
     } else {
+      // Fallback REST API with AbortController timeout
       const endpoint = authMode === 'register'
-        ? `${window.CDEngine?.backendUrl}/api/v1/auth/register`
-        : `${window.CDEngine?.backendUrl}/api/v1/auth/login`;
+        ? `${window.CDEngine?.backendUrl || 'https://cd-flight-core.nnayaway-creator.deno.net'}/api/v1/auth/register`
+        : `${window.CDEngine?.backendUrl || 'https://cd-flight-core.nnayaway-creator.deno.net'}/api/v1/auth/login`;
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 12000);
+
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, email, password, referral_token: referralToken, country_code: window.CDEngine?.geo?.countryCode || 'NG' })
+        body: JSON.stringify({
+          username,
+          email,
+          password,
+          referral_token: referralToken,
+          country_code: window.CDEngine?.geo?.countryCode || 'NG'
+        }),
+        signal: controller.signal
       });
+      clearTimeout(timeoutId);
+
       const result = await response.json();
       if (!response.ok || result.error) throw new Error(result.error || "Authentication failed.");
+
       if (window.CDEngine && result.user) {
         window.CDEngine.user.id = result.user.user_id || result.user.id;
         window.CDEngine.user.username = result.user.username || username || "CD Ace Pilot";
@@ -545,17 +591,19 @@ async function executeSecurePlayerAuthentication() {
     }
 
     const titleHud = document.getElementById("player-title-hud");
-    if (titleHud) titleHud.innerText = window.CDEngine.user.username;
+    if (titleHud) titleHud.innerText = window.CDEngine?.user?.username || username || "CD Ace Pilot";
+
     const modal = document.getElementById("onboarding-gate-modal");
     if (modal) modal.classList.add("hidden");
+
     if (window.CDEngine && typeof window.CDEngine.updateHUDDisplay === 'function') {
       window.CDEngine.updateHUDDisplay();
     }
-    if (authMode === 'register') {
-      alert("Account initialized successfully! Welcome to the hangar deck, Pilot.");
-    }
+
+    alert(authMode === 'register' ? "Account initialized successfully!" : "Hangar deck access granted! Welcome back, Pilot.");
   } catch (err) {
-    alert("Authentication Error: " + (err.message || "Invalid credentials. Please verify your Supabase settings and network connection."));
+    console.warn("Authentication Error:", err);
+    alert("Authentication Error: " + (err.message || "Network timeout or invalid credentials. Please check your network connection."));
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;
@@ -584,6 +632,7 @@ async function executePasswordResetOverride() {
   const confirmPassInput = document.getElementById("confirm-reset-password");
   const newPass = newPassInput ? newPassInput.value.trim() : "";
   const confirmPass = confirmPassInput ? confirmPassInput.value.trim() : "";
+
   if (!newPass || !confirmPass) {
     alert("Please fill in all passcode fields.");
     return;
@@ -636,21 +685,28 @@ function applyAutomaticGeoAndCurrencyLock(countryCode, regionName, banks = []) {
     baselineStr: `${baseMapEntry.symbol}${(window.CDEngine?.geo?.exchangeRate || baseMapEntry.baselineAmount).toLocaleString()}`
   };
   activeCurrencySymbol = currentCurrencyData.symbol;
+
   const walletHud = document.getElementById("hud-settlement-balance");
   if (walletHud) walletHud.innerText = activeCurrencySymbol + "0.0000";
+
   const lockedZone = document.getElementById("display-locked-zone");
   if (lockedZone) lockedZone.innerText = 'AUTO-LOCKED: ' + countryCode;
+
   const textCountry = document.getElementById("text-locked-country");
-  if (textCountry) textCountry.innerText = countryCode + '(' + currentCurrencyData.name + ')';
+  if (textCountry) textCountry.innerText = countryCode + ' (' + currentCurrencyData.name + ')';
+
   const textRegion = document.getElementById("text-locked-region");
   if (textRegion) textRegion.innerText = regionName;
+
   const zoneHud = document.getElementById("player-zone-hud");
   if (zoneHud) zoneHud.innerText = 'Loc: ' + regionName + ', ' + countryCode;
+
   const currLabel = document.getElementById("detected-currency-label");
   if (currLabel) currLabel.innerText = currentCurrencyData.name + ' Baseline (' + currentCurrencyData.baselineStr + ')';
+
   const extractionBtn = document.getElementById("btn-settle-claim");
   if (extractionBtn) extractionBtn.innerText = 'EXTRACTION LOCKED: MIN ' + currentCurrencyData.baselineStr + ' EQUIVALENT';
-  
+
   const bankSelect = document.getElementById("nuban-bank-code");
   if (bankSelect) {
     bankSelect.innerHTML = "";
@@ -677,14 +733,14 @@ function toggleFintechSheet() {
   if (sheetExpanded) {
     sheet.classList.remove('collapsed');
     sheet.classList.add('expanded');
-    if (handleText) handleText.innerText = "▼ TAP TO CLOSE LEDGER & FINTECH HUB ▼";
+    if (handleText) handleText.innerText = '▲ TAP TO CLOSE LEDGER & FINTECH HUB ▲';
     if (gameActive && !gamePaused) {
       toggleGamePause();
     }
   } else {
     sheet.classList.remove('expanded');
     sheet.classList.add('collapsed');
-    if (handleText) handleText.innerText = "▲ TAP TO UNFOLD LEDGER & FINTECH HUB ▲";
+    if (handleText) handleText.innerText = '▼ TAP TO UNFOLD LEDGER & FINTECH HUB ▼';
   }
 }
 
@@ -790,14 +846,14 @@ function runCanvasGameLoop() {
   if (spawnFrameCounter % fireInterval === 0) {
     audioSynth.playLaser();
     if (weaponMode === 'LASER') {
-      bullets.push({x: jetX - 12, y: jetY - 20, vx: 0, vy: -14, type: 'LASER'});
-      bullets.push({x: jetX + 12, y: jetY - 20, vx: 0, vy: -14, type: 'LASER'});
+      bullets.push({ x: jetX - 12, y: jetY - 20, vx: 0, vy: -14, type: 'LASER' });
+      bullets.push({ x: jetX + 12, y: jetY - 20, vx: 0, vy: -14, type: 'LASER' });
     } else if (weaponMode === 'SPREAD') {
-      bullets.push({x: jetX - 6, y: jetY - 20, vx: -1.2, vy: -12, type: 'SPREAD'});
-      bullets.push({x: jetX, y: jetY - 22, vx: 0, vy: -13, type: 'SPREAD'});
-      bullets.push({x: jetX + 6, y: jetY - 20, vx: 1.2, vy: -12, type: 'SPREAD'});
+      bullets.push({ x: jetX - 6, y: jetY - 20, vx: -1.2, vy: -12, type: 'SPREAD' });
+      bullets.push({ x: jetX, y: jetY - 22, vx: 0, vy: -13, type: 'SPREAD' });
+      bullets.push({ x: jetX + 6, y: jetY - 20, vx: 1.2, vy: -12, type: 'SPREAD' });
     } else {
-      bullets.push({x: jetX, y: jetY - 20, vx: 0, vy: -12, type: 'PLASMA'});
+      bullets.push({ x: jetX, y: jetY - 20, vx: 0, vy: -12, type: 'PLASMA' });
     }
   }
 
@@ -839,10 +895,12 @@ function runCanvasGameLoop() {
       ctx.beginPath(); ctx.arc(b.x, b.y, 4, 0, Math.PI * 2); ctx.fill();
     }
     ctx.shadowBlur = 0;
+
     if (b.y < -20) {
       bullets.splice(i, 1);
       continue;
     }
+
     for (let j = entities.length - 1; j >= 0; j--) {
       let e = entities[j];
       let distToEnt = Math.hypot(b.x - e.x, b.y - e.y);
@@ -868,6 +926,7 @@ function runCanvasGameLoop() {
     e.x += e.vx;
     e.y += e.vy;
     e.rot += 0.03;
+
     ctx.save();
     ctx.translate(e.x, e.y);
     ctx.rotate(e.rot);
@@ -938,15 +997,18 @@ function runCanvasGameLoop() {
 
   for (let i = particles.length - 1; i >= 0; i--) {
     let p = particles[i];
-    p.x += p.vx; p.y += p.vy; p.life -= 0.035;
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life -= 0.035;
     ctx.fillStyle = p.color;
     ctx.globalAlpha = Math.max(0, p.life);
     ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
     if (p.life <= 0) particles.splice(i, 1);
-    ctx.globalAlpha = 1.0;
   }
+  ctx.globalAlpha = 1.0;
 
   drawFighterJet(jetX, jetY);
+
   if (gameActive && !gamePaused) {
     gameLoopId = requestAnimationFrame(runCanvasGameLoop);
   }
