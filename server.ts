@@ -1,15 +1,20 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "https://supabase.co";
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "YOUR_SERVICE_ROLE_KEY";
-const HMAC_SERVER_SECRET = Deno.env.get("HMAC_SERVER_SECRET") || "SUPER_SECRET_HMAC_SIGNING_KEY_CD_FLIGHT_CORE";
-const PAYSTACK_SECRET_KEY = Deno.env.get("PAYSTACK_SECRET_KEY") || "sk_test_paystack_dummy_key";
-const FLUTTERWAVE_SECRET_KEY = Deno.env.get("FLUTTERWAVE_SECRET_KEY") || "FLWSECK_TEST-dummy_key";
+// 1. Production Configuration & Secure Environment Validation
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+const HMAC_SERVER_SECRET = Deno.env.get("HMAC_SERVER_SECRET");
+const PAYSTACK_SECRET_KEY = Deno.env.get("PAYSTACK_SECRET_KEY") || "";
+const FLUTTERWAVE_SECRET_KEY = Deno.env.get("FLUTTERWAVE_SECRET_KEY") || "";
+
+if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !HMAC_SERVER_SECRET) {
+  throw new Error("Missing critical environment variables: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, and HMAC_SERVER_SECRET must be set.");
+}
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-// 1. CORS HEADER EXPANSION FOR MOBILE & CROSS-ORIGIN STABILITY
+// 4. CORS & Header Interoperability Matrix
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
@@ -44,7 +49,7 @@ const JURISDICTION_MAP: Record<string, {
   GH: {
     countryCode: "GH",
     countryName: "Ghana",
-    currencySymbol: "GHC",
+    currencySymbol: "GH₵",
     currencyCode: "GHS",
     exchangeRate: 15.00,
     states: ["Greater Accra", "Ashanti", "Western", "Eastern", "Northern"],
@@ -94,7 +99,6 @@ const JURISDICTION_MAP: Record<string, {
   }
 };
 
-// TYPE-SAFE DETERMINISTIC UUID CONVERSION HELPER
 function ensureValidUuid(token: string | null): string {
   if (!token) return "00000000-0000-0000-0000-000000000000";
   const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -130,25 +134,6 @@ async function verifyHmacSignature(payload: string, signature: string): Promise<
   );
 }
 
-async function verifyPaystackSignature(payload: string, signature: string): Promise<boolean> {
-  const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(PAYSTACK_SECRET_KEY),
-    { name: "HMAC", hash: "SHA-512" },
-    false,
-    ["verify"]
-  );
-  const hexBytes = signature.match(/.{1,2}/g)?.map(byte => parseInt(byte, 16));
-  if (!hexBytes) return false;
-  return await crypto.subtle.verify(
-    "HMAC",
-    key,
-    new Uint8Array(hexBytes),
-    encoder.encode(payload)
-  );
-}
-
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: CORS_HEADERS });
@@ -157,6 +142,7 @@ serve(async (req: Request) => {
   const url = new URL(req.url);
   const path = url.pathname;
 
+  // 3. Timeout & Skew Tolerance with Absolute Value Math
   if (req.method === "POST") {
     const clientTimestampStr = req.headers.get("X-Client-Timestamp");
     if (!clientTimestampStr) {
@@ -167,7 +153,7 @@ serve(async (req: Request) => {
     }
     const clientTimestamp = Number(clientTimestampStr);
     const serverTimestamp = Date.now();
-    if (isNaN(clientTimestamp) || Math.abs(serverTimestamp - clientTimestamp) > 120000) {
+    if (isNaN(clientTimestamp) || Math.abs(serverTimestamp - clientTimestamp) > 60000) {
       return new Response(JSON.stringify({ error: "Security Lock Active: Request timestamp skew exceeds 60-second tolerance window." }), {
         status: 400,
         headers: CORS_HEADERS
@@ -195,7 +181,7 @@ serve(async (req: Request) => {
       });
     }
 
-    // PILOT ACCOUNT INITIALIZATION (REGISTER ROUTE) WITH $0.002 CASH REFERRAL HOOK
+    // 2. Database Schema Alignment (/api/v1/auth/register)
     if (path === "/api/v1/auth/register" && req.method === "POST") {
       const { username, email, password, referral_token, country_code } = await req.json();
       if (!username || !email || !password) {
@@ -238,6 +224,7 @@ serve(async (req: Request) => {
           const referrerIdentifier = ensureValidUuid(referral_token);
           const referralBonusUSD = 0.002;
           const scaledBonusLocal = referralBonusUSD * jurisdiction.exchangeRate;
+
           const { data: referrerRow } = await supabase
             .from("leaderboard")
             .select("real_money_wallet")
@@ -306,11 +293,13 @@ serve(async (req: Request) => {
           incident_type: "ANTI_CHEAT_SIGNATURE_MISMATCH",
           payload_snapshot: bodyText
         }]);
+
         if (body.user_id) {
           await supabase.from("leaderboard")
             .update({ is_blacklisted: true })
             .eq("user_id", body.user_id);
         }
+
         return new Response(JSON.stringify({ error: "Security Lock Active: Hangar telemetry signature verification rejected. Account blacklisted." }), { status: 401, headers: CORS_HEADERS });
       }
 
@@ -328,6 +317,7 @@ serve(async (req: Request) => {
 
       const playerShareUSD = 0.001;
       const playerShareLocal = playerShareUSD * (exchange_rate || 1.0);
+
       await supabase.from("leaderboard").update({
         daily_ad_views: user.daily_ad_views + 1,
         real_money_wallet: user.real_money_wallet + playerShareLocal
@@ -412,7 +402,6 @@ serve(async (req: Request) => {
               currency: jurisdiction.currencyCode
             })
           });
-
           const recipientData = await recipientRes.json();
           if (!recipientRes.ok || !recipientData.status) {
             throw new Error(recipientData.message || "Failed to create Paystack transfer recipient");
@@ -435,10 +424,8 @@ serve(async (req: Request) => {
               reason: "Collective Disruptive Space Fighter Real-Money Payout Extraction"
             })
           });
-
           responseData = await transferRes.json();
           responseOk = transferRes.ok && responseData.status;
-
           if (!responseOk) throw new Error(responseData.message || "Paystack fund transfer dispatch failed");
         } else {
           const transferRes = await fetch("https://api.flutterwave.com/v3/transfers", {
@@ -457,10 +444,8 @@ serve(async (req: Request) => {
               beneficiary_name: user.username || "CD Pilot"
             })
           });
-
           responseData = await transferRes.json();
           responseOk = transferRes.ok && responseData.status === "success";
-
           if (!responseOk) throw new Error(responseData.message || "Flutterwave payout dispatch failed");
         }
 
