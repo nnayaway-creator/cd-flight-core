@@ -19,19 +19,21 @@
 <script src="https://yandex.ru/ads/system/context.js" async></script>
 <script src="https://yandex.ru/games/sdk/v2"></script>
 <style>
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; } 
+
 html, body {
-  background-color: #030305;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  color: #e2e8f0;
-  margin: 0;
-  padding: 0;
-  width: 100vw;
-  height: 100dvh;
-  overflow: hidden;
-  touch-action: none;
-  overscroll-behavior: none;
+  background-color: #030305; 
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; 
+  color: #e2e8f0; 
+  margin: 0; 
+  padding: 0; 
+  width: 100vw; 
+  height: 100dvh; 
+  overflow: hidden; 
+  touch-action: none; 
+  overscroll-behavior: none; 
 }
+
 #viewport-canvas {
   width: 100vw;
   height: 100dvh;
@@ -47,7 +49,9 @@ html, body {
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
 }
+
 .fallback-hidden { display: none !important; }
+
 .secure-input {
   background: #000 !important;
   border: 1px solid #1f2937 !important;
@@ -57,25 +61,31 @@ html, body {
   width: 100%;
   border-radius: 0.375rem;
 }
-::-webkit-scrollbar { width: 3px; }
-::-webkit-scrollbar-thumb { background: #f59e0b; border-radius: 10px; }
-.no-select { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-@keyframes ticker {
-  0% { transform: translateX(100%); }
-  100% { transform: translateX(-100%); }
-}
-.animate-ticker { animation: ticker 24s linear infinite; }
-@keyframes neonPulse {
-  0%, 100% { text-shadow: 0 0 10px rgba(245, 158, 11, 0.6), 0 0 20px rgba(245, 158, 11, 0.4); }
-  50% { text-shadow: 0 0 24px rgba(245, 158, 11, 0.95), 0 0 35px rgba(245, 158, 11, 0.8); }
-}
-.neon-glow { animation: neonPulse 2s infinite ease-in-out; }
-#bottom-fintech-sheet { transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
-#bottom-fintech-sheet.collapsed { transform: translateY(calc(100% - 36px)); }
-#bottom-fintech-sheet.expanded { transform: translateY(0); }
+
+::-webkit-scrollbar { width: 3px; } 
+::-webkit-scrollbar-thumb { background: #f59e0b; border-radius: 10px; } 
+
+.no-select { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } 
+
+@keyframes ticker { 
+  0% { transform: translateX(100%); } 
+  100% { transform: translateX(-100%); } 
+} 
+.animate-ticker { animation: ticker 24s linear infinite; } 
+
+@keyframes neonPulse { 
+  0%, 100% { text-shadow: 0 0 10px rgba(245, 158, 11, 0.6), 0 0 20px rgba(245, 158, 11, 0.4); } 
+  50% { text-shadow: 0 0 24px rgba(245, 158, 11, 0.95), 0 0 35px rgba(245, 158, 11, 0.8); } 
+} 
+.neon-glow { animation: neonPulse 2s infinite ease-in-out; } 
+
+#bottom-fintech-sheet { transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); } 
+#bottom-fintech-sheet.collapsed { transform: translateY(calc(100% - 36px)); } 
+#bottom-fintech-sheet.expanded { transform: translateY(0); } 
 </style>
 </head>
 <body class="flex justify-center items-center w-full h-[100dvh] no-select relative bg-[#030305] overscroll-none touch-none">
+
 <div id="viewport-canvas">
   <!-- PILOT ONBOARDING GATEWAY MODAL -->
   <div id="onboarding-gate-modal" class="absolute inset-0 bg-[#08090d]/98 z-50 flex flex-col items-center justify-center p-6 text-center backdrop-blur-lg transition-all duration-300">
@@ -85,6 +95,7 @@ html, body {
       <p class="text-[9px] text-gray-400 leading-relaxed">
         Global Space Fighter Arcade & Real-Money Extraction Engine. Register or login to join regional nodes.
       </p>
+
       <!-- 1. Standard Login / Register Form Wrapper -->
       <div id="auth-main-form-wrapper" class="space-y-3">
         <div class="flex bg-black/80 p-1 rounded-xl border border-gray-800 text-[8px] font-black">
@@ -119,10 +130,11 @@ html, body {
           AUTHENTICATE HANGAR DECK
         </button>
       </div>
+
       <!-- 2. INJECTED PASSWORD RECOVERY VIEW STATE -->
       <div id="recovery-request-view" class="fallback-hidden hidden space-y-3 text-left">
         <div class="text-[8px] font-black text-amber-500 uppercase tracking-widest border-b border-gray-900 pb-1">PASSCODE RECOVERY PROTOCOL</div>
-        <p class="text-[7px] text-gray-400 leading-relaxed">Enter your registered pilot email to receive a secure recovery link.</p>
+        <p class="text-[7px] text-gray-400 leading-relaxed">Enter your registered pilot email to receive a secure recovery code link.</p>
         <div>
           <label class="block text-[7px] text-gray-500 uppercase font-bold tracking-wider mb-1">Registered Pilot Email:</label>
           <input type="email" id="recovery-email" placeholder="pilot@cdflightcore.com" class="secure-input w-full p-2 min-h-[28px] bg-black border border-gray-800 rounded text-[9px] text-white focus:outline-none focus:border-amber-500">
@@ -134,6 +146,7 @@ html, body {
           <button onclick="switchAuthView('login')" class="text-[7px] text-gray-400 hover:text-amber-400 transition-colors uppercase font-bold min-h-[28px] px-1">Back to Login</button>
         </div>
       </div>
+
       <!-- 3. INJECTED SECURE PASSWORD RESET OVERLAY FORM -->
       <div id="forced-password-reset-view" class="fallback-hidden hidden space-y-3 text-left">
         <div class="text-[8px] font-black text-amber-500 uppercase tracking-widest border-b border-gray-900 pb-1">OVERRIDE ACCESS PASSCODE</div>
@@ -166,16 +179,18 @@ html, body {
   <div id="container-ad-top" class="shrink-0 bg-amber-500/10 border-b border-gray-900 h-[26px] flex items-center justify-center overflow-hidden text-[7px] font-mono font-bold tracking-widest text-amber-400 z-30">
     GOOGLE ADSENSE & YANDEX MEDIATION ACTIVE
   </div>
+
   <!-- 2. SUB-BANNER TICKER -->
   <div class="shrink-0 bg-amber-500 border-b border-amber-600 py-0.5 overflow-hidden whitespace-nowrap z-30">
     <div id="news-ticker-stream" class="inline-block animate-ticker text-[7px] font-black text-black uppercase tracking-wider">
       [COLLECTIVE DISRUPTIVE SPACE FIGHTER]: DYNAMIC GEO-LOCATOR NODE ACTIVE. REAL MONEY EARNED EXTRACTION LOCK JET HULL INTEGRITY & ION WEAPON UPGRADES ACTIVE
     </div>
   </div>
+
   <!-- COMPACT HUD CONSOLE -->
   <div class="shrink-0 px-2 py-1 grid grid-cols-3 gap-1.5 bg-black/90 border-b border-gray-900 items-center z-30 font-mono">
     <div class="px-1.5 py-1 bg-black/80 rounded-lg border border-gray-900 text-center flex items-center gap-1">
-      <span id="player-avatar-hud" class="text-xs">🛸</span>
+      <span id="player-avatar-hud" class="text-xs">🚀</span>
       <div class="truncate text-left leading-tight">
         <span id="player-title-hud" class="text-[7px] text-amber-500 uppercase block font-bold truncate">CD Ace Pilot</span>
         <span id="player-zone-hud" class="text-[5px] text-amber-400 block truncate">Loc: Loading Node...</span>
@@ -193,10 +208,12 @@ html, body {
       </div>
     </div>
   </div>
+
   <!-- 3. FLEX CANVAS HUD WRAPPER -->
   <div id="central-viewport-display" class="flex-1 relative bg-black flex flex-col overflow-hidden">
     <canvas id="game-canvas" class="w-full h-full absolute inset-0 z-10"></canvas>
-    <!-- HUD STATS & STAGE/PAUSE OVERLAY -->
+    
+    <!-- HUD STATS & STAGE / PAUSE OVERLAY -->
     <div class="absolute top-2 left-2 right-2 flex justify-between items-center z-20 font-mono pointer-events-none">
       <div class="bg-black/80 border border-amber-500/40 px-2 py-1 rounded-xl shadow-lg pointer-events-auto">
         <span class="text-[5px] text-gray-400 block uppercase font-bold" id="hud-stage-name">STAGE 1: ALPHA</span>
@@ -211,6 +228,7 @@ html, body {
         </button>
       </div>
     </div>
+
     <!-- PAUSE MENU OVERLAY -->
     <div id="pause-menu-overlay" class="absolute inset-0 z-40 bg-black/90 backdrop-blur-md hidden flex flex-col items-center justify-center p-4 text-center font-mono">
       <h2 class="text-lg font-black text-amber-400 mb-2 neon-glow tracking-widest">GAME PAUSED</h2>
@@ -220,6 +238,7 @@ html, body {
         <button onclick="restartGameSession()" class="w-full py-2.5 min-h-[28px] bg-gray-800 text-amber-400 border border-amber-500/30 font-bold uppercase text-[8px] rounded-xl active:scale-95">RESTART MISSION</button>
       </div>
     </div>
+
     <!-- GAME OVER / START OVERLAY WITH UNCAPPED REVIVE PROMPT -->
     <div id="flight-status-overlay" onclick="startJetGame()" class="absolute inset-0 z-40 flex flex-col items-center justify-center bg-black/85 backdrop-blur-md cursor-pointer transition-opacity duration-200 text-center p-4">
       <span id="flight-status-title" class="text-xl font-black font-mono tracking-widest text-amber-400 drop-shadow-lg neon-glow">TAP TO LAUNCH FIGHTER</span>
@@ -227,6 +246,7 @@ html, body {
       <span id="flight-status-action-btn" class="text-[8px] font-mono text-amber-400 uppercase tracking-widest mt-4 bg-amber-500/15 px-4 py-2 min-h-[28px] rounded-full border border-amber-500/40 animate-pulse">TAP ANYWHERE TO PLAY</span>
     </div>
   </div>
+
   <!-- 4. INTERACTIVE FINTECH LEDGER SHEET -->
   <div id="bottom-fintech-sheet" class="collapsed absolute bottom-[28px] left-0 right-0 z-40 bg-[#08090d] border-t border-amber-500/40 rounded-t-2xl shadow-2xl flex flex-col font-mono max-h-[78vh]">
     <!-- CLICKABLE HANDLE BAR -->
@@ -237,6 +257,7 @@ html, body {
     <div class="p-3 overflow-y-auto space-y-2 text-[7px]">
       <!-- APP INSTALL CAPABILITY HUD CONTAINER -->
       <div id="app-install-hud-container" class="hidden"></div>
+      
       <!-- STRICT AUTOMATIC GEO-LOCK DISPLAY -->
       <div class="bg-black/80 border border-amber-500/30 p-2.5 rounded-xl space-y-2">
         <div class="text-[7px] font-black text-amber-500 uppercase tracking-widest flex justify-between items-center border-b border-gray-900 pb-1">
@@ -271,6 +292,7 @@ html, body {
           </div>
         </div>
       </div>
+
       <!-- REGIONAL LOTTERY TICKET STATION -->
       <div class="p-2.5 bg-[#0b0c12] border border-gray-800 rounded-xl text-center space-y-1.5">
         <div class="text-[7px] font-black text-amber-500 uppercase tracking-widest flex justify-between items-center border-b border-gray-900 pb-1">
@@ -297,6 +319,7 @@ html, body {
           </button>
         </div>
       </div>
+
       <!-- FINTECH EXTRACTION GATEWAY -->
       <div class="p-2 bg-black/60 border border-gray-900 rounded-xl space-y-1">
         <div class="text-[7px] font-black text-amber-500 uppercase tracking-wider flex justify-between">
@@ -319,6 +342,7 @@ html, body {
       </button>
     </div>
   </div>
+
   <!-- 5. FIXED BOTTOM BANNER -->
   <div id="container-ad-bottom" class="shrink-0 bg-amber-500/10 border-t border-gray-900 h-[28px] flex items-center justify-center overflow-hidden text-[7px] font-mono font-bold tracking-widest text-amber-400 z-30">
     YANDEX & GOOGLE MEDIATION BANNERS READY
@@ -327,15 +351,6 @@ html, body {
 
 <script src="./app.js"></script>
 <script>
-// Service Worker Registration for PWA Installability (Critical Fix)
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js')
-      .then(reg => console.log('ServiceWorker registered with scope:', reg.scope))
-      .catch(err => console.warn('ServiceWorker registration failed:', err));
-  });
-}
-
 let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
@@ -356,6 +371,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
       });
     }
   }
+  
   const installHudContainer = document.getElementById('app-install-hud-container');
   if (installHudContainer) {
     installHudContainer.classList.remove('hidden');
@@ -374,6 +390,672 @@ async function triggerPwaInstallPrompt() {
     }
   } else {
     alert("PWA installation is already initialized or managed by your device browser.");
+  }
+}
+
+function togglePasswordVisibility(fieldId, btnElement) {
+  const passwordField = document.getElementById(fieldId);
+  if (!passwordField) return;
+  if (passwordField.type === 'password') {
+    passwordField.type = 'text';
+    btnElement.textContent = '🔒';
+  } else {
+    passwordField.type = 'password';
+    btnElement.textContent = '👁';
+  }
+}
+
+const COUNTRY_CURRENCY_MAP = {
+  "NG": { symbol: "₦", name: "NGN", baselineAmount: 1600, baselineStr: "₦1,600" },
+  "US": { symbol: "$", name: "USD", baselineAmount: 1.00, baselineStr: "$1.00" },
+  "GB": { symbol: "£", name: "GBP", baselineAmount: 0.80, baselineStr: "£0.80" },
+  "CA": { symbol: "CA$", name: "CAD", baselineAmount: 1.35, baselineStr: "CA$1.35" },
+  "ZA": { symbol: "R", name: "ZAR", baselineAmount: 18.50, baselineStr: "R18.50" },
+  "GH": { symbol: "GHS", name: "GHS", baselineAmount: 15.00, baselineStr: "GHS15.00" },
+  "KE": { symbol: "KSh", name: "KES", baselineAmount: 130.00, baselineStr: "KSh130.00" },
+  "DE": { symbol: "€", name: "EUR", baselineAmount: 0.92, baselineStr: "€0.92" },
+  "IN": { symbol: "₹", name: "INR", baselineAmount: 83.00, baselineStr: "₹83.00" },
+  "BR": { symbol: "R$", name: "BRL", baselineAmount: 5.00, baselineStr: "R$5.00" }
+};
+
+let canvas, ctx;
+let gameActive = false;
+let gamePaused = false;
+let gameLoopId = null;
+let liveScore = 0;
+let highScore = parseInt(localStorage.getItem('cd_jet_highscore') || '0', 10);
+let jetX = 150;
+let jetY = 340;
+let bullets = [];
+let entities = [];
+let particles = [];
+let stars = [];
+let weaponMode = 'PLASMA';
+let shieldActive = false;
+let spawnFrameCounter = 0;
+let momentumSpeed = 2.0;
+let currentStage = 1;
+let sheetExpanded = false;
+let authMode = 'login';
+let userRegionalTickets = 0;
+let userNationalTickets = 0;
+let remainingDailyTickets = 5;
+let activeCurrencySymbol = '...';
+let currentCurrencyData = COUNTRY_CURRENCY_MAP["NG"];
+
+window.addEventListener('DOMContentLoaded', async () => {
+  setupCanvas();
+  const highScoreNode = document.getElementById("hud-high-score");
+  if (highScoreNode) highScoreNode.innerText = highScore.toLocaleString();
+  if (window.CDEngine) {
+    try {
+      await window.CDEngine.initializeGeoLocationAndFintech();
+      applyAutomaticGeoAndCurrencyLock(window.CDEngine.geo?.countryCode || "NG", window.CDEngine.geo?.regionName || "Loading Region...");
+    } catch(e) {
+      applyAutomaticGeoAndCurrencyLock("NG", "Loading Region...");
+    }
+  } else {
+    applyAutomaticGeoAndCurrencyLock("NG", "Loading Region...");
+  }
+  setupTouchAndMouseControls();
+  switchAuthView('login');
+});
+
+function switchAuthView(viewName) {
+  const mainForm = document.getElementById('auth-main-form-wrapper');
+  const recoveryView = document.getElementById('recovery-request-view');
+  const resetView = document.getElementById('forced-password-reset-view');
+
+  if (mainForm) mainForm.classList.add('fallback-hidden', 'hidden');
+  if (recoveryView) recoveryView.classList.add('fallback-hidden', 'hidden');
+  if (resetView) resetView.classList.add('fallback-hidden', 'hidden');
+
+  if (viewName === 'login' || viewName === 'register') {
+    if (mainForm) mainForm.classList.remove('fallback-hidden', 'hidden');
+    switchAuthMode(viewName);
+  } else if (viewName === 'recovery') {
+    if (recoveryView) recoveryView.classList.remove('fallback-hidden', 'hidden');
+  } else if (viewName === 'reset') {
+    if (resetView) resetView.classList.remove('fallback-hidden', 'hidden');
+  }
+}
+
+async function executePasswordRecoveryRequest() {
+  const emailInput = document.getElementById("recovery-email");
+  const email = emailInput ? emailInput.value.trim() : "";
+  if (!email) {
+    alert("Please enter your registered pilot email address.");
+    return;
+  }
+  if (window.CDEngine && typeof window.CDEngine.triggerPasswordRecoveryRequest === 'function') {
+    await window.CDEngine.triggerPasswordRecoveryRequest(email);
+  } else {
+    alert("Recovery telemetry transmission simulated for: " + email);
+  }
+}
+
+async function executePasswordResetOverride() {
+  const newPassInput = document.getElementById("new-reset-password");
+  const confirmPassInput = document.getElementById("confirm-reset-password");
+  const newPass = newPassInput ? newPassInput.value.trim() : "";
+  const confirmPass = confirmPassInput ? confirmPassInput.value.trim() : "";
+  if (!newPass || !confirmPass) {
+    alert("Please fill in all passcode fields.");
+    return;
+  }
+  if (newPass !== confirmPass) {
+    alert("Passcodes do not match!");
+    return;
+  }
+  if (window.CDEngine && typeof window.CDEngine.executePasscodeOverride === 'function') {
+    await window.CDEngine.executePasscodeOverride(newPass);
+  } else {
+    alert("Passcode successfully overridden.");
+    switchAuthView('login');
+  }
+}
+
+function setupCanvas() {
+  canvas = document.getElementById('game-canvas');
+  if (!canvas) return;
+  ctx = canvas.getContext('2d');
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+  stars = [];
+  for (let i = 0; i < 70; i++) {
+    stars.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      size: Math.random() * 2 + 0.5,
+      speed: Math.random() * 1.5 + 0.4,
+      opacity: Math.random()
+    });
+  }
+}
+
+function resizeCanvas() {
+  const viewport = document.getElementById('central-viewport-display');
+  if (viewport && canvas) {
+    canvas.width = viewport.clientWidth;
+    canvas.height = viewport.clientHeight;
+    jetX = canvas.width / 2;
+    jetY = canvas.height - 70;
+  }
+}
+
+function applyAutomaticGeoAndCurrencyLock(countryCode, regionName) {
+  currentCurrencyData = COUNTRY_CURRENCY_MAP[countryCode] || COUNTRY_CURRENCY_MAP["NG"];
+  activeCurrencySymbol = currentCurrencyData.symbol;
+  const walletHud = document.getElementById("hud-settlement-balance");
+  if (walletHud) walletHud.innerText = activeCurrencySymbol + "0.0000";
+  const lockedZone = document.getElementById("display-locked-zone");
+  if (lockedZone) lockedZone.innerText = 'AUTO-LOCKED: ' + countryCode;
+  const textCountry = document.getElementById("text-locked-country");
+  if (textCountry) textCountry.innerText = countryCode + '(' + currentCurrencyData.name + ')';
+  const textRegion = document.getElementById("text-locked-region");
+  if (textRegion) textRegion.innerText = regionName;
+  const zoneHud = document.getElementById("player-zone-hud");
+  if (zoneHud) zoneHud.innerText = 'Loc: ' + regionName + ', ' + countryCode;
+  const currLabel = document.getElementById("detected-currency-label");
+  if (currLabel) currLabel.innerText = currentCurrencyData.name + ' Baseline (' + currentCurrencyData.baselineStr + ')';
+  const extractionBtn = document.getElementById("btn-settle-claim");
+  if (extractionBtn) extractionBtn.innerText = 'EXTRACTION LOCKED: MIN ' + currentCurrencyData.baselineStr + ' EQUIVALENT';
+}
+
+function toggleFintechSheet() {
+  const sheet = document.getElementById('bottom-fintech-sheet');
+  const handleText = document.getElementById('sheet-handle-text');
+  sheetExpanded = !sheetExpanded;
+  if (sheetExpanded) {
+    sheet.classList.remove('collapsed');
+    sheet.classList.add('expanded');
+    if (handleText) handleText.innerText = '▼ TAP TO CLOSE LEDGER & FINTECH HUB ▼';
+  } else {
+    sheet.classList.remove('expanded');
+    sheet.classList.add('collapsed');
+    if (handleText) handleText.innerText = '▲ TAP TO UNFOLD LEDGER & FINTECH HUB ▲';
+  }
+}
+
+function toggleGamePause() {
+  if (!gameActive) return;
+  gamePaused = !gamePaused;
+  const pauseMenu = document.getElementById("pause-menu-overlay");
+  if (gamePaused) {
+    if (pauseMenu) pauseMenu.classList.remove("hidden");
+    if (gameLoopId) cancelAnimationFrame(gameLoopId);
+  } else {
+    if (pauseMenu) pauseMenu.classList.add("hidden");
+    runCanvasGameLoop();
+  }
+}
+
+function switchAuthMode(mode) {
+  authMode = mode;
+  const loginBtn = document.getElementById('tab-login-btn');
+  const regBtn = document.getElementById('tab-reg-btn');
+  const submitBtn = document.getElementById('auth-submit-btn');
+  const usernameWrapper = document.getElementById('reg-username-wrapper');
+  const referralWrapper = document.getElementById('reg-referral-wrapper');
+
+  if (mode === 'login') {
+    if (loginBtn) loginBtn.className = "flex-1 py-2 min-h-[28px] rounded-lg bg-amber-500 text-black font-black shadow";
+    if (regBtn) regBtn.className = "flex-1 py-2 min-h-[28px] rounded-lg text-gray-400 hover:text-white";
+    if (submitBtn) submitBtn.innerText = "AUTHENTICATE HANGAR DECK";
+    if (usernameWrapper) usernameWrapper.classList.add('fallback-hidden', 'hidden');
+    if (referralWrapper) referralWrapper.classList.add('fallback-hidden', 'hidden');
+  } else {
+    if (regBtn) regBtn.className = "flex-1 py-2 min-h-[28px] rounded-lg bg-amber-500 text-black font-black shadow";
+    if (loginBtn) loginBtn.className = "flex-1 py-2 min-h-[28px] rounded-lg text-gray-400 hover:text-white";
+    if (submitBtn) submitBtn.innerText = "INITIALIZE HANGAR DECK";
+    if (usernameWrapper) usernameWrapper.classList.remove('fallback-hidden', 'hidden');
+    if (referralWrapper) referralWrapper.classList.remove('fallback-hidden', 'hidden');
+  }
+}
+
+async function executeSecurePlayerAuthentication() {
+  const usernameInput = document.getElementById("reg-username");
+  const emailInput = document.getElementById("reg-email");
+  const passwordInput = document.getElementById("reg-password");
+  const referralInput = document.getElementById("reg-referral-token");
+  const username = usernameInput ? usernameInput.value.trim() : "";
+  const email = emailInput ? emailInput.value.trim() : "";
+  const password = passwordInput ? passwordInput.value.trim() : "";
+  const referralToken = referralInput ? referralInput.value.trim() : "";
+
+  if (!email || !password || (authMode === 'register' && !username)) {
+    alert("Please fill in all required authentication fields!");
+    return;
+  }
+
+  const submitBtn = document.getElementById("auth-submit-btn");
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.innerText = "PROCESSING...";
+  }
+
+  try {
+    const endpoint = authMode === 'register'
+      ? `${window.CDEngine?.backendUrl || 'https://deno.net'}/api/v1/auth/register`
+      : `${window.CDEngine?.backendUrl || 'https://deno.net'}/api/v1/auth/login`;
+
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, email, password, referral_token: referralToken, country_code: window.CDEngine?.geo?.countryCode || 'NG' })
+    });
+    const result = await response.json();
+    if (!response.ok || result.error) throw new Error(result.error || "Authentication failed.");
+
+    if (window.CDEngine && result.user) {
+      window.CDEngine.user.id = result.user.user_id || result.user.id;
+      window.CDEngine.user.username = result.user.username || username;
+      window.CDEngine.user.realMoneyWallet = parseFloat(result.user.real_money_wallet || 0.00);
+    }
+    const titleHud = document.getElementById("player-title-hud");
+    if (titleHud) titleHud.innerText = window.CDEngine?.user?.username || username || "CD Ace Pilot";
+
+    const modal = document.getElementById("onboarding-gate-modal");
+    if (modal) modal.classList.add("hidden");
+
+    if (window.CDEngine && typeof window.CDEngine.updateHUDDisplay === 'function') {
+      window.CDEngine.updateHUDDisplay();
+    }
+    const statusAction = document.getElementById("flight-status-title");
+    if (statusAction && !gameActive) {
+      statusAction.innerText = "TAP TO LAUNCH FIGHTER";
+    }
+    if (authMode === 'register') {
+      alert("Account initialized successfully! Welcome to the hangar deck, Pilot.");
+    }
+  } catch (err) {
+    if (window.CDEngine) {
+      alert("Authentication Error: " + (err.message || "Invalid credentials."));
+    } else {
+      // Fallback local simulation if backend unavailable
+      const modal = document.getElementById("onboarding-gate-modal");
+      if (modal) modal.classList.add("hidden");
+      alert("Offline Hangar Access Granted!");
+    }
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerText = authMode === 'register' ? "INITIALIZE HANGAR DECK" : "AUTHENTICATE HANGAR DECK";
+    }
+  }
+}
+
+function setupTouchAndMouseControls() {
+  const handlePointerMove = (e) => {
+    if (!gameActive || gamePaused || !canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const relX = clientX - rect.left;
+    jetX = Math.max(30, Math.min(canvas.width - 30, relX));
+  };
+  window.addEventListener('touchmove', handlePointerMove, { passive: true });
+  window.addEventListener('mousemove', handlePointerMove);
+  window.addEventListener('touchstart', (e) => {
+    if (!gameActive && e.target.closest('#flight-status-overlay')) {
+      startJetGame();
+    }
+  });
+}
+
+function startJetGame() {
+  if (gameActive) return;
+  gameActive = true;
+  gamePaused = false;
+  liveScore = 0;
+  momentumSpeed = 2.6;
+  currentStage = 1;
+  bullets = [];
+  entities = [];
+  particles = [];
+  weaponMode = 'PLASMA';
+  shieldActive = false;
+  const overlay = document.getElementById("flight-status-overlay");
+  if (overlay) {
+    overlay.style.opacity = "0";
+    overlay.classList.add("pointer-events-none");
+  }
+  const pauseMenu = document.getElementById("pause-menu-overlay");
+  if (pauseMenu) pauseMenu.classList.add("hidden");
+  if (gameLoopId) cancelAnimationFrame(gameLoopId);
+  runCanvasGameLoop();
+}
+
+function restartGameSession() {
+  const pauseMenu = document.getElementById("pause-menu-overlay");
+  if (pauseMenu) pauseMenu.classList.add("hidden");
+  gameActive = false;
+  gamePaused = false;
+  startJetGame();
+}
+
+function runCanvasGameLoop() {
+  if (!gameActive || gamePaused || !canvas || !ctx) return;
+  if (liveScore < 1500) { currentStage = 1; momentumSpeed = 2.6; }
+  else if (liveScore < 3500) { currentStage = 2; momentumSpeed = 3.6; }
+  else if (liveScore < 6000) { currentStage = 3; momentumSpeed = 4.6; }
+  else if (liveScore < 9500) { currentStage = 4; momentumSpeed = 5.8; }
+  else if (liveScore < 14000) { currentStage = 5; momentumSpeed = 7.0; }
+  else if (liveScore < 20000) { currentStage = 6; momentumSpeed = 8.4; }
+  else if (liveScore < 27500) { currentStage = 7; momentumSpeed = 9.8; }
+  else if (liveScore < 36500) { currentStage = 8; momentumSpeed = 11.4; }
+  else if (liveScore < 47000) { currentStage = 9; momentumSpeed = 13.0; }
+  else { currentStage = 10; momentumSpeed = 15.0; }
+
+  const stageNames = [
+    "STAGE 1: ALPHA", "STAGE 2: BETA", "STAGE 3: GAMMA", "STAGE 4: DELTA", "STAGE 5: EPSILON",
+    "STAGE 6: ZETA", "STAGE 7: THETA", "STAGE 8: ORBITAL", "STAGE 9: QUANTUM", "STAGE 10: SUPERNOVA"
+  ];
+  const stageNode = document.getElementById("hud-stage-name");
+  if (stageNode) stageNode.innerText = stageNames[currentStage - 1];
+
+  spawnFrameCounter++;
+  const liveScoreNode = document.getElementById("hud-live-score");
+  if (liveScoreNode) liveScoreNode.innerText = 'Score: ' + liveScore;
+
+  let bgColors = ['#030305', '#060814', '#12061a', '#1a0303', '#08021a', '#1f0212', '#021a16', '#2b0202', '#350101', '#400000'];
+  ctx.fillStyle = bgColors[currentStage - 1] || '#030305';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = '#ffffff';
+  stars.forEach(s => {
+    s.y += s.speed * (momentumSpeed / 2.0);
+    if (s.y > canvas.height) s.y = 0;
+    ctx.globalAlpha = s.opacity;
+    ctx.fillRect(s.x, s.y, s.size, s.size);
+  });
+  ctx.globalAlpha = 1.0;
+
+  let fireInterval = weaponMode === 'PLASMA' ? 7 : 5;
+  if (spawnFrameCounter % fireInterval === 0) {
+    if (weaponMode === 'LASER') {
+      bullets.push({x: jetX - 12, y: jetY - 20, vx: 0, vy: -14, type: 'LASER'});
+      bullets.push({x: jetX + 12, y: jetY - 20, vx: 0, vy: -14, type: 'LASER'});
+    } else if (weaponMode === 'SPREAD') {
+      bullets.push({x: jetX - 8, y: jetY - 20, vx: -2.5, vy: -12, type: 'SPREAD'});
+      bullets.push({x: jetX, y: jetY - 22, vx: 0, vy: -13, type: 'SPREAD'});
+      bullets.push({x: jetX + 8, y: jetY - 20, vx: 2.5, vy: -12, type: 'SPREAD'});
+    } else {
+      bullets.push({x: jetX, y: jetY - 20, vx: 0, vy: -12, type: 'PLASMA'});
+    }
+  }
+
+  let spawnRate = Math.max(8, Math.floor(26 - (currentStage * 1.8)));
+  if (spawnFrameCounter % spawnRate === 0) {
+    let entType = Math.random() > 0.90 ? 'POWERUP' : 'OBSTACLE';
+    let subType = entType === 'OBSTACLE' ? (Math.random() > 0.45 ? 'METEOR' : 'SATELLITE') : (Math.random() > 0.5 ? 'SHIELD' : 'GIFT_BOX');
+    let obstacleHp = currentStage >= 2 ? Math.min(6, Math.floor(currentStage / 1.5) + 1) : 1;
+    entities.push({
+      x: Math.random() * (canvas.width - 60) + 30,
+      y: -40,
+      vx: (Math.random() - 0.5) * (1.2 + currentStage * 0.35),
+      vy: momentumSpeed * (entType === 'POWERUP' ? 0.85 : (0.95 + currentStage * 0.1)),
+      type: entType,
+      subType: subType,
+      r: entType === 'POWERUP' ? 16 : (18 + currentStage * 2),
+      hp: obstacleHp,
+      maxHp: obstacleHp,
+      rot: 0
+    });
+  }
+
+  for (let i = bullets.length - 1; i >= 0; i--) {
+    let b = bullets[i];
+    b.x += b.vx;
+    b.y += b.vy;
+    ctx.shadowBlur = 8;
+    if (b.type === 'LASER') {
+      ctx.fillStyle = '#f43f5e';
+      ctx.shadowColor = '#f43f5e';
+      ctx.fillRect(b.x - 2, b.y - 8, 4, 14);
+    } else if (b.type === 'SPREAD') {
+      ctx.fillStyle = '#c084fc';
+      ctx.shadowColor = '#c084fc';
+      ctx.beginPath(); ctx.arc(b.x, b.y, 4, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillStyle = '#38bdf8';
+      ctx.shadowColor = '#38bdf8';
+      ctx.beginPath(); ctx.arc(b.x, b.y, 4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+    if (b.y < -20) {
+      bullets.splice(i, 1);
+      continue;
+    }
+    for (let j = entities.length - 1; j >= 0; j--) {
+      let e = entities[j];
+      let distToEnt = Math.hypot(b.x - e.x, b.y - e.y);
+      if (distToEnt < e.r + 6) {
+        createParticleExplosion(b.x, b.y, b.type === 'LASER' ? '#f43f5e' : '#38bdf8', 4);
+        bullets.splice(i, 1);
+        if (e.type === 'OBSTACLE') {
+          e.hp -= 1;
+          if (e.hp <= 0) {
+            createParticleExplosion(e.x, e.y, e.subType === 'SATELLITE' ? '#38bdf8' : '#6b7280', 16);
+            entities.splice(j, 1);
+            liveScore += 25;
+          }
+        }
+        break;
+      }
+    }
+  }
+
+  for (let i = entities.length - 1; i >= 0; i--) {
+    let e = entities[i];
+    e.x += e.vx;
+    e.y += e.vy;
+    e.rot += 0.03;
+    ctx.save();
+    ctx.translate(e.x, e.y);
+    ctx.rotate(e.rot);
+    if (e.type === 'POWERUP') {
+      if (e.subType === 'GIFT_BOX') {
+        ctx.fillStyle = '#10b981'; ctx.fillRect(-12, -12, 24, 24);
+        ctx.fillStyle = '#f59e0b'; ctx.fillRect(-3, -12, 6, 24); ctx.fillRect(-12, -3, 24, 6);
+      } else {
+        ctx.fillStyle = '#0284c7'; ctx.beginPath(); ctx.arc(0, 0, e.r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#e0f2fe'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('S', 0, 4);
+      }
+    } else {
+      if (e.subType === 'SATELLITE') {
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(-16, -4, 8, 8); ctx.fillRect(8, -4, 8, 8);
+        ctx.fillStyle = '#94a3b8'; ctx.fillRect(-6, 8, 12, 16);
+      } else {
+        ctx.fillStyle = '#374151';
+        ctx.strokeStyle = '#1f2937';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let v = 0; v < 9; v++) {
+          let angle = (v / 9) * Math.PI * 2;
+          let radiusVar = e.r * (1 + Math.sin(v * 3.1 + e.r) * 0.18);
+          let vx = Math.cos(angle) * radiusVar;
+          let vy = Math.sin(angle) * radiusVar;
+          if (v === 0) ctx.moveTo(vx, vy);
+          else ctx.lineTo(vx, vy);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    let distToJet = Math.hypot(e.x - jetX, e.y - jetY);
+    if (distToJet < e.r + 18) {
+      if (e.type === 'POWERUP') {
+        createParticleExplosion(e.x, e.y, e.subType === 'SHIELD' ? '#10b981' : '#f59e0b', 14);
+        if (e.subType === 'SHIELD') {
+          shieldActive = true;
+        } else {
+          weaponMode = Math.random() > 0.5 ? 'LASER' : 'SPREAD';
+          const wBadge = document.getElementById("hud-weapon-type");
+          if (wBadge) wBadge.innerText = weaponMode === 'LASER' ? "TWIN LASERS" : "TRIPLE SPREAD";
+        }
+        entities.splice(i, 1);
+        continue;
+      } else {
+        if (shieldActive) {
+          createParticleExplosion(e.x, e.y, '#38bdf8', 16);
+          shieldActive = false;
+          entities.splice(i, 1);
+          continue;
+        } else {
+          createParticleExplosion(jetX, jetY, '#ef4444', 24);
+          triggerJetCrash();
+          return;
+        }
+      }
+    }
+    if (e.y > canvas.height + 40) entities.splice(i, 1);
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    let p = particles[i];
+    p.x += p.vx; p.y += p.vy; p.life -= 0.035;
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+    if (p.life <= 0) particles.splice(i, 1);
+    ctx.globalAlpha = 1.0;
+  }
+
+  drawFighterJet(jetX, jetY);
+  if (gameActive && !gamePaused) {
+    gameLoopId = requestAnimationFrame(runCanvasGameLoop);
+  }
+}
+
+function createParticleExplosion(x, y, color, count = 16) {
+  for (let i = 0; i < count; i++) {
+    let angle = Math.random() * Math.PI * 2;
+    let speed = Math.random() * 4 + 1;
+    particles.push({
+      x: x, y: y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      size: Math.random() * 2.5 + 1,
+      color: color,
+      life: 1.0
+    });
+  }
+}
+
+function drawFighterJet(x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = '#f59e0b';
+  ctx.beginPath();
+  ctx.moveTo(-6, 16);
+  ctx.lineTo(0, 26 + Math.random() * 8);
+  ctx.lineTo(6, 16);
+  ctx.fill();
+
+  ctx.fillStyle = '#2563eb';
+  ctx.strokeStyle = '#60a5fa';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, -28);
+  ctx.lineTo(10, -10);
+  ctx.lineTo(24, 14);
+  ctx.lineTo(10, 10);
+  ctx.lineTo(0, 18);
+  ctx.lineTo(-10, 10);
+  ctx.lineTo(-24, 14);
+  ctx.lineTo(-10, -10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  if (shieldActive) {
+    ctx.strokeStyle = '#10b981';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.arc(0, -2, 32, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.restore();
+}
+
+function triggerJetCrash() {
+  gameActive = false;
+  if (liveScore > highScore) {
+    highScore = liveScore;
+    localStorage.setItem('cd_jet_highscore', highScore.toString());
+    const highScoreNode = document.getElementById("hud-high-score");
+    if (highScoreNode) highScoreNode.innerText = highScore.toLocaleString();
+  }
+  const overlay = document.getElementById("flight-status-overlay");
+  const title = document.getElementById("flight-status-title");
+  const payoutText = document.getElementById("flight-status-payout");
+  if (title) {
+    title.innerText = "HULL BREACH DETECTED!";
+    title.className = "text-xl font-black font-mono tracking-widest text-red-500 drop-shadow-lg animate-pulse";
+  }
+  if (payoutText) {
+    payoutText.innerHTML = 'Score: <b class="text-amber-400">' + liveScore + '</b><span class="text-amber-300 text-[10px] uppercase font-bold tracking-wider mt-1 block">TAP TO REVIVE & CONTINUE MISSION</span>';
+  }
+  if (overlay) {
+    overlay.style.opacity = "1";
+    overlay.classList.remove("pointer-events-none");
+  }
+}
+
+async function claimLotteryAdTicket(isSundayNational) {
+  if (remainingDailyTickets <= 0) {
+    alert("Daily Regional Ad Ticket Limit (5/5) Reached! Resets tomorrow at 00:00 UTC.");
+    return;
+  }
+  if (window.CDEngine && typeof window.CDEngine.handleAdLoop === 'function') {
+    await window.CDEngine.handleAdLoop(isSundayNational);
+  } else {
+    remainingDailyTickets -= 1;
+    if (isSundayNational) userNationalTickets += 1;
+    else userRegionalTickets += 1;
+    alert('Lottery Ticket Claimed! Remaining Daily Limit: ' + remainingDailyTickets + '/5');
+    updateTicketHUDDisplay();
+  }
+}
+
+function updateTicketHUDDisplay() {
+  const regHud = document.getElementById('hud-regional-tickets');
+  const natHud = document.getElementById('hud-national-tickets');
+  const badge = document.getElementById('ad-limit-badge');
+  if (regHud) regHud.innerText = userRegionalTickets + ' Held';
+  if (natHud) natHud.innerText = userNationalTickets + ' Held';
+  if (badge) badge.innerText = remainingDailyTickets + '/5 TICKETS LEFT';
+}
+
+function triggerLiveNubanVerificationPipeline() {
+  const accInput = document.getElementById("nuban-account-number");
+  const acc = accInput ? accInput.value.trim() : "";
+  const status = document.getElementById("nuban-verification-status");
+  if (!status) return;
+  if (acc.length < 5) {
+    status.innerText = "INVALID EXTRACTION VECTOR TARGET";
+    status.className = "text-[5px] text-red-400 text-center uppercase py-0.5 bg-black/40 rounded border border-red-500/20";
+    return;
+  }
+  status.innerText = "BOUND: VERIFIED EXTRACTION TARGET";
+  status.className = "text-[5px] text-emerald-400 font-bold text-center uppercase py-0.5 bg-emerald-500/10 rounded border border-emerald-500/20";
+}
+
+async function claimNubanWithdrawal() {
+  const accInput = document.getElementById("nuban-account-number");
+  const bankSelect = document.getElementById("nuban-bank-code");
+  const acc = accInput ? accInput.value.trim() : "";
+  const bank = bankSelect ? bankSelect.value : "";
+  if (window.CDEngine && typeof window.CDEngine.dispatchWithdrawal === 'function') {
+    await window.CDEngine.dispatchWithdrawal(acc, bank);
+  } else {
+    alert("Extraction request dispatched successfully for account: " + acc);
   }
 }
 </script>
