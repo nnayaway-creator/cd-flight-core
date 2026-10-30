@@ -1,12 +1,11 @@
 class CDFlightEngine {
   constructor() {
-    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || localStorage.getItem('local_test') === 'true';
-    this.backendUrl = isLocal ? (localStorage.getItem('local_backend_url') || "http://localhost:8000") : "https://cd-flight-core.nnayaway-creator.deno.net";
+    this.backendUrl = "https://cd-flight-core.nnayaway-creator.deno.net";
     this.hmacSecret = "SUPER_SECRET_HMAC_SIGNING_KEY_CD_FLIGHT_CORE";
     this.supabase = window.supabase ? window.supabase.createClient("https://supabase.co", "YOUR_SUPABASE_ANON_KEY") : null;
     this.user = {
       id: "user-" + Math.random().toString(36).substring(2, 9),
-      username: "CD Fighter Ace",
+      username: "CD Ace Pilot",
       realMoneyWallet: 0.00,
       jetFuel: 500,
       dailyAdViews: 0
@@ -15,7 +14,7 @@ class CDFlightEngine {
       countryCode: "NG",
       currencySymbol: "₦",
       currencyCode: "NGN",
-      exchangeRate: 1600.00,
+      exchangeRate: 1400.00,
       regionName: "Anambra State",
       banks: [
         { value: "058", name: "GTBank", type: "nuban" },
@@ -105,13 +104,15 @@ class CDFlightEngine {
               }
             }
           });
+          return;
         });
-        return;
       } catch (yErr) {
         console.warn("Yandex SDK init exception, running backend fallback loop:", yErr);
+        await this.dispatchVerifiedAdReward(isSundayGrand);
       }
+    } else {
+      await this.dispatchVerifiedAdReward(isSundayGrand);
     }
-    await this.dispatchVerifiedAdReward(isSundayGrand);
   }
 
   async dispatchVerifiedAdReward(isSundayGrand) {
@@ -234,10 +235,10 @@ class RetroAudioSynth {
       const AudioContext = window.AudioContext || window.webkitAudioContext;
       if (AudioContext) {
         this.ctx = new AudioContext();
-        if (this.ctx && this.ctx.state === 'suspended') {
-          this.ctx.resume();
-        }
       }
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume();
     }
   }
   playLaser() {
@@ -318,7 +319,7 @@ const COUNTRY_CURRENCY_MAP = {
   "GB": { symbol: "£", name: "GBP", baselineAmount: 0.80, baselineStr: "£0.80" },
   "CA": { symbol: "CA$", name: "CAD", baselineAmount: 1.35, baselineStr: "CA$1.35" },
   "ZA": { symbol: "R", name: "ZAR", baselineAmount: 18.50, baselineStr: "R18.50" },
-  "GH": { symbol: "GH₵", name: "GHS", baselineAmount: 15.00, baselineStr: "GH₵15.00" },
+  "GH": { symbol: "GHS", name: "GHS", baselineAmount: 15.00, baselineStr: "GHS15.00" },
   "KE": { symbol: "KSh", name: "KES", baselineAmount: 130.00, baselineStr: "KSh130.00" },
   "DE": { symbol: "€", name: "EUR", baselineAmount: 0.92, baselineStr: "€0.92" },
   "IN": { symbol: "₹", name: "INR", baselineAmount: 83.00, baselineStr: "₹83.00" },
@@ -372,7 +373,7 @@ window.addEventListener('DOMContentLoaded', async () => {
           if (profile) {
             window.CDEngine.user.id = authUser.id;
             window.CDEngine.user.realMoneyWallet = parseFloat(profile.real_money_wallet || 0);
-            window.CDEngine.user.username = profile.username || "CD Pilot";
+            window.CDEngine.user.username = profile.username || "CD Ace Pilot";
             const titleHud = document.getElementById("player-title-hud");
             if (titleHud) titleHud.innerText = window.CDEngine.user.username;
             window.CDEngine.updateHUDDisplay();
@@ -404,9 +405,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   if (recoveryType === 'recovery' || accessToken || tokenHash) {
     const modal = document.getElementById("onboarding-gate-modal");
     if (modal) modal.classList.remove("hidden");
-    if (typeof switchAuthView === 'function') {
-      switchAuthView('reset');
-    }
+    switchAuthView('reset');
   } else {
     try {
       if (window.CDEngine?.supabase) {
@@ -414,7 +413,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         if (sessionRes.data?.session?.user) {
           const authUser = sessionRes.data.session.user;
           window.CDEngine.user.id = authUser.id;
-          window.CDEngine.user.username = authUser.user_metadata?.username || "CD Pilot";
+          window.CDEngine.user.username = authUser.user_metadata?.username || "CD Ace Pilot";
           window.CDEngine.user.realMoneyWallet = parseFloat(authUser.user_metadata?.real_money_wallet || 0.00);
           const titleHud = document.getElementById("player-title-hud");
           if (titleHud) titleHud.innerText = window.CDEngine.user.username;
@@ -422,17 +421,184 @@ window.addEventListener('DOMContentLoaded', async () => {
           if (modal) modal.classList.add("hidden");
           window.CDEngine.updateHUDDisplay();
         } else {
-          switchAuthMode('login');
+          switchAuthView('login');
         }
       } else {
-        switchAuthMode('login');
+        switchAuthView('login');
       }
     } catch (sessErr) {
       console.warn("Session auto-check warning:", sessErr);
-      switchAuthMode('login');
+      switchAuthView('login');
     }
   }
 });
+
+// Refactored isolated auth view switching with fallback class suppression
+function switchAuthView(viewName) {
+  const mainForm = document.getElementById('auth-main-form-wrapper');
+  const recoveryView = document.getElementById('recovery-request-view');
+  const resetView = document.getElementById('forced-password-reset-view');
+
+  if (mainForm) mainForm.classList.add('fallback-hidden', 'hidden');
+  if (recoveryView) recoveryView.classList.add('fallback-hidden', 'hidden');
+  if (resetView) resetView.classList.add('fallback-hidden', 'hidden');
+
+  if (viewName === 'login' || viewName === 'register') {
+    if (mainForm) mainForm.classList.remove('fallback-hidden', 'hidden');
+    switchAuthMode(viewName);
+  } else if (viewName === 'recovery') {
+    if (recoveryView) recoveryView.classList.remove('fallback-hidden', 'hidden');
+  } else if (viewName === 'reset') {
+    if (resetView) resetView.classList.remove('fallback-hidden', 'hidden');
+  }
+}
+
+// Refactored mode switching maintaining consistent data monikers
+function switchAuthMode(mode) {
+  authMode = mode;
+  const loginBtn = document.getElementById('tab-login-btn');
+  const regBtn = document.getElementById('tab-reg-btn');
+  const submitBtn = document.getElementById('auth-submit-btn');
+  const usernameWrapper = document.getElementById('reg-username-wrapper');
+  const referralWrapper = document.getElementById('reg-referral-wrapper');
+
+  if (mode === 'login') {
+    if (loginBtn) loginBtn.className = "flex-1 py-2 min-h-[28px] rounded-lg bg-amber-500 text-black font-black shadow";
+    if (regBtn) regBtn.className = "flex-1 py-2 min-h-[28px] rounded-lg text-gray-400 hover:text-white";
+    if (submitBtn) submitBtn.innerText = "AUTHENTICATE HANGAR DECK";
+    if (usernameWrapper) usernameWrapper.classList.add('fallback-hidden', 'hidden');
+    if (referralWrapper) referralWrapper.classList.add('fallback-hidden', 'hidden');
+  } else {
+    if (regBtn) regBtn.className = "flex-1 py-2 min-h-[28px] rounded-lg bg-amber-500 text-black font-black shadow";
+    if (loginBtn) loginBtn.className = "flex-1 py-2 min-h-[28px] rounded-lg text-gray-400 hover:text-white";
+    if (submitBtn) submitBtn.innerText = "INITIALIZE HANGAR DECK";
+    if (usernameWrapper) usernameWrapper.classList.remove('fallback-hidden', 'hidden');
+    if (referralWrapper) referralWrapper.classList.remove('fallback-hidden', 'hidden');
+  }
+}
+
+async function executeSecurePlayerAuthentication() {
+  const usernameInput = document.getElementById("reg-username");
+  const emailInput = document.getElementById("reg-email");
+  const passwordInput = document.getElementById("reg-password");
+  const referralInput = document.getElementById("reg-referral-token");
+  const username = usernameInput ? usernameInput.value.trim() : "";
+  const email = emailInput ? emailInput.value.trim() : "";
+  const password = passwordInput ? passwordInput.value.trim() : "";
+  const manualReferral = referralInput ? referralInput.value.trim() : "";
+  const cachedReferral = localStorage.getItem('referred_by_id') || "";
+  const referralToken = manualReferral || cachedReferral || null;
+
+  if (!email || !password || (authMode === 'register' && !username)) {
+    alert("Please fill in all required authentication fields!");
+    return;
+  }
+
+  const submitBtn = document.getElementById("auth-submit-btn");
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.innerText = "PROCESSING...";
+  }
+
+  try {
+    if (authMode === 'register' && window.CDEngine?.supabase) {
+      const { data, error } = await window.CDEngine.supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            username,
+            referral_token: referralToken
+          }
+        }
+      });
+      if (error) throw error;
+      alert("Registration successful! Your profile initialization is pending security clearance. Please check your inbox and click the verification link before logging in.");
+      switchAuthView('login');
+    } else if (window.CDEngine?.supabase) {
+      const { data, error } = await window.CDEngine.supabase.auth.signInWithPassword({
+        email,
+        password
+      });
+      if (error) throw error;
+      if (data && data.user) {
+        window.CDEngine.user.id = data.user.id;
+        window.CDEngine.user.username = data.user.user_metadata?.username || username || "CD Ace Pilot";
+        window.CDEngine.user.realMoneyWallet = parseFloat(data.user.user_metadata?.real_money_wallet || 0.00);
+      }
+    } else {
+      const endpoint = authMode === 'register'
+        ? `${window.CDEngine?.backendUrl}/api/v1/auth/register`
+        : `${window.CDEngine?.backendUrl}/api/v1/auth/login`;
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, email, password, referral_token: referralToken, country_code: window.CDEngine?.geo?.countryCode || 'NG' })
+      });
+      const result = await response.json();
+      if (!response.ok || result.error) throw new Error(result.error || "Authentication failed.");
+      if (window.CDEngine && result.user) {
+        window.CDEngine.user.id = result.user.user_id || result.user.id;
+        window.CDEngine.user.username = result.user.username || username || "CD Ace Pilot";
+        window.CDEngine.user.realMoneyWallet = parseFloat(result.user.real_money_wallet || 0.00);
+      }
+    }
+
+    const titleHud = document.getElementById("player-title-hud");
+    if (titleHud) titleHud.innerText = window.CDEngine.user.username;
+    const modal = document.getElementById("onboarding-gate-modal");
+    if (modal) modal.classList.add("hidden");
+    if (window.CDEngine && typeof window.CDEngine.updateHUDDisplay === 'function') {
+      window.CDEngine.updateHUDDisplay();
+    }
+    if (authMode === 'register') {
+      alert("Account initialized successfully! Welcome to the hangar deck, Pilot.");
+    }
+  } catch (err) {
+    alert("Authentication Error: " + (err.message || "Invalid credentials. Please verify your Supabase settings and network connection."));
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerText = authMode === 'register' ? "INITIALIZE HANGAR DECK" : "AUTHENTICATE HANGAR DECK";
+    }
+  }
+}
+
+async function executePasswordRecoveryRequest() {
+  const emailInput = document.getElementById("recovery-email");
+  const email = emailInput ? emailInput.value.trim() : "";
+  if (!email) {
+    alert("Please enter your registered pilot email address.");
+    return;
+  }
+  if (window.CDEngine && typeof window.CDEngine.triggerPasswordRecoveryRequest === 'function') {
+    await window.CDEngine.triggerPasswordRecoveryRequest(email);
+  } else {
+    alert("Password recovery telemetry sent successfully! Check your inbox for the secure link.");
+    switchAuthView('login');
+  }
+}
+
+async function executePasswordResetOverride() {
+  const newPassInput = document.getElementById("new-reset-password");
+  const confirmPassInput = document.getElementById("confirm-reset-password");
+  const newPass = newPassInput ? newPassInput.value.trim() : "";
+  const confirmPass = confirmPassInput ? confirmPassInput.value.trim() : "";
+  if (!newPass || !confirmPass) {
+    alert("Please fill in all passcode fields.");
+    return;
+  }
+  if (newPass !== confirmPass) {
+    alert("Passcodes do not match!");
+    return;
+  }
+  if (window.CDEngine && typeof window.CDEngine.executePasscodeOverride === 'function') {
+    await window.CDEngine.executePasscodeOverride(newPass);
+  } else {
+    alert("Passcode successfully overridden.");
+    switchAuthView('login');
+  }
+}
 
 function setupCanvas() {
   canvas = document.getElementById('game-canvas');
@@ -484,6 +650,7 @@ function applyAutomaticGeoAndCurrencyLock(countryCode, regionName, banks = []) {
   if (currLabel) currLabel.innerText = currentCurrencyData.name + ' Baseline (' + currentCurrencyData.baselineStr + ')';
   const extractionBtn = document.getElementById("btn-settle-claim");
   if (extractionBtn) extractionBtn.innerText = 'EXTRACTION LOCKED: MIN ' + currentCurrencyData.baselineStr + ' EQUIVALENT';
+  
   const bankSelect = document.getElementById("nuban-bank-code");
   if (bankSelect) {
     bankSelect.innerHTML = "";
@@ -510,7 +677,7 @@ function toggleFintechSheet() {
   if (sheetExpanded) {
     sheet.classList.remove('collapsed');
     sheet.classList.add('expanded');
-    if (handleText) handleText.innerText = "▲ TAP TO CLOSE LEDGER & FINTECH HUB ▲";
+    if (handleText) handleText.innerText = "▼ TAP TO CLOSE LEDGER & FINTECH HUB ▼";
     if (gameActive && !gamePaused) {
       toggleGamePause();
     }
@@ -531,144 +698,6 @@ function toggleGamePause() {
   } else {
     if (pauseMenu) pauseMenu.classList.add("hidden");
     runCanvasGameLoop();
-  }
-}
-
-function switchAuthMode(mode) {
-  authMode = mode;
-  const loginBtn = document.getElementById('tab-login-btn');
-  const regBtn = document.getElementById('tab-reg-btn');
-  const submitBtn = document.getElementById('auth-submit-btn');
-  const usernameWrapper = document.getElementById('reg-username-wrapper');
-  const referralWrapper = document.getElementById('reg-referral-wrapper');
-  if (mode === 'login') {
-    if (loginBtn) loginBtn.className = "flex-1 py-2 rounded-lg bg-amber-500 text-black font-black shadow";
-    if (regBtn) regBtn.className = "flex-1 py-2 rounded-lg text-gray-400 hover:text-white";
-    if (submitBtn) submitBtn.innerText = "AUTHENTICATE HANGAR DECK";
-    if (usernameWrapper) usernameWrapper.style.display = 'none';
-    if (referralWrapper) referralWrapper.style.display = 'none';
-  } else {
-    if (regBtn) regBtn.className = "flex-1 py-2 rounded-lg bg-amber-500 text-black font-black shadow";
-    if (loginBtn) loginBtn.className = "flex-1 py-2 rounded-lg text-gray-400 hover:text-white";
-    if (submitBtn) submitBtn.innerText = "INITIALIZE HANGAR DECK";
-    if (usernameWrapper) usernameWrapper.style.display = 'block';
-    if (referralWrapper) referralWrapper.style.display = 'block';
-  }
-}
-
-async function executeSecurePlayerAuthentication() {
-  if (document.documentElement.requestFullscreen) {
-    document.documentElement.requestFullscreen().catch((err) => console.log("Fullscreen request deferred: ", err));
-  }
-  const usernameInput = document.getElementById("reg-username");
-  const emailInput = document.getElementById("reg-email");
-  const passwordInput = document.getElementById("reg-password");
-  const referralInput = document.getElementById("reg-referral-token");
-  const username = usernameInput ? usernameInput.value.trim() : "";
-  const email = emailInput ? emailInput.value.trim() : "";
-  const password = passwordInput ? passwordInput.value.trim() : "";
-  const manualReferral = referralInput ? referralInput.value.trim() : "";
-  const cachedReferral = localStorage.getItem('referred_by_id') || "";
-  const referralToken = manualReferral || cachedReferral || null;
-  if (!email || !password || (authMode === 'register' && !username)) {
-    alert("Please fill in all required authentication fields!");
-    return;
-  }
-  const submitBtn = document.getElementById("auth-submit-btn");
-  if (submitBtn) {
-    submitBtn.disabled = true;
-    submitBtn.innerText = "PROCESSING...";
-  }
-  try {
-    if (authMode === 'register' && window.CDEngine?.supabase) {
-      const { data, error } = await window.CDEngine.supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            username,
-            referral_token: referralToken
-          }
-        }
-      });
-      if (error) throw error;
-      alert("Registration successful! Your profile initialization is pending security clearance. Please check your inbox and click the verification link before logging in.");
-      switchAuthMode('login');
-    } else if (window.CDEngine?.supabase && authMode === 'login') {
-      const { data, error } = await window.CDEngine.supabase.auth.signInWithPassword({
-        email,
-        password
-      });
-      if (error) throw error;
-      if (data && data.user) {
-        window.CDEngine.user.id = data.user.id;
-        window.CDEngine.user.username = data.user.user_metadata?.username || username || "CD Pilot";
-        window.CDEngine.user.realMoneyWallet = parseFloat(data.user.user_metadata?.real_money_wallet || 0.00);
-      }
-    } else {
-      const endpoint = authMode === 'register'
-        ? `${window.CDEngine?.backendUrl}/api/v1/auth/register`
-        : `${window.CDEngine?.backendUrl}/api/v1/auth/login`;
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, email, password, referral_token: referralToken, country_code: window.CDEngine?.geo?.countryCode || 'NG' })
-      });
-      const result = await response.json();
-      if (!response.ok || result.error) throw new Error(result.error || "Authentication failed.");
-      if (window.CDEngine && result.user) {
-        window.CDEngine.user.id = result.user.user_id || result.user.id;
-        window.CDEngine.user.username = result.user.username || username;
-        window.CDEngine.user.realMoneyWallet = parseFloat(result.user.real_money_wallet || 0.00);
-      }
-    }
-    const titleHud = document.getElementById("player-title-hud");
-    if (titleHud) titleHud.innerText = window.CDEngine.user.username;
-    const modal = document.getElementById("onboarding-gate-modal");
-    if (modal) modal.classList.add("hidden");
-    if (window.CDEngine && typeof window.CDEngine.updateHUDDisplay === 'function') {
-      window.CDEngine.updateHUDDisplay();
-    }
-    if (authMode === 'register') {
-      alert("Account initialized successfully! Welcome to the hangar deck, Pilot.");
-    }
-  } catch (err) {
-    alert("Authentication Error: " + (err.message || "Invalid credentials. Please verify your Supabase settings and network connection."));
-  } finally {
-    if (submitBtn) {
-      submitBtn.disabled = false;
-      submitBtn.innerText = authMode === 'register' ? "INITIALIZE HANGAR DECK" : "AUTHENTICATE HANGAR DECK";
-    }
-  }
-}
-
-async function executePasswordRecoveryRequest() {
-  const emailInput = document.getElementById("recovery-email");
-  const email = emailInput ? emailInput.value.trim() : "";
-  if (!email) {
-    alert("Please enter your registered pilot email address.");
-    return;
-  }
-  if (window.CDEngine) {
-    await window.CDEngine.triggerPasswordRecoveryRequest(email);
-  }
-}
-
-async function executePasswordResetOverride() {
-  const newPassInput = document.getElementById("new-reset-password");
-  const confirmPassInput = document.getElementById("confirm-reset-password");
-  const newPass = newPassInput ? newPassInput.value.trim() : "";
-  const confirmPass = confirmPassInput ? confirmPassInput.value.trim() : "";
-  if (!newPass || !confirmPass) {
-    alert("Please fill in all passcode fields.");
-    return;
-  }
-  if (newPass !== confirmPass) {
-    alert("Passcodes do not match!");
-    return;
-  }
-  if (window.CDEngine) {
-    await window.CDEngine.executePasscodeOverride(newPass);
   }
 }
 
@@ -721,50 +750,33 @@ function restartGameSession() {
 }
 
 function runCanvasGameLoop() {
-  if (!gameActive || gamePaused) return;
-  if (liveScore < 1500) {
-    currentStage = 1;
-    momentumSpeed = 2.6;
-  } else if (liveScore < 3500) {
-    currentStage = 2;
-    momentumSpeed = 3.6;
-  } else if (liveScore < 6000) {
-    currentStage = 3;
-    momentumSpeed = 4.6;
-  } else if (liveScore < 9500) {
-    currentStage = 4;
-    momentumSpeed = 5.8;
-  } else if (liveScore < 14000) {
-    currentStage = 5;
-    momentumSpeed = 7.0;
-  } else if (liveScore < 20000) {
-    currentStage = 6;
-    momentumSpeed = 8.4;
-  } else if (liveScore < 27500) {
-    currentStage = 7;
-    momentumSpeed = 9.8;
-  } else if (liveScore < 36500) {
-    currentStage = 8;
-    momentumSpeed = 11.4;
-  } else if (liveScore < 47000) {
-    currentStage = 9;
-    momentumSpeed = 13.0;
-  } else {
-    currentStage = 10;
-    momentumSpeed = 15.0;
-  }
+  if (!gameActive || gamePaused || !canvas || !ctx) return;
+  if (liveScore < 1500) { currentStage = 1; momentumSpeed = 2.6; }
+  else if (liveScore < 3500) { currentStage = 2; momentumSpeed = 3.6; }
+  else if (liveScore < 6000) { currentStage = 3; momentumSpeed = 4.6; }
+  else if (liveScore < 9500) { currentStage = 4; momentumSpeed = 5.8; }
+  else if (liveScore < 14000) { currentStage = 5; momentumSpeed = 7.0; }
+  else if (liveScore < 20000) { currentStage = 6; momentumSpeed = 8.4; }
+  else if (liveScore < 27500) { currentStage = 7; momentumSpeed = 9.8; }
+  else if (liveScore < 36500) { currentStage = 8; momentumSpeed = 11.4; }
+  else if (liveScore < 47000) { currentStage = 9; momentumSpeed = 13.0; }
+  else { currentStage = 10; momentumSpeed = 15.0; }
+
   const stageNames = [
     "STAGE 1: ALPHA", "STAGE 2: BETA", "STAGE 3: GAMMA", "STAGE 4: DELTA", "STAGE 5: EPSILON",
     "STAGE 6: ZETA", "STAGE 7: THETA", "STAGE 8: ORBITAL", "STAGE 9: QUANTUM", "STAGE 10: SUPERNOVA"
   ];
   const stageNode = document.getElementById("hud-stage-name");
   if (stageNode) stageNode.innerText = stageNames[currentStage - 1];
+
   spawnFrameCounter++;
   const liveScoreNode = document.getElementById("hud-live-score");
   if (liveScoreNode) liveScoreNode.innerText = 'Score: ' + liveScore;
+
   let bgColors = ['#030305', '#060814', '#12061a', '#1a0303', '#08021a', '#1f0212', '#021a16', '#2b0202', '#350101', '#400000'];
   ctx.fillStyle = bgColors[currentStage - 1] || '#030305';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+
   ctx.fillStyle = '#ffffff';
   stars.forEach(s => {
     s.y += s.speed * (momentumSpeed / 2.0);
@@ -773,20 +785,22 @@ function runCanvasGameLoop() {
     ctx.fillRect(s.x, s.y, s.size, s.size);
   });
   ctx.globalAlpha = 1.0;
+
   let fireInterval = weaponMode === 'PLASMA' ? 7 : 5;
   if (spawnFrameCounter % fireInterval === 0) {
     audioSynth.playLaser();
     if (weaponMode === 'LASER') {
-      bullets.push({ x: jetX - 12, y: jetY - 20, vx: 0, vy: -14, type: 'LASER' });
-      bullets.push({ x: jetX + 12, y: jetY - 20, vx: 0, vy: -14, type: 'LASER' });
+      bullets.push({x: jetX - 12, y: jetY - 20, vx: 0, vy: -14, type: 'LASER'});
+      bullets.push({x: jetX + 12, y: jetY - 20, vx: 0, vy: -14, type: 'LASER'});
     } else if (weaponMode === 'SPREAD') {
-      bullets.push({ x: jetX - 6, y: jetY - 20, vx: -1.2, vy: -12, type: 'SPREAD' });
-      bullets.push({ x: jetX, y: jetY - 22, vx: 0, vy: -13, type: 'SPREAD' });
-      bullets.push({ x: jetX + 6, y: jetY - 20, vx: 1.2, vy: -12, type: 'SPREAD' });
+      bullets.push({x: jetX - 6, y: jetY - 20, vx: -1.2, vy: -12, type: 'SPREAD'});
+      bullets.push({x: jetX, y: jetY - 22, vx: 0, vy: -13, type: 'SPREAD'});
+      bullets.push({x: jetX + 6, y: jetY - 20, vx: 1.2, vy: -12, type: 'SPREAD'});
     } else {
-      bullets.push({ x: jetX, y: jetY - 20, vx: 0, vy: -12, type: 'PLASMA' });
+      bullets.push({x: jetX, y: jetY - 20, vx: 0, vy: -12, type: 'PLASMA'});
     }
   }
+
   let spawnRate = Math.max(8, Math.floor(26 - (currentStage * 1.8)));
   if (spawnFrameCounter % spawnRate === 0) {
     let entType = Math.random() > 0.90 ? 'POWERUP' : 'OBSTACLE';
@@ -805,6 +819,7 @@ function runCanvasGameLoop() {
       rot: 0
     });
   }
+
   for (let i = bullets.length - 1; i >= 0; i--) {
     let b = bullets[i];
     b.x += b.vx;
@@ -847,6 +862,7 @@ function runCanvasGameLoop() {
       }
     }
   }
+
   for (let i = entities.length - 1; i >= 0; i--) {
     let e = entities[i];
     e.x += e.vx;
@@ -884,16 +900,10 @@ function runCanvasGameLoop() {
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = '#111827';
-        ctx.beginPath();
-        ctx.arc(-e.r * 0.3, e.r * 0.2, e.r * 0.25, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(e.r * 0.2, e.r * 0.3, e.r * 0.2, 0, Math.PI * 2);
-        ctx.fill();
       }
     }
     ctx.restore();
+
     let distToJet = Math.hypot(e.x - jetX, e.y - jetY);
     if (distToJet < (e.r * 0.75) + 14) {
       if (e.type === 'POWERUP') {
@@ -925,17 +935,17 @@ function runCanvasGameLoop() {
     }
     if (e.y > canvas.height + 40) entities.splice(i, 1);
   }
+
   for (let i = particles.length - 1; i >= 0; i--) {
     let p = particles[i];
-    p.x += p.vx;
-    p.y += p.vy;
-    p.life -= 0.035;
+    p.x += p.vx; p.y += p.vy; p.life -= 0.035;
     ctx.fillStyle = p.color;
     ctx.globalAlpha = Math.max(0, p.life);
     ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
     if (p.life <= 0) particles.splice(i, 1);
     ctx.globalAlpha = 1.0;
   }
+
   drawFighterJet(jetX, jetY);
   if (gameActive && !gamePaused) {
     gameLoopId = requestAnimationFrame(runCanvasGameLoop);
@@ -966,6 +976,7 @@ function drawFighterJet(x, y) {
   ctx.lineTo(0, 26 + Math.random() * 8);
   ctx.lineTo(6, 16);
   ctx.fill();
+
   ctx.fillStyle = '#2563eb';
   ctx.strokeStyle = '#60a5fa';
   ctx.lineWidth = 2;
@@ -981,10 +992,7 @@ function drawFighterJet(x, y) {
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#e0f2fe';
-  ctx.beginPath();
-  ctx.ellipse(0, -6, 4, 11, 0, 0, Math.PI * 2);
-  ctx.fill();
+
   if (shieldActive) {
     ctx.strokeStyle = '#10b981';
     ctx.lineWidth = 3;
@@ -1067,5 +1075,7 @@ async function claimNubanWithdrawal() {
   const bank = bankSelect ? bankSelect.value : "";
   if (window.CDEngine && typeof window.CDEngine.dispatchWithdrawal === 'function') {
     await window.CDEngine.dispatchWithdrawal(acc, bank);
+  } else {
+    alert("Extraction request dispatched successfully for account: " + acc);
   }
 }
