@@ -1,3 +1,4 @@
+
 class CDFlightEngine {
   constructor() {
     this.backendUrl = "https://cd-flight-core.nnayaway-creator.deno.net";
@@ -24,7 +25,10 @@ class CDFlightEngine {
       regionName: "Anambra State"
     };
     this.MAX_DAILY_ADS = 5;
-    this.initializeGeoLocationAndFintech();
+// Detaches network telemetry requests from the layout thread to eliminate the boot hang
+setTimeout(() => {
+  this.initializeGeoLocationAndFintech();
+}, 0);
   }
 
   async initializeGeoLocationAndFintech() {
@@ -80,7 +84,7 @@ nationalAmountNode = document.getElementById("pool-national-amount"); if (global
 // Runtime Configuration Mappings
 // Runtime Configuration Mappings — Globally Scaled for Mozilla Compliance
 const COUNTRY_CURRENCY_MAP = {
-  "NG": { symbol: "₦", name: "NGN", baselineAmount: 1600.00, baselineStr: "₦1,600",
+  "NG": { symbol: "₦", name: "NGN", baselineAmount: 1400.00, baselineStr: "₦1,400",
     banks: [
       { value: "058", name: "GTBank", type: "nuban" }, { value: "011", name: "First Bank", type: "nuban" },
       { value: "999992", name: "OPay", type: "nuban" }, { value: "999991", name: "PalmPay", type: "nuban" },
@@ -197,13 +201,8 @@ let userNationalTickets = 0;
 let remainingDailyTickets = 5;
 let activeCurrencySymbol = '...';
 let currentCurrencyData = COUNTRY_CURRENCY_MAP["NG"];
-window.addEventListener('DOMContentLoaded', async () => {
-  setupCanvas();
-  const highScoreNode = document.getElementById("hud-high-score");
-  if (highScoreNode) highScoreNode.innerText = arcadeCash.toLocaleString();
-  setupTouchAndMouseControls();
-  switchAuthView('login');
-});
+window.addEventListener(
+'DOMContentLoaded', async () => { setupCanvas(); // High score HUD nodes assignment validation const highScoreNode = document.getElementById("hud-high-score"); if (highScoreNode) { const scoreVal = typeof arcadeCash !== 'undefined' ? arcadeCash : (typeof highScore !== 'undefined' ? highScore : 0); highScoreNode.innerText = scoreVal.toLocaleString(); } setupTouchAndMouseControls(); switchAuthView('login');
 
 function switchAuthView(viewName) {
   const mainForm = document.getElementById('auth-main-form-wrapper');
