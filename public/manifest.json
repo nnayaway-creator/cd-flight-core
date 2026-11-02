@@ -1,12 +1,21 @@
 {
   "name": "Collective Disruptive Flight Core",
   "short_name": "CD Flight Core",
+  "description": "Global Space Fighter Arcade & Real-Money Extraction Engine Console Network",
   "start_url": "/index.html",
   "display": "fullscreen",
-  "display_override": ["fullscreen", "standalone"],
-  "orientation": "portrait",
+  "display_override": [
+    "fullscreen",
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait-primary",
   "background_color": "#030305",
   "theme_color": "#f59e0b",
+  "categories": [
+    "games",
+    "finance"
+  ],
   "icons": [
     {
       "src": "/icon-192.png",
@@ -40,3 +49,4 @@
     }
   ]
 }
+
