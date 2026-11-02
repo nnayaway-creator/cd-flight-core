@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -19,85 +20,167 @@
 <script src="https://yandex.ru" async></script>
 <script src="https://yandex.ru"></script>
 <style>
-* {
-box-sizing: border-box;
--webkit-tap-highlight-color: transparent;
-}
-html, body {
-background-color: #030305;
-font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-color: #e2e8f0;
-margin: 0;
-padding: 0;
-width: 100vw;
-height: 100dvh;
-overflow: hidden;
-touch-action: none;
-overscroll-behavior: none;
-}
-#viewport-canvas {
-width: 100vw;
-height: 100dvh;
-overflow: hidden;
-background-color: #08090d;
-display: flex;
-flex-direction: column;
-position: relative;
-z-index: 10;
-box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-padding-top: env(safe-area-inset-top);
-padding-bottom: env(safe-area-inset-bottom);
-padding-left: env(safe-area-inset-left);
-padding-right: env(safe-area-inset-right);
-}
-.fallback-hidden {
-display: none !important;
-}
-.secure-input {
-background: #000 !important;
-border: 1px solid #1f2937 !important;
-color: #f59e0b !important;
-padding: 10px !important;
-font-size: 13px !important;
-width: 100%;
-border-radius: 0.375rem;
-}
-::-webkit-scrollbar {
-width: 3px;
-}
-::-webkit-scrollbar-thumb {
-background: #f59e0b;
-border-radius: 10px;
-}
-.no-select {
--webkit-touch-callout: none;
--webkit-user-select: none;
-user-select: none;
-}
-@keyframes ticker {
-0% { transform: translateX(100%); }
-100% { transform: translateX(-100%); }
-}
-.animate-ticker {
-animation: ticker 24s linear infinite;
-}
-@keyframes neonPulse {
-0%, 100% { text-shadow: 0 0 10px rgba(245, 158, 11, 0.6), 0 0 20px rgba(245, 158, 11, 0.4); }
-50% { text-shadow: 0 0 24px rgba(245, 158, 11, 0.95), 0 0 35px rgba(245, 158, 11, 0.8); }
-}
-.neon-glow {
-animation: neonPulse 2s infinite ease-in-out;
-}
-#bottom-fintech-sheet {
-transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-}
-#bottom-fintech-sheet.collapsed {
-transform: translateY(calc(100% - 36px));
-}
-#bottom-fintech-sheet.expanded {
-transform: translateY(0);
-}
+  /* FOUNDATIONAL DEFS & RESET */
+  * {
+    box-sizing: border-box !important;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    background-color: #030305 !important;
+    font-family: system-ui, -apple-system, sans-serif !important;
+    color: #e2e8f0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    overflow: hidden !important;
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+  
+  /* CORE HUD GAME LAYER VISIBILITY SLOTS */
+  #viewport-canvas {
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+    background-color: #08090d;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    z-index: 10;
+  }
+  .fallback-hidden, .hidden {
+    display: none !important;
+  }
+
+  /* HARDENED STANDALONE ONBOARDING GATE STYLE PROFILES */
+  #onboarding-gate-modal {
+    background-color: #08090d !important;
+    position: absolute !important;
+    inset: 0 !important;
+    z-index: 50 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 24px !important;
+  }
+  
+  /* STANDALONE LAYOUT BOX MATRIX DEFINITIONS */
+  .w-full { width: 100% !important; }
+  .max-w-\[280px\] { max-width: 280px !important; }
+  .block { display: block !important; }
+  .relative { position: relative !important; }
+  .absolute { position: absolute !important; }
+  .right-2 { right: 8px !important; }
+  .flex { display: flex !important; }
+  .flex-1 { flex: 1 1 0% !important; }
+  .grid { display: grid !important; }
+  
+  /* SPACING & GRIDS FALLBACK ENFORCEMENT */
+  .space-y-4 > * + * { margin-top: 16px !important; }
+  .space-y-3 > * + * { margin-top: 12px !important; }
+  .space-y-2 > * + * { margin-top: 8px !important; }
+  .space-y-1 > * + * { margin-top: 4px !important; }
+  .mt-1 { margin-top: 4px !important; }
+  .mt-2 { margin-top: 8px !important; }
+  .p-1 { padding: 4px !important; }
+  .p-2 { padding: 8px !important; }
+  .pr-8 { padding-right: 32px !important; }
+  
+  /* FORM COMPONENT TYPOGRAPHY & ALIGNMENT */
+  .text-center { text-align: center !important; }
+  .text-left { text-align: left !important; }
+  .text-right { text-align: right !important; }
+  .font-mono { font-family: monospace !important; }
+  .font-black { font-weight: 900 !important; }
+  .font-bold { font-weight: 700 !important; }
+  .uppercase { text-transform: uppercase !important; }
+  .tracking-wider { letter-spacing: 0.05em !important; }
+  .tracking-\[0\.25em\] { letter-spacing: 0.25em !important; }
+  .tracking-widest { letter-spacing: 0.1em !important; }
+  
+  /* LOCAL TEXT GLOW COLORS */
+  .text-5xl { font-size: 3rem !important; }
+  .text-xs { font-size: 12px !important; }
+  .text-[7px] { font-size: 7px !important; }
+  .text-[8px] { font-size: 8px !important; }
+  .text-[9px] { font-size: 9px !important; }
+  .text-amber-500 { color: #f59e0b !important; }
+  .text-amber-400 { color: #fbbf24 !important; }
+  .text-gray-400 { color: #94a3b8 !important; }
+  .text-gray-500 { color: #64748b !important; }
+  .text-white { color: #ffffff !important; }
+  .text-black { color: #000000 !important; }
+  .leading-relaxed { line-height: 1.625 !important; }
+
+  /* BORDER & BOX GLASS OVERLAYS */
+  .bg-black { background-color: #000000 !important; }
+  .bg-black\/80 { background-color: rgba(0, 0, 0, 0.8) !important; }
+  .border { border-style: solid !important; }
+  .border-gray-800 { border-color: #1f2937 !important; border-width: 1px !important; }
+  .border-gray-900 { border-color: #111827 !important; border-width: 1px !important; }
+  .rounded-xl { border-radius: 12px !important; }
+  .rounded-lg { border-radius: 8px !important; }
+  .rounded { border-radius: 4px !important; }
+
+  /* COMPONENT INTERACTION CONTROLLERS & ACTIONS */
+  button {
+    cursor: pointer !important;
+    border: none !important;
+    background: none;
+    font-family: inherit;
+  }
+  .py-2 { padding-top: 8px !important; padding-bottom: 8px !important; }
+  .py-3 { padding-top: 12px !important; padding-bottom: 12px !important; }
+  .px-1 { padding-left: 4px !important; padding-right: 4px !important; }
+  .min-h-\[28px\] { min-height: 28px !important; }
+  
+  /* EXPLICIT BUTTON STYLE INJECTIONS */
+  .bg-amber-500 { background-color: #f59e0b !important; color: #000000 !important; }
+  .shadow { box-shadow: 0 1px 3px rgba(0,0,0,0.5) !important; }
+  .shadow-lg { box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3) !important; }
+  .bg-gradient-to-r { background-image: linear-gradient(to right, #f59e0b, #d97706) !important; }
+
+  /* REFACTORED BULLETPROOF LOCAL SECURE INPUT CELLS */
+  .secure-input {
+    background-color: #000000 !important;
+    border: 1px solid #1f2937 !important;
+    color: #ffffff !important;
+    padding: 8px 12px !important;
+    font-size: 11px !important;
+    width: 100% !important;
+    border-radius: 6px !important;
+    font-family: monospace !important;
+    display: block !important;
+  }
+  input[type="text"].secure-input { color: #fbbf24 !important; }
+  .secure-input:focus {
+    border-color: #f59e0b !important;
+    outline: none !important;
+  }
+
+  /* REFACTORED HOVER ACTIONS */
+  .hover\:text-white:hover { color: #ffffff !important; }
+  .hover\:text-amber-400:hover { color: #fbbf24 !important; }
+  .active\:scale-95:active { transform: scale(0.95) !important; }
+  .transition-all { transition: all 0.2s ease-in-out !important; }
+
+  /* ANIMATION MATRIX TRACKS */
+  @keyframes ticker { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
+  .animate-ticker { animation: ticker 24s linear infinite; }
+  @keyframes neonPulse { 0%, 100% { text-shadow: 0 0 10px rgba(245,158,11,0.6); } 50% { text-shadow: 0 0 20px rgba(245,158,11,0.9); } }
+  .neon-glow { animation: neonPulse 2s infinite ease-in-out; }
+  @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  .animate-bounce { animation: bounce 2s infinite; }
+
+  /* ENGINE SHEET INTERFACE PANELS */
+  #bottom-fintech-sheet { transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+  #bottom-fintech-sheet.collapsed { transform: translateY(calc(100% - 36px)); }
+  #bottom-fintech-sheet.expanded { transform: translateY(0); }
 </style>
+
+
 </head>
 <body class="flex justify-center items-center w-full h-[100dvh] no-select relative bg-[#030305] overscroll-none touch-none">
 <div id="viewport-canvas">
@@ -186,17 +269,21 @@ OVERRIDE JET DECK PASSCODE
 </div>
 </div>
 <!-- 1. FIXED TOP BANNER -->
-<div id="container-ad-top" class="shrink-0 bg-amber-500/10 border-b border-gray-900 h-[26px] flex items-center justify-center overflow-hidden text-[7px] font-mono font-bold tracking-widest text-amber-400 z-30">
+<div id="container-ad-top" class="fallback-hidden shrink-0 bg-amber-500/10 border-b border-gray-900 h-[26px] flex items-center justify-center overflow-hidden text-[7px] font-mono font-bold tracking-widest text-amber-400 z-30">
 GOOGLE ADSENSE & YANDEX MEDIATION ACTIVE
 </div>
+
 <!-- 2. SUB-BANNER TICKER -->
-<div class="shrink-0 bg-amber-500 border-b border-amber-600 py-0.5 overflow-hidden whitespace-nowrap z-30">
+<div id="container-ticker-wrapper" class="fallback-hidden shrink-0 bg-amber-500 border-b border-amber-600 py-0.5 overflow-hidden whitespace-nowrap z-30">
 <div id="news-ticker-stream" class="inline-block animate-ticker text-[7px] font-black text-black uppercase tracking-wider">
 [COLLECTIVE DISRUPTIVE SPACE FIGHTER]: DYNAMIC GEO-LOCATOR NODE ACTIVE. REAL MONEY EARNED EXTRACTION LOCK JET HULL INTEGRITY & ION WEAPON UPGRADES ACTIVE
 </div>
 </div>
+
+
 <!-- COMPACT HUD CONSOLE -->
-<div class="shrink-0 px-2 py-1 grid grid-cols-3 gap-1.5 bg-black/90 border-b border-gray-900 items-center z-30 font-mono">
+<div id="container-hud-console" class="fallback-hidden shrink-0 px-2 py-1 grid grid-cols-3 gap-1.5 bg-black/90 border-b border-gray-900 items-center z-30 font-mono">
+
 <div class="px-1.5 py-1 bg-black/80 rounded-lg border border-gray-900 text-center flex items-center gap-1">
 <span id="player-avatar-hud" class="text-xs">🛸</span>
 <div class="truncate text-left leading-tight">
@@ -217,7 +304,8 @@ GOOGLE ADSENSE & YANDEX MEDIATION ACTIVE
 </div>
 </div>
 <!-- 3. FLEX CANVAS HUD WRAPPER -->
-<div id="central-viewport-display" class="flex-1 relative bg-black flex flex-col overflow-hidden">
+<div id="central-viewport-display" class="fallback-hidden flex-1 relative bg-black flex flex-col overflow-hidden">
+
 <canvas id="game-canvas" class="w-full h-full absolute inset-0 z-10"></canvas>
 <!-- HUD STATS & STAGE / PAUSE OVERLAY -->
 <div class="absolute top-2 left-2 right-2 flex justify-between items-center z-20 font-mono pointer-events-none">
@@ -331,7 +419,7 @@ AUTOMATIC GEO-JURISDICTION LOCK (READ-ONLY)
 </div>
 </div>
 <!-- 5. FIXED BOTTOM BANNER -->
-<div id="container-ad-bottom" class="shrink-0 bg-amber-500/10 border-t border-gray-900 h-[28px] flex items-center justify-center overflow-hidden text-[7px] font-mono font-bold tracking-widest text-amber-400 z-30">
+<div id="container-ad-bottom" class="fallback-hidden shrink-0 bg-amber-500/10 border-t border-gray-900 h-[28px] flex items-center justify-center overflow-hidden text-[7px] font-mono font-bold tracking-widest text-amber-400 z-30">
 YANDEX & GOOGLE MEDIATION BANNERS READY
 </div>
 </div>
@@ -349,11 +437,11 @@ console.warn('ServiceWorker registration failed: ', err);
 }
 });
 window.addEventListener('beforeinstallprompt', (e) => {
-e.preventDefault();
-deferredPrompt = e;
-const tickerStream = document.getElementById('news-ticker-stream');
-if (tickerStream && !document.getElementById('pwa-install-badge')) {
-tickerStream.insertAdjacentHTML('beforeend', '<span id="pwa-install-badge" style="background:#f59e0b; color:#000; padding: 1px 5px; border-radius:3px; font-weight:900; cursor:pointer; margin-left: 10px; display:inline-block; min-height:28px;">INSTALL APP FOR FULL HUD</span>');
+  e.preventDefault();
+  deferredPrompt = e;
+  const tickerStream = document.getElementById('news-ticker-stream');
+  if (tickerStream && !document.getElementById('pwa-install-badge')) {
+    tickerStream.insertAdjacentHTML('beforeend', '<span id="pwa-install-badge" style="background:#f59e0b; color:#000; padding: 2px 6px; border-radius:4px; font-weight:900; cursor:pointer; margin-left: 10px; display:inline-block; min-height:28px;">INSTALL APP (1.5MB) FOR FULL EXPERIENCES & EARNINGS</span>');
 const installBadge = document.getElementById('pwa-install-badge');
 if (installBadge) {
 installBadge.addEventListener('click', async () => {
@@ -369,9 +457,10 @@ deferredPrompt = null;
 }
 const installHudContainer = document.getElementById('app-install-hud-container');
 if (installHudContainer) {
-installHudContainer.classList.remove('hidden');
-installHudContainer.innerHTML = '<div class="p-2.5 bg-amber-500/10 border border-amber-500/40 rounded-xl text-center space-y-2"><div class="text-[7px] font-black text-amber-500 uppercase tracking-widest">PWA APP INSTALLATION AVAILABLE</div><button onclick="triggerPwaInstallPrompt()" class="w-full py-2 bg-gradient-to-r from-amber-500 to-amber-600 text-black font-black uppercase text-[8px] rounded-lg shadow active:scale-95 transition-all">INSTALL SPACE FIGHTER PWA APP</button></div>';
+  installHudContainer.classList.remove('hidden');
+  installHudContainer.innerHTML = '<div class="p-2.5 bg-amber-500/10 border border-amber-500/40 rounded-xl text-center space-y-2"><div class="text-[7px] font-black text-amber-500 uppercase tracking-widest">INSTALL APP (1.5MB) FOR FULL EXPERIENCES & EARNINGS</div><button onclick="triggerPwaInstallPrompt()" class="w-full py-2 bg-gradient-to-r from-amber-500 to-amber-600 text-black font-black uppercase text-[8px] rounded-lg shadow active:scale-95 transition-all">INSTALL SPACE FIGHTER PWA APP</button></div>';
 }
+
 });
 async function triggerPwaInstallPrompt() {
 if (deferredPrompt) {
@@ -434,38 +523,70 @@ let remainingDailyTickets = 5;
 let activeCurrencySymbol = '...';
 let currentCurrencyData = COUNTRY_CURRENCY_MAP["NG"];
 window.addEventListener('DOMContentLoaded', async () => {
-setupCanvas();
-const highScoreNode = document.getElementById("hud-high-score");
-if (highScoreNode) highScoreNode.innerText = highScore.toLocaleString();
-if (window.CDEngine) {
-try {
-await window.CDEngine.initializeGeoLocationAndFintech();
-applyAutomaticGeoAndCurrencyLock(window.CDEngine.geo?.countryCode || "NG", window.CDEngine.geo?.regionName || "Anambra State");
-} catch(e) {
-applyAutomaticGeoAndCurrencyLock("NG", "Anambra State");
-}
-} else {
-applyAutomaticGeoAndCurrencyLock("NG", "Anambra State");
-}
-setupTouchAndMouseControls();
-switchAuthView('login');
+  setupCanvas();
+  
+  const highScoreNode = document.getElementById("hud-high-score");
+  if (highScoreNode) highScoreNode.innerText = highScore.toLocaleString();
+  
+  // Safe async deferred execution block to handle the heavy constructor initialization background threads
+  setTimeout(async () => {
+    window.CDEngine = new CDFlightEngine();
+    if (window.CDEngine) {
+      try {
+        await window.CDEngine.initializeGeoLocationAndFintech();
+        applyAutomaticGeoAndCurrencyLock(window.CDEngine.geo?.countryCode || "NG", window.CDEngine.geo?.regionName || "Anambra State");
+      } catch(e) {
+        applyAutomaticGeoAndCurrencyLock("NG", "Anambra State");
+      }
+    } else {
+      applyAutomaticGeoAndCurrencyLock("NG", "Anambra State");
+    }
+  }, 0);
+
+  setupTouchAndMouseControls();
+  switchAuthView('login');
 });
+
 function switchAuthView(viewName) {
-const mainForm = document.getElementById('auth-main-form-wrapper');
-const recoveryView = document.getElementById('recovery-request-view');
-const resetView = document.getElementById('forced-password-reset-view');
-if (mainForm) mainForm.classList.add('fallback-hidden', 'hidden');
-if (recoveryView) recoveryView.classList.add('fallback-hidden', 'hidden');
-if (resetView) resetView.classList.add('fallback-hidden', 'hidden');
-if (viewName === 'login' || viewName === 'register') {
-if (mainForm) mainForm.classList.remove('fallback-hidden', 'hidden');
-switchAuthMode(viewName);
-} else if (viewName === 'recovery') {
-if (recoveryView) recoveryView.classList.remove('fallback-hidden', 'hidden');
-} else if (viewName === 'reset') {
-if (resetView) resetView.classList.remove('fallback-hidden', 'hidden');
+  const loginScreen = document.getElementById('gate-screen-login');
+  const registerScreen = document.getElementById('gate-screen-register');
+  const recoveryScreen = document.getElementById('gate-screen-recovery');
+  const resetScreen = document.getElementById('gate-screen-reset');
+
+  // Enforce absolute layer isolation by clearing active classes across all screens
+  if (loginScreen) loginScreen.classList.add('fallback-hidden', 'hidden');
+  if (registerScreen) registerScreen.classList.add('fallback-hidden', 'hidden');
+  if (recoveryScreen) recoveryScreen.classList.add('fallback-hidden', 'hidden');
+  if (resetScreen) resetScreen.classList.add('fallback-hidden', 'hidden');
+
+  // Dynamically map hidden selectors based on execution parameters
+  if (viewName === 'login' || viewName === 'register') {
+    if (viewName === 'login' && loginScreen) loginScreen.classList.remove('fallback-hidden', 'hidden');
+    if (viewName === 'register' && registerScreen) registerScreen.classList.remove('fallback-hidden', 'hidden');
+    switchAuthMode(viewName);
+  } else if (viewName === 'recovery') {
+    if (recoveryScreen) recoveryScreen.classList.remove('fallback-hidden', 'hidden');
+  } else if (viewName === 'reset') {
+    if (resetScreen) resetScreen.classList.remove('fallback-hidden', 'hidden');
+  }
 }
+
+function switchAuthMode(mode) {
+  authMode = mode; // Safely commits the string parameter directly into your global engine context variable
+  
+  // Dynamically mirrors view routing based on the state variable checked by the submission scripts
+  const loginScreen = document.getElementById('gate-screen-login');
+  const registerScreen = document.getElementById('gate-screen-register');
+  
+  if (mode === 'login') {
+    if (loginScreen) loginScreen.classList.remove('fallback-hidden', 'hidden');
+    if (registerScreen) registerScreen.classList.add('fallback-hidden', 'hidden');
+  } else {
+    if (registerScreen) registerScreen.classList.remove('fallback-hidden', 'hidden');
+    if (loginScreen) loginScreen.classList.add('fallback-hidden', 'hidden');
+  }
 }
+
 async function executePasswordRecoveryRequest() {
 const emailInput = document.getElementById("recovery-email");
 const email = emailInput ? emailInput.value.trim() : "";
@@ -525,9 +646,25 @@ jetX = canvas.width / 2;
 jetY = canvas.height - 70;
 }
 }
-function applyAutomaticGeoAndCurrencyLock(countryCode, regionName) {
-currentCurrencyData = COUNTRY_CURRENCY_MAP[countryCode] || COUNTRY_CURRENCY_MAP["NG"];
-activeCurrencySymbol = currentCurrencyData.symbol;
+function applyAutomaticGeoAndCurrencyLock(countryCode, regionName, liveBanks) {
+  currentCurrencyData = COUNTRY_CURRENCY_MAP[countryCode] || COUNTRY_CURRENCY_MAP["NG"];
+  activeCurrencySymbol = currentCurrencyData.symbol;
+  
+  // If the server returns live production banks, use them; otherwise pull from local memory mappings
+  const activeBanks = (liveBanks && liveBanks.length > 0) ? liveBanks : (currentCurrencyData.banks || []);
+  
+  // Safely populates your dropdown element with the resolved bank mappings
+  const bankSelect = document.getElementById("nuban-bank-code");
+  if (bankSelect) {
+    bankSelect.innerHTML = "";
+    activeBanks.forEach(b => {
+      const opt = document.createElement("option");
+      opt.value = b.value;
+      opt.innerText = b.name;
+      bankSelect.appendChild(opt);
+    });
+  }
+
 const walletHud = document.getElementById("hud-settlement-balance");
 if (walletHud) walletHud.innerText = activeCurrencySymbol + "0.0000";
 const lockedZone = document.getElementById("display-locked-zone");
@@ -579,10 +716,11 @@ if (referralWrapper) referralWrapper.classList.remove('fallback-hidden', 'hidden
 }
 }
 async function executeSecurePlayerAuthentication() {
-const usernameInput = document.getElementById("reg-username");
-const emailInput = document.getElementById("reg-email");
-const passwordInput = document.getElementById("reg-password");
-const referralInput = document.getElementById("reg-referral-token");
+  // Dynamically targets the correct DOM elements based on the active tab state context
+  const usernameInput = document.getElementById("reg-username");
+  const emailInput = (authMode === 'register') ? document.getElementById("reg-email") : document.getElementById("login-email");
+  const passwordInput = (authMode === 'register') ? document.getElementById("reg-password") : document.getElementById("login-password");
+  const referralInput = document.getElementById("reg-referral-token");
 const username = usernameInput ? usernameInput.value.trim() : "";
 const email = emailInput ? emailInput.value.trim() : "";
 const password = passwordInput ? passwordInput.value.trim() : "";
@@ -622,6 +760,20 @@ const titleHud = document.getElementById("player-title-hud");
 if (titleHud) titleHud.innerText = window.CDEngine?.user?.username || username || "CD Ace Pilot";
 const modal = document.getElementById("onboarding-gate-modal");
 if (modal) modal.classList.add("hidden");
+
+// Production-grade unlock selector sequence to present the live interface clean of overlay clutter
+const topAd = document.getElementById("container-ad-top");
+const tickerWrap = document.getElementById("container-ticker-wrapper");
+const hudConsole = document.getElementById("container-hud-console");
+const viewportDisplay = document.getElementById("central-viewport-display");
+const bottomAd = document.getElementById("container-ad-bottom");
+
+if (topAd) topAd.classList.remove("fallback-hidden");
+if (tickerWrap) tickerWrap.classList.remove("fallback-hidden");
+if (hudConsole) hudConsole.classList.remove("fallback-hidden");
+if (viewportDisplay) viewportDisplay.classList.remove("fallback-hidden");
+if (bottomAd) bottomAd.classList.remove("fallback-hidden");
+
 if (window.CDEngine && typeof window.CDEngine.updateHUDDisplay === 'function') {
 window.CDEngine.updateHUDDisplay();
 }
@@ -1068,7 +1220,7 @@ async function claimNubanWithdrawal() {
 <script>
 class CDFlightEngine {
   constructor() {
-    this.backendUrl = "https://deno.net";
+    this.backendUrl = "https://cd-flight-core.nnayaway-creator.deno.net";
     this.hmacSecret = "SUPER_SECRET_HMAC_SIGNING_KEY_CD_FLIGHT_CORE";
     try {
       this.supabase = window.supabase && typeof window.supabase.createClient === 'function'
@@ -1089,15 +1241,13 @@ class CDFlightEngine {
       currencyCode: "NGN",
       exchangeRate: 1400.00,
       regionName: "Anambra State",
-      banks: [
-        { value: "058", name: "GTBank", type: "nuban" },
-        { value: "011", name: "First Bank", type: "nuban" },
-        { value: "999992", name: "OPay", type: "nuban" },
-        { value: "999991", name: "PalmPay", type: "nuban" }
-      ]
+      banks: [ ]
     };
     this.MAX_DAILY_ADS = 5;
-    this.initializeGeoLocationAndFintech();
+// Detaches network telemetry requests from the layout thread to eliminate the boot hang
+setTimeout(() => {
+  this.initializeGeoLocationAndFintech();
+}, 0);
   }
  async generateHmacSignature(payloadStr) {
     const encoder = new TextEncoder();
