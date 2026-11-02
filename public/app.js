@@ -1,6 +1,6 @@
 class CDFlightEngine {
   constructor() {
-    this.backendUrl = "https://deno.net";
+    this.backendUrl = "https://cd-flight-core.nnayaway-creator.deno.net";
     this.hmacSecret = "SUPER_SECRET_HMAC_SIGNING_KEY_CD_FLIGHT_CORE";
     try {
       this.supabase = window.supabase && typeof window.supabase.createClient === 'function'
