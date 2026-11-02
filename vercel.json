@@ -1,56 +1,100 @@
 {
+  "version": 2,
+  "name": "cd-flight-core-arcade",
   "cleanUrls": true,
   "trailingSlash": false,
+  "rewrites": [
+    {
+      "source": "/secure-house-gate-9ja",
+      "destination": "/public/hustle-control-vault-9284.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-XSS-Protection",
+          "value": "1; mode=block"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self' https://*.supabase.co https://*.deno.net; script-src 'self' 'unsafe-inline' https://tailwindcss.com https://tailwindcss.com https://jsdelivr.net https://jsdelivr.net https://googlesyndication.com https://yandex.ru; style-src 'self' 'unsafe-inline' https://tailwindcss.com https://tailwindcss.com https://jsdelivr.net https://jsdelivr.net; img-src 'self' data: https://*; worker-src 'self' blob:; connect-src 'self' https://*.supabase.co https://*.deno.net https://ipapi.co;"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/public/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/"
+        }
+      ]
+    },
+    {
+      "source": "/public/manifest.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/icon-(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/Icon-(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/hustle-control-vault-9284.html",
+      "headers": [
+        {
+          "key": "Location",
+          "value": "/secure-house-gate-9ja"
+        }
+      ]
+    }
+  ],
   "routes": [
     {
-      "src": "/manifest.json",
-      "dest": "/public/manifest.json",
-      "headers": {
-        "Cache-Control": "public, max-age=0, must-revalidate"
-      }
-    },
-    {
-      "src": "/sw.js",
-      "dest": "/public/sw.js",
-      "headers": {
-        "Cache-Control": "public, max-age=0, must-revalidate",
-        "Service-Worker-Allowed": "/"
-      }
-    },
-    {
-      "src": "/icon-(.*)",
-      "dest": "/public/icon-$1",
-      "headers": {
-        "Cache-Control": "public, max-age=31536000, immutable"
-      }
-    },
-    {
-      "src": "/Icon-(.*)",
-      "dest": "/public/Icon-$1",
-      "headers": {
-        "Cache-Control": "public, max-age=31536000, immutable"
-      }
-    },
-    {
-      "src": "/app.js",
-      "dest": "/public/app.js",
-      "headers": {
-        "Cache-Control": "no-cache, no-store, must-revalidate"
-      }
-    },
-    {
       "src": "/hustle-control-vault-9284.html",
-      "dest": "/public/hustle-control-vault-9284.html",
-      "headers": {
-        "Cache-Control": "no-cache, no-store, must-revalidate"
-      }
+      "status": 404,
+      "dest": "/public/index.html"
     },
     {
       "src": "/(.*)",
-      "dest": "/public/index.html",
-      "headers": {
-        "Cache-Control": "no-cache, no-store, must-revalidate"
-      }
+      "dest": "/public/index.html"
     }
   ]
 }
+
