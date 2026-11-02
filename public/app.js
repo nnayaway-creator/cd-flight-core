@@ -1,4 +1,3 @@
-
 class CDFlightEngine {
   constructor() {
     this.backendUrl = "https://cd-flight-core.nnayaway-creator.deno.net";
