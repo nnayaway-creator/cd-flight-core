@@ -1,156 +1,265 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>CD Space Fighter - Hustle Control Vault</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-body { background-color: #030305; font-family: system-ui, -apple-system, sans-serif; color: #e2e8f0; margin: 0; padding: 0; box-sizing: border-box; }
-::-webkit-scrollbar { width: 4px; }
-::-webkit-scrollbar-thumb { background: #f59e0b; border-radius: 10px; }
-.no-select { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-@keyframes neonPulse { 0%, 100% { text-shadow: 0 0 10px rgba(245,158,11,0.6); } 50% { text-shadow: 0 0 20px rgba(245,158,11,0.9); } }
-.neon-glow { animation: neonPulse 2s infinite ease-in-out; }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>CD Space Fighter - Hustle Control Vault</title>
+    <script src="https://tailwindcss.com"></script>
+    <script src="https://jsdelivr.net"></script>
+    <style>
+        body { 
+            background-color: #030305; 
+            font-family: system-ui, -apple-system, sans-serif; 
+            color: #e2e8f0; 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+        }
+        ::-webkit-scrollbar { 
+            width: 4px; 
+        }
+        ::-webkit-scrollbar-thumb { 
+            background: #f59e0b; 
+            border-radius: 10px; 
+        }
+        .no-select { 
+            -webkit-touch-callout: none; 
+            -webkit-user-select: none; 
+            user-select: none; 
+        }
+        @keyframes neonPulse { 
+            0%, 100% { text-shadow: 0 0 10px rgba(245,158,11,0.6); } 
+            50% { text-shadow: 0 0 20px rgba(245,158,11,0.9); } 
+        }
+        .neon-glow { 
+            animation: neonPulse 2s infinite ease-in-out; 
+        }
+    </style>
 </head>
 <body class="flex justify-center items-center min-h-screen p-0 sm:p-3 no-select relative overflow-hidden bg-[#030305]">
-<!-- VAULT VIEWPORT FRAME -->
-<div class="w-full max-w-sm bg-[#08090d] rounded-none sm:rounded-[40px] overflow-hidden flex flex-col h-screen sm:h-[95vh] border-0 sm:border-4 border-amber-500/40 relative z-10 shadow-[0_0_50px_rgba(245,158,11,0.15)]">
-<!-- HEADER TITLE BAR -->
-<div class="p-3 bg-black/80 border-b border-gray-900 flex justify-between items-center font-mono">
-<div>
-<h1 class="text-[10px] font-black text-amber-500 uppercase tracking-widest neon-glow">HUSTLE VAULT 9284</h1>
-<span id="vault-country-badge" class="text-[6px] text-gray-500 uppercase">GEO-LOCKED NODE</span>
-</div>
-<a href="index.html" class="px-2 py-1 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[7px] font-black uppercase rounded-lg active:scale-95 transition-all">
-◄ RETURN FLIGHT
-</a>
-</div>
-<!-- CONSOLE NAVIGATION TABS -->
-<div class="grid grid-cols-4 gap-1 p-2 bg-black/90 border-b border-gray-900 text-[8px] font-mono font-black text-center text-gray-500">
-<button id="tab-btn-assets" onclick="switchVaultTab('assets')" class="py-1.5 rounded-lg bg-amber-500 text-black shadow">ASSETS</button>
-<button id="tab-btn-hustle" onclick="switchVaultTab('hustle')" class="py-1.5 rounded-lg hover:text-white">HUSTLE</button>
-<button id="tab-btn-garage" onclick="switchVaultTab('garage')" class="py-1.5 rounded-lg hover:text-white">GARAGE</button>
-<button id="tab-btn-audit" onclick="switchVaultTab('audit')" class="py-1.5 rounded-lg hover:text-white">AUDIT</button>
-</div>
-<!-- MAIN DYNAMIC CONTENT DISPLAY SLOT -->
-<div id="vault-content-container" class="flex-1 p-3 overflow-y-auto space-y-2 font-mono text-[8px]">
-<!-- Populated dynamically via script -->
-</div>
-<!-- FOOTER STATUS BAR -->
-<div class="p-2.5 bg-black/90 border-t border-gray-900 font-mono text-center text-[7px] text-gray-500 uppercase">
-SECURE HMAC VAULT REPOSITORY 50/50 RAKE SYNC ACTIVE
-</div>
-</div>
-<!-- VAULT CLIENT ENGINE SCRIPT -->
-<script>
-let activeTelemetryNode = { countryName: 'Global', currency: 'USD', code: 'US' };
-let transactionAuditLedger = [
-  { status: 'SETTLED_SUCCESS', amount: '$1.00 USD EQUIV', ref: 'EXTRACT-NODE-9284-UTC', timestamp: '2026-10-24 00:00:00' },
-  { status: '50/50 RAKE SPLIT', amount: '+0.001 USD', ref: 'AD-VIEW-REWARD-STREAM', timestamp: '2026-10-24 00:05:12' }
-];
 
-window.addEventListener('DOMContentLoaded', async () => {
-await initializeVaultEnvironment();
-switchVaultTab('assets');
-});
+    <!-- ACCESS CONTROL INTERCEPT GATEWAY -->
+    <div id="vault-access-gate" class="w-full max-w-sm my-auto p-5 bg-[#0d0e12] rounded-3xl border border-gray-900/80 space-y-4 text-center">
+        <div class="space-y-1">
+            <span class="text-3xl block animate-pulse">🔒</span>
+            <h2 class="text-xs font-black text-amber-500 uppercase tracking-[0.2em]">Operator Security Clearance</h2>
+            <p class="text-[9px] text-gray-500 font-mono leading-relaxed">Provide system reserve identifier credentials to load administrative ledger data loops.</p>
+        </div>
+        <div class="space-y-2 text-left">
+            <div>
+                <label class="block text-[7px] font-mono text-gray-500 uppercase font-bold tracking-wider mb-1">System Core Admin Key Token:</label>
+                <input type="password" id="vault-admin-uid" placeholder="e.g. SYSTEM_HOUSE_RESERVE_ID" class="w-full p-2 bg-black border border-gray-800 rounded font-mono text-[9px] text-amber-400 focus:outline-none focus:border-amber-500">
+            </div>
+            <button onclick="initializeVaultSecurityContext()" class="w-full py-2.5 bg-amber-500 text-black font-black font-mono text-[9px] tracking-wider uppercase rounded-xl active:scale-95 transition-all shadow-lg shadow-amber-500/10 cursor-pointer">Verify Clearance Signature</button>
+        </div>
+    </div>
 
-async function initializeVaultEnvironment() {
-try {
-const res = await fetch('https://ipapi.co/json/');
-const data = await res.json();
-if (data && data.country_code) {
-activeTelemetryNode = {
-  countryName: data.country_name || data.country_code,
-  currency: data.currency || 'USD',
-  code: data.country_code
-};
-document.getElementById('vault-country-badge').innerText = `NODE: ${activeTelemetryNode.countryName} (${activeTelemetryNode.currency})`;
-}
-} catch (err) {
-document.getElementById('vault-country-badge').innerText = "NODE: GLOBAL BASELINE (USD)";
-}
-}
+    <!-- MAIN CONTROL CORE HUD DISPLAY VIEWPORT -->
+    <div id="vault-main-viewport" class="w-full max-w-sm bg-[#08090d] rounded-none sm:rounded-[40px] overflow-hidden flex flex-col h-screen sm:h-[95vh] border-0 sm:border-4 border-amber-500/10 relative z-10 shadow-2xl hidden">
+        <div class="p-3 bg-black/80 border-b border-gray-900 flex justify-between items-center font-mono">
+            <div>
+                <h1 class="text-[10px] font-black text-amber-500 uppercase tracking-widest neon-glow">CD FIGHT CORE VAULT</h1>
+                <span id="vault-country-badge" class="text-[6px] text-gray-500 uppercase">NODE SECURE SYNC GLOBAL</span>
+            </div>
+            <a href="index.html" class="px-2 py-1 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[7px] font-black uppercase rounded-lg active:scale-95 transition-all">◄ RETURN FLIGHT</a>
+        </div>
+        
+        <!-- DASHBOARD NAVIGATION TABS -->
+        <div class="grid grid-cols-4 gap-1 p-2 bg-black/90 border-b border-gray-900 text-[8px] font-mono font-black text-center text-gray-500">
+            <button id="tab-btn-assets" onclick="switchVaultTab('assets')" class="py-1.5 rounded-lg">ASSETS</button>
+            <button id="tab-btn-hustle" onclick="switchVaultTab('hustle')" class="py-1.5 rounded-lg">HUSTLE</button>
+            <button id="tab-btn-garage" onclick="switchVaultTab('garage')" class="py-1.5 rounded-lg">GARAGE</button>
+            <button id="tab-btn-audit" onclick="switchVaultTab('audit')" class="py-1.5 rounded-lg">AUDIT</button>
+        </div>
+        
+        <!-- ASYNC DYNAMIC COMPONENT PANEL HOUSING CONTAINER -->
+        <div id="vault-content-container" class="flex-1 p-3 overflow-y-auto space-y-2 font-mono text-[8px]"></div>
+        
+        <div class="p-2.5 bg-black/90 border-t border-gray-900 font-mono text-center text-[7px] text-gray-500 uppercase">SECURE HMAC VAULT REPOSITORY REVENUE SYSTEM LINK</div>
+    </div>
 
-function switchVaultTab(tabKey) {
-const tabs = ['assets', 'hustle', 'garage', 'audit'];
-tabs.forEach(t => {
-const btn = document.getElementById(`tab-btn-${t}`);
-if (btn) btn.className = "py-1.5 rounded-lg hover:text-white text-gray-500";
-});
-const activeBtn = document.getElementById(`tab-btn-${tabKey}`);
-if (activeBtn) activeBtn.className = "py-1.5 rounded-lg bg-amber-500 text-black font-black shadow";
+   <script>
+        // Foundational Supabase configuration initialization parameters
+        const _sbUrl = "https://YOUR_SUPABASE_PROJECT_ID.supabase.co";
+        const _sbAnonKey = "YOUR_SUPABASE_ANON_PUBLIC_KEY";
+        const supabase = window.supabase.createClient(_sbUrl, _sbAnonKey);
+        
+        let validatedAdminUid = "";
+        let transactionAuditLedger = [
+            { status: 'SETTLED_SUCCESS', amount: '$1.00 USD EQUIV', ref: 'EXTRACT-NODE-9284-UTC', timestamp: '2026-10-24 00:00:00' },
+            { status: '50/50 RAKE SPLIT', amount: '+0.001 USD', ref: 'AD-VIEW-REWARD-STREAM', timestamp: '2026-10-24 00:05:12' }
+        ];
 
-const container = document.getElementById('vault-content-container');
-if (tabKey === 'assets') {
-container.innerHTML = `
-<div class="space-y-2">
-<div class="p-2.5 bg-black/60 border border-gray-800 rounded-xl space-y-1">
-<div class="text-amber-400 font-bold uppercase text-[9px]">🛡️ Titanium Alloys Plating V1</div>
-<p class="text-gray-400 text-[7px]">Increases chassis hull defense matrices against high-velocity kinetic asteroid impacts.</p>
-<button class="w-full py-1.5 bg-amber-500 text-black font-black uppercase rounded mt-1">EQUIPPED</button>
-</div>
-<div class="p-2.5 bg-black/60 border border-gray-800 rounded-xl space-y-1">
-<div class="text-amber-400 font-bold uppercase text-[9px]">Plasma Shield Core V2</div>
-<p class="text-gray-400 text-[7px]">Absorbs 1 lightning or meteor collision per flight run.</p>
-<button onclick="alert('Purchased Plasma Shield!')" class="w-full py-1.5 bg-gray-800 hover:bg-gray-700 text-amber-400 border border-amber-500/30 font-black uppercase rounded mt-1">ACQUIRE (2,500 COINS)</button>
-</div>
-</div>
-`;
-} else if (tabKey === 'hustle') {
-container.innerHTML = `
-<div class="space-y-2">
-<div class="p-2.5 bg-black/60 border border-gray-800 rounded-xl space-y-1">
-<div class="text-emerald-400 font-bold uppercase text-[9px]">⚡ Plasma Grid Calibration Run</div>
-<p class="text-gray-400 text-[7px]">Prepares active propulsion coils for increased flight arbitrage yield matrices under node [${activeTelemetryNode.code}].</p>
-<button onclick="alert('Task Completed! +500 Arcade Coins credited.')" class="w-full py-1.5 bg-emerald-500 text-black font-black uppercase rounded mt-1">EXECUTE TASK (+500 COINS)</button>
-</div>
-<div class="p-2.5 bg-black/60 border border-gray-800 rounded-xl space-y-1">
-<div class="text-emerald-400 font-bold uppercase text-[9px]">⚡ Secondary Plasma Grid Calibration Run</div>
-<p class="text-gray-400 text-[7px]">Calibrates auxiliary thruster nodes for regional telemetry synchronization.</p>
-<button onclick="alert('Task Completed! +250 Arcade Coins credited.')" class="w-full py-1.5 bg-emerald-500 text-black font-black uppercase rounded mt-1">EXECUTE TASK (+250 COINS)</button>
-</div>
-</div>
-`;
-} else if (tabKey === 'garage') {
-container.innerHTML = `
-<div class="space-y-2">
-<div class="p-2.5 bg-black/60 border border-gray-800 rounded-xl text-center space-y-2">
-<div class="text-lg">🛸</div>
-<div class="text-amber-400 font-bold uppercase text-[9px]">CD SPACE FIGHTER HANGAR BAY</div>
-<p class="text-gray-400 text-[7px]">All fighter chassis upgrades, ion reactor modifications, and emergency ejection rigs are synchronized with your pilot callsign for node [${activeTelemetryNode.countryName}].</p>
-<div class="p-2 bg-black border border-gray-900 rounded text-left text-[7px] space-y-1">
-<div>🚀 Hull Integrity: 100% Optimal</div>
-<div>⚡ Ion Reactor Level: Level 1</div>
-<div>🛡️ Emergency Ejection Rigs: Armed</div>
-</div>
-</div>
-</div>
-`;
-} else if (tabKey === 'audit') {
-let auditHtml = `<div class="space-y-1.5">
-<div class="text-[8px] font-black text-amber-500 uppercase tracking-widest mb-1 flex justify-between items-center">
-  <span>TRANSACTION AUDIT LEDGER</span>
-  <span class="text-[6px] text-emerald-400 bg-emerald-500/10 px-1 py-0.5 rounded border border-emerald-500/30">NODE: ${activeTelemetryNode.code}</span>
-</div>`;
+        function initializeVaultSecurityContext() {
+            const enteredUid = document.getElementById('vault-admin-uid').value.trim();
+            if (enteredUid === 'SYSTEM_HOUSE_RESERVE_ID') {
+                validatedAdminUid = enteredUid;
+                document.getElementById('vault-access-gate').classList.add('hidden');
+                document.getElementById('vault-main-viewport').classList.remove('hidden');
+                switchVaultTab('assets');
+            } else {
+                alert("❌ ACCESS DENIED: Clearance verification signature invalid.");
+            }
+        }
 
-transactionAuditLedger.forEach(item => {
-  auditHtml += `
-  <div class="p-2 bg-black/80 border border-gray-900 rounded space-y-1">
-  <div class="flex justify-between text-[7px] text-gray-400">
-  <span class="${item.status === 'SETTLED_SUCCESS' ? 'text-emerald-400' : 'text-amber-400'}">${item.status}</span>
-  <span>${item.amount}</span>
-  </div>
-  <div class="text-[6px] text-gray-500 font-mono">Ref: ${item.ref} | Time: ${item.timestamp}</div>
-  </div>
-  `;
-});
-auditHtml += `</div>`;
-container.innerHTML = auditHtml;
-}
-}
-</script>
+        function switchVaultTab(tabKey) {
+            const tabs = ['assets', 'hustle', 'garage', 'audit'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (btn) btn.className = "py-1.5 rounded-lg hover:text-white text-gray-500";
+            });
+            const activeBtn = document.getElementById(`tab-btn-${tabKey}`);
+            if (activeBtn) activeBtn.className = "py-1.5 rounded-lg bg-amber-500 text-black font-black shadow";
+            
+            const container = document.getElementById('vault-content-container');
+            if (!container) return;
+            container.innerHTML = "";
+
+            if (tabKey === 'assets') {
+                container.innerHTML = `
+                <div class="space-y-2">
+                    <div class="p-2.5 bg-black/60 border border-gray-800 rounded-xl space-y-1">
+                        <div class="text-amber-400 font-bold uppercase text-[9px]">🛡️ Titanium Alloys Plating V1</div>
+                        <p class="text-gray-400 text-[7px]">Increases fighter jet chassis matrix configurations against extreme obstacle strikes.</p>
+                        <button class="w-full py-1.5 bg-amber-500 text-black font-black uppercase rounded mt-1">EQUIPPED</button>
+                    </div>
+                </div>`;
+            }
+
+           else if (tabKey === 'hustle') {
+                container.innerHTML = `
+                <div class="space-y-3 font-mono">
+                    <!-- GLOBAL SYSTEM POOL METRICS -->
+                    <div class="p-2.5 bg-black/60 border border-amber-500/20 rounded-xl space-y-1.5">
+                        <div class="text-amber-500 font-black uppercase text-[9px] tracking-wider flex justify-between items-center">
+                            <span>Global Reserves & Lottery Metrics</span>
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-[7px]">
+                            <div class="bg-[#0b0c12] p-1.5 rounded border border-gray-900">
+                                <span class="text-gray-500 block font-bold">National Jackpot Pool</span>
+                                <span id="vault-jackpot-amount" class="text-[9px] text-amber-400 font-black block mt-0.5">🎰 Loading...</span>
+                            </div>
+                            <div class="bg-[#0b0c12] p-1.5 rounded border border-gray-900">
+                                <span class="text-gray-500 block font-bold">Total Daily State Pools</span>
+                                <span id="vault-state-pools-total" class="text-[9px] text-emerald-400 font-black block mt-0.5">₦ Loading...</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- GLOBAL ARBITRAGE NODE TRACKER -->
+                    <div class="p-2.5 bg-black/60 border border-gray-800 rounded-xl space-y-1.5">
+                        <div class="text-amber-400 font-black uppercase text-[8px] tracking-widest border-b border-gray-900 pb-1">📍 Diagnostic Regional Sync Latency</div>
+                        <div class="space-y-1 max-h-[120px] overflow-y-auto pr-1 text-[7px]" id="vault-nodes-list">
+                            <div class="flex justify-between items-center bg-black/40 p-1 rounded border border-gray-900/40">
+                                <span class="text-gray-300 font-bold">Anambra State (Node 04)</span>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-emerald-400 font-mono font-bold">12ms</span>
+                                    <span class="bg-amber-500/10 text-amber-400 px-1 rounded border border-amber-500/20">Active</span>
+                                </div>
+                            </div>
+                            <div class="flex justify-between items-center bg-black/40 p-1 rounded border border-gray-900/40">
+                                <span class="text-gray-300 font-bold">Lagos State (Node 01)</span>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-emerald-400 font-mono font-bold">18ms</span>
+                                    <span class="bg-amber-500/10 text-amber-400 px-1 rounded border border-amber-500/20">Active</span>
+                                </div>
+                            </div>
+                            <div class="flex justify-between items-center bg-black/40 p-1 rounded border border-gray-900/40">
+                                <span class="text-gray-300 font-bold">California Region (Node 07)</span>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-emerald-400 font-mono font-bold">42ms</span>
+                                    <span class="bg-amber-500/10 text-amber-400 px-1 rounded border border-amber-500/20">Active</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CONTROL OPERATION TRIGGER LEVERS -->
+                    <div class="p-2.5 bg-black/60 border border-gray-800 rounded-xl space-y-2">
+                        <div class="text-emerald-400 font-black uppercase text-[8px] tracking-widest">⚡ Arbitrage System Levers</div>
+                        <button onclick="executeVaultManualDrawOverride()" class="w-full py-2 bg-gradient-to-r from-amber-500 to-amber-600 text-black font-black uppercase text-[8px] rounded-lg shadow active:scale-95 transition-all">
+                            ⚠️ Force Manual Sweepstakes Draw Routine
+                        </button>
+                        <button onclick="triggerPlasmaMatrixCalibration()" class="w-full py-1.5 bg-[#0b0c12] hover:bg-gray-900 text-emerald-400 border border-emerald-500/20 font-black uppercase text-[7px] rounded-lg active:scale-98 transition-all">
+                            🔄 Execute Core Plasma Node Re-Calibration
+                        </button>
+                    </div>
+                </div>`;
+
+                // Sync data metrics asynchronously from Supabase tables
+                setTimeout(async () => {
+                    try {
+                        const { data: globalState } = await supabase.from('global_lottery_state').select('accumulated_jackpot_naira').single();
+                        const { data: statePools } = await supabase.from('daily_state_lottery_pools').select('accumulated_ad_naira');
+                        
+                        if (globalState) {
+                            document.getElementById('vault-jackpot-amount').innerText = '₦' + parseFloat(globalState.accumulated_jackpot_naira).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                        }
+                        if (statePools) {
+                            const totalStateNaira = statePools.reduce((sum, item) => sum + parseFloat(item.accumulated_ad_naira || 0), 0);
+                            document.getElementById('vault-state-pools-total').innerText = '₦' + totalStateNaira.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                        }
+                    } catch (err) {
+                        console.warn("Vault data panel hydration fallback triggered:", err);
+                        document.getElementById('vault-jackpot-amount').innerText = '₦0.00 (Offline)';
+                        document.getElementById('vault-state-pools-total').innerText = '₦0.00 (Offline)';
+                    }
+                }, 50);
+            } 
+            else if (tabKey === 'garage') {
+                container.innerHTML = `
+                <div class="p-2.5 bg-black/60 border border-gray-800 rounded-xl text-center space-y-2">
+                    <div class="text-lg">🛸</div>
+                    <div class="text-amber-400 font-bold uppercase text-[9px]">JET CORE ARCHITECTURE HANGAR</div>
+                    <p class="text-gray-400 text-[7px]">Hull structures, shield nodes, and ion thruster matrices are operational globally.</p>
+                    <div class="p-2 bg-black border border-gray-900 rounded text-left text-[7px] space-y-1">
+                        <div>🚀 Jet Hull Matrix: 100% Secure</div>
+                        <div>⚡ Reactor Status: Alpha Operational</div>
+                        <div>🧯 Escape Capsule System: Armed</div>
+                    </div>
+                </div>`;
+            } 
+            else if (tabKey === 'audit') {
+                let auditHtml = `<div class="space-y-1.5"><div class="text-[8px] font-black text-amber-500 uppercase tracking-widest mb-1">TRANSACTION EXTRACTION AUDIT RECORD</div>`;
+                transactionAuditLedger.forEach(item => {
+                    auditHtml += `
+                    <div class="p-2 bg-black/80 border border-gray-900 rounded space-y-1">
+                        <div class="flex justify-between text-[7px] text-gray-400">
+                            <span class="${item.status === 'SETTLED_SUCCESS' ? 'text-emerald-400' : 'text-amber-400'}">${item.status}</span>
+                            <span>${item.amount}</span>
+                        </div>
+                        <div class="text-[6px] text-gray-500 font-mono">Ref: ${item.ref} | Time: ${item.timestamp}</div>
+                    </div>`;
+                });
+                container.innerHTML = auditHtml + `</div>`;
+            }
+        }
+
+        async function executeVaultManualDrawOverride() {
+            const confirmation = confirm("WARNING: Forcing an explicit draw override will instantly execute the database sweepstakes pipeline, settle user wallets, clear existing tickets, and reset pools. Proceed?");
+            if (!confirmation) return;
+            
+            try {
+                const response = await fetch('/api/v1/cron/execute-draw', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Client-Timestamp': String(Date.now())
+                    }
+                });
+                const resData = await response.json();
+                if (!response.ok) throw new Error(resData.error || "Execution fault triggered.");
+                alert("🎯 SWEEPSTAKES EXECUTED SUCCESSFULLY:\n" + JSON.stringify(resData));
+                switchVaultTab('hustle');
+            } catch(err) {
+                alert("❌ CRITICAL OVERRIDE REFUSED:\n" + err.message);
+            }
+        }
+
+        function triggerPlasmaMatrixCalibration() {
+            alert("Calibration Complete! Local node communication pipelines normalized. +500 Operator operational credits logged.");
+        }
+    </script>
 </body>
 </html>
