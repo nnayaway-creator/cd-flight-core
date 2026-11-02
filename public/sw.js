@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cd-flight-core-v3';
+const CACHE_NAME = 'cd-flight-core-v3.52-hardened';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
@@ -6,46 +6,93 @@ const ASSETS_TO_CACHE = [
   '/manifest.json',
   '/icon-180.png',
   '/icon-192.png',
-  '/Icon-512.png',
-  '/hustle-control-vault-9284.html'
+  '/Icon-512.png'
 ];
 
-// Instantly captures and pins core game files into local machine memory
+// Instantly captures and pins core game files into local machine memory channels
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
+      console.log('💾 Hardening local device asset dependencies across network layers...');
       return cache.addAll(ASSETS_TO_CACHE);
-    })
+    }).then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
-// Cleans up old cache layers automatically during engine redeployments
+// Cleans up stale cache profiles automatically during engine updates
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
         keys.map((key) => {
           if (key !== CACHE_NAME) {
+            console.log('♻️ Purging stale storage cache channels:', key);
             return caches.delete(key);
           }
         })
       );
-    })
+    }).then(() => self.clients.claim())
   );
-  self.clientsClaim();
 });
 
-// Intercepts network calls: Serves code from local memory, but routes live API calls straight to backend
+// Dual-Tier Traffic Request Interceptor Framework
 self.addEventListener('fetch', (event) => {
-  const url = event.request.url;
+  const url = new URL(event.request.url);
 
-  // CRITICAL: Live financial webhooks, location requests, and ads MUST bypass storage and hit the web
-  if (url.includes('/api/')) {
-    return event.respondWith(fetch(event.request));
+  // STRATEGY TIER 1: CRITICAL FINTECH REVENUE OPERATIONS (STRICT NETWORK-ONLY)
+  // Webhooks, geolocation data, database updates, and payout transactions must bypass cache
+  if (
+    url.pathname.includes('/api/') || 
+    url.hostname.includes('supabase.co') || 
+    url.hostname.includes('deno.net') ||
+    url.hostname.includes('ipapi.co')
+  ) {
+    event.respondWith(
+      fetch(event.request).catch((err) => {
+        console.error('🚨 Network connection offline. Financial telemetry buffer drop:', err);
+        return new Response(
+          JSON.stringify({
+            success: false,
+            error: "Network disconnected. Reconnecting to CD Flight Core node..."
+          }),
+          { status: 503, headers: { "Content-Type": "application/json" } }
+        );
+      })
+    );
+    return;
   }
 
-  // Cache-First Strategy for game interface assets to enable instant offline app boots
+  // STRATEGY TIER 2: PUBLIC THIRD-PARTY CONTENT & CDNs (STALE-WHILE-REVALIDATE)
+  if (
+    url.hostname.includes('tailwindcss.com') ||
+    url.hostname.includes('jsdelivr.net') ||
+    url.hostname.includes('yandex.ru') ||
+    url.hostname.includes('googlesyndication.com')
+  ) {
+    event.respondWith(
+      caches.match(event.request).then((cachedResponse) => {
+        const fetchPromise = fetch(event.request).then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const cacheCopy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, cacheCopy));
+          }
+          return networkResponse;
+        }).catch(() => {
+          // Fail-safe protection layers for third-party scripts preventing runtime errors
+          if (event.request.url.includes('googlesyndication') || event.request.url.includes('yandex')) {
+            return new Response('/* Ads Connection Offline Matrix Buffering */', {
+              headers: { 'Content-Type': 'text/javascript' }
+            });
+          }
+          return null;
+        });
+        return cachedResponse || fetchPromise;
+      })
+    );
+    return;
+  }
+
+  // DEFAULT CORE INTERFACE CORES (CACHE-FIRST WITH NETWORK FALLBACK)
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       if (cachedResponse) {
@@ -55,19 +102,24 @@ self.addEventListener('fetch', (event) => {
         if (!networkResponse || networkResponse.status !== 200 || networkResponse.type !== 'basic') {
           return networkResponse;
         }
-
         const responseToCache = networkResponse.clone();
         caches.open(CACHE_NAME).then((cache) => {
           cache.put(event.request, responseToCache);
         });
-
         return networkResponse;
       });
     }).catch(() => {
-      // Offline fallback safety net
       if (event.request.mode === 'navigate') {
         return caches.match('/index.html');
       }
     })
   );
 });
+
+// Hardware Background Communication Link
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SYNC_OFFLINE_FUEL_MARKER') {
+    console.log('⚡ Offline service hardware channel successfully timestamped.');
+  }
+});
+
