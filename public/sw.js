@@ -39,30 +39,40 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // STRATEGY TIER 1: CRITICAL FINTECH REVENUE OPERATIONS (STRICT NETWORK-ONLY)
+  // STRATEGY TIER 1: CRITICAL FINTECH REVENUE OPERATIONS (STRICT NETWORK-ONLY WITH TIMEOUT BYPASS)
   // Webhooks, geolocation data, database updates, and payout transactions must bypass cache
   if (
-    url.pathname.includes('/api/') || 
-    url.hostname.includes('supabase.co') || 
+    url.pathname.includes('/api/') ||
+    url.hostname.includes('supabase.co') ||
     url.hostname.includes('deno.net') ||
     url.hostname.includes('ipapi.co')
   ) {
+    // Apply a fail-fast controller mechanism to prevent severe thread hangs on startup geolocation nodes
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 3500);
+
     event.respondWith(
-      fetch(event.request).catch((err) => {
-        console.error('🚨 Network connection offline. Financial telemetry buffer drop:', err);
-        return new Response(
-          JSON.stringify({
-            success: false,
-            error: "Network disconnected. Reconnecting to CD Flight Core node..."
-          }),
-          { status: 503, headers: { "Content-Type": "application/json" } }
-        );
-      })
+      fetch(event.request, { signal: controller.signal })
+        .then((response) => {
+          clearTimeout(timeoutId);
+          return response;
+        })
+        .catch((err) => {
+          clearTimeout(timeoutId);
+          console.error('🚨 Network connection offline or timed out. Financial telemetry buffer drop:', err);
+          return new Response(
+            JSON.stringify({
+              success: false,
+              error: "Network disconnected or latency cap exceeded. Reconnecting to CD Flight Core node..."
+            }),
+            { status: 503, headers: { "Content-Type": "application/json" } }
+          );
+        })
     );
     return;
   }
 
-  // STRATEGY TIER 2: PUBLIC THIRD-PARTY CONTENT & CDNs (STALE-WHILE-REVALIDATE)
+  // STRATEGY TIER 2: PUBLIC THIRD-PARTY CONTENT & CDNs (STALE-WHILE-REVALIDATE WITH FAST ESCAPE)
   if (
     url.hostname.includes('tailwindcss.com') ||
     url.hostname.includes('jsdelivr.net') ||
@@ -71,21 +81,23 @@ self.addEventListener('fetch', (event) => {
   ) {
     event.respondWith(
       caches.match(event.request).then((cachedResponse) => {
-        const fetchPromise = fetch(event.request).then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const cacheCopy = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, cacheCopy));
-          }
-          return networkResponse;
-        }).catch(() => {
-          // Fail-safe protection layers for third-party scripts preventing runtime errors
-          if (event.request.url.includes('googlesyndication') || event.request.url.includes('yandex')) {
-            return new Response('/* Ads Connection Offline Matrix Buffering */', {
-              headers: { 'Content-Type': 'text/javascript' }
-            });
-          }
-          return null;
-        });
+        const fetchPromise = fetch(event.request)
+          .then((networkResponse) => {
+            if (networkResponse && networkResponse.status === 200) {
+              const cacheCopy = networkResponse.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, cacheCopy));
+            }
+            return networkResponse;
+          })
+          .catch(() => {
+            // Instant non-blocking safe backup layout vectors to bypass advertising initialization lockups
+            if (event.request.url.includes('googlesyndication') || event.request.url.includes('yandex')) {
+              return new Response('/* Ads Connection Offline Matrix Buffering */', {
+                headers: { 'Content-Type': 'text/javascript' }
+              });
+            }
+            return null;
+          });
         return cachedResponse || fetchPromise;
       })
     );
