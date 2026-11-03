@@ -548,28 +548,24 @@ window.addEventListener('DOMContentLoaded', async () => {
 });
 
 function switchAuthView(viewName) {
-  const loginScreen = document.getElementById('gate-screen-login');
-  const registerScreen = document.getElementById('gate-screen-register');
-  const recoveryScreen = document.getElementById('gate-screen-recovery');
-  const resetScreen = document.getElementById('gate-screen-reset');
+  const mainForm = document.getElementById('auth-main-form-wrapper');
+  const recoveryView = document.getElementById('recovery-request-view');
+  const resetView = document.getElementById('forced-password-reset-view');
 
-  // Enforce absolute layer isolation by clearing active classes across all screens
-  if (loginScreen) loginScreen.classList.add('fallback-hidden', 'hidden');
-  if (registerScreen) registerScreen.classList.add('fallback-hidden', 'hidden');
-  if (recoveryScreen) recoveryScreen.classList.add('fallback-hidden', 'hidden');
-  if (resetScreen) resetScreen.classList.add('fallback-hidden', 'hidden');
+  if (mainForm) mainForm.classList.add('fallback-hidden', 'hidden');
+  if (recoveryView) recoveryView.classList.add('fallback-hidden', 'hidden');
+  if (resetView) resetView.classList.add('fallback-hidden', 'hidden');
 
-  // Dynamically map hidden selectors based on execution parameters
   if (viewName === 'login' || viewName === 'register') {
-    if (viewName === 'login' && loginScreen) loginScreen.classList.remove('fallback-hidden', 'hidden');
-    if (viewName === 'register' && registerScreen) registerScreen.classList.remove('fallback-hidden', 'hidden');
+    if (mainForm) mainForm.classList.remove('fallback-hidden', 'hidden');
     switchAuthMode(viewName);
   } else if (viewName === 'recovery') {
-    if (recoveryScreen) recoveryScreen.classList.remove('fallback-hidden', 'hidden');
+    if (recoveryView) recoveryView.classList.remove('fallback-hidden', 'hidden');
   } else if (viewName === 'reset') {
-    if (resetScreen) resetScreen.classList.remove('fallback-hidden', 'hidden');
+    if (resetView) resetView.classList.remove('fallback-hidden', 'hidden');
   }
 }
+
 
 function switchAuthMode(mode) {
   authMode = mode; // Safely commits the string parameter directly into your global engine context variable
