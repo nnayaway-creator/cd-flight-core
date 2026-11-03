@@ -253,30 +253,40 @@ function togglePasswordVisibility(fieldId, btnElement) {
   }
 }
 async function executeSecurePlayerAuthentication() {
+  // Pull fields from the centralized, standardized DOM input IDs
   const usernameInput = document.getElementById("reg-username");
   const emailInput = document.getElementById("reg-email");
   const passwordInput = document.getElementById("reg-password");
   const referralInput = document.getElementById("reg-referral-token");
+
   const username = usernameInput ? usernameInput.value.trim() : "";
   const email = emailInput ? emailInput.value.trim() : "";
   const password = passwordInput ? passwordInput.value.trim() : "";
   const referralToken = referralInput ? referralInput.value.trim() : "";
+
+  // Enforce strict account verification fields for financial platform trust
   if (!email || !password || (authMode === 'register' && !username)) {
-    alert("Please fill in all required authentication fields!");
+    alert("Authentication Denied: Please fill in all required profile fields!");
     return;
   }
+
   const submitBtn = document.getElementById("auth-submit-btn");
   if (submitBtn) {
     submitBtn.disabled = true;
-    submitBtn.innerText = "PROCESSING...";
+    submitBtn.innerText = "PROCESSING SECURITY PATHS...";
   }
+
   try {
     const endpoint = authMode === 'register'
       ? `${window.CDEngine?.backendUrl || 'https://deno.net'}/api/v1/auth/register`
       : `${window.CDEngine?.backendUrl || 'https://deno.net'}/api/v1/auth/login`;
+
     const response = await fetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 
+        'Content-Type': 'application/json',
+        'X-Client-Timestamp': String(Date.now())
+      },
       body: JSON.stringify({
         username,
         email,
@@ -285,31 +295,50 @@ async function executeSecurePlayerAuthentication() {
         country_code: window.CDEngine?.geo?.countryCode || 'NG'
       })
     });
+
     const result = await response.json();
-    if (!response.ok || result.error) throw new Error(result.error || "Authentication failed.");
+    if (!response.ok || result.error) throw new Error(result.error || "Hangar deck database rejected credentials.");
+
     if (window.CDEngine && result.user) {
       window.CDEngine.user.id = result.user.user_id || result.user.id;
       window.CDEngine.user.username = result.user.username || username;
       window.CDEngine.user.realMoneyWallet = parseFloat(result.user.real_money_wallet || 0.00);
     }
-   const titleHud = document.getElementById("player-title-hud");
+
+    const titleHud = document.getElementById("player-title-hud");
     if (titleHud) titleHud.innerText = window.CDEngine?.user?.username || username || "CD Ace Pilot";
+
     const modal = document.getElementById("onboarding-gate-modal");
     if (modal) modal.classList.add("hidden");
+
+    const topAd = document.getElementById("container-ad-top");
+    const tickerWrap = document.getElementById("container-ticker-wrapper");
+    const hudConsole = document.getElementById("container-hud-console");
+    const viewportDisplay = document.getElementById("central-viewport-display");
+    const bottomAd = document.getElementById("container-ad-bottom");
+
+    if (topAd) topAd.classList.remove("fallback-hidden");
+    if (tickerWrap) tickerWrap.classList.remove("fallback-hidden");
+    if (hudConsole) hudConsole.classList.remove("fallback-hidden");
+    if (viewportDisplay) viewportDisplay.classList.remove("fallback-hidden");
+    if (bottomAd) bottomAd.classList.remove("fallback-hidden");
+
     if (window.CDEngine && typeof window.CDEngine.updateHUDDisplay === 'function') {
       window.CDEngine.updateHUDDisplay();
     }
+
     const statusAction = document.getElementById("flight-status-title");
     if (statusAction && !gameActive) {
       statusAction.innerText = "TAP TO LAUNCH FIGHTER";
     }
+
     if (authMode === 'register') {
-      alert("Account initialized successfully! Welcome to the hangar deck, Pilot.");
+      alert("Hangar profile successfully verified! Welcome aboard, Pilot.");
     }
   } catch (err) {
-    const modal = document.getElementById("onboarding-gate-modal");
-    if (modal) modal.classList.add("hidden");
-    alert("Offline Hangar Access Granted!");
+    // Strictly block account entry if network drops or server rejects authentication
+    console.error("Authentication Security Intercept:", err.message);
+    alert("Connection Error: Secure verification failed. Unable to authenticate your account with the database node. Please verify your connection or try again.");
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;
