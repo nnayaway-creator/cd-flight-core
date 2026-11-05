@@ -4,47 +4,8 @@
 // PIPELINE VERSION: v3.55-global — SECURE WEB WORKSPACE PROFILES
 // CORE DEPLOYMENT TARGET: DENO DEPLOY EDGE DEPLOYMENT ENGINE
 // ========================================================================
-import { serve } from "https://deno.land";
-import { createClient } from "https://esm.sh";
-
-// 1. Production Configuration & Secure Environment Validation
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-const HMAC_SERVER_SECRET = Deno.env.get("DATABASE_SERVER_SECRET_KEY") || Deno.env.get("HMAC_SERVER_SECRET");
-const PAYSTACK_SECRET_KEY = Deno.env.get("PAYSTACK_SECRET_KEY") || "";
-const FLUTTERWAVE_SECRET_KEY = Deno.env.get("FLUTTERWAVE_SECRET_KEY") || "";
-
-if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !HMAC_SERVER_SECRET) {
-  throw new Error("Missing critical environment variables: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, and HMAC_SERVER_SECRET must be set globally within the environment.");
-}
-
-const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
-  auth: { persistSession: false }
-});
-
-// 2. CORS & Header Interoperability Matrix Preservation
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Device-Signature, X-Client-Timestamp, x-paystack-signature, x-flutterwave-signature",
-  "Content-Type": "application/json"
-};
-
-interface BankDefinition {
-  value: string;
-  name: string;
-  type: string;
-}
-
-interface JurisdictionDefinition {
-  countryCode: string;
-  countryName: string;
-  currencySymbol: string;
-  currencyCode: string;
-  exchangeRate: number;
-  states: string[];
-  banks: BankDefinition[];
-}
+import { serve } from "https://deno.land"; import { createClient } from "https://esm.sh"; const SUPABASE_URL = Deno.env.get("SUPABASE_URL"); const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"); const HMAC_SERVER_SECRET = Deno.env.get("DATABASE_SERVER_SECRET_KEY") || Deno.env.get("HMAC_SERVER_SECRET"); if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !HMAC_SERVER_SECRET) {
+throw new Error("Missing critical environment variables: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, and HMAC_SERVER_SECRET must be set globally within the environment."); } const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } }); const CORS_HEADERS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST, GET, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Device-Signature, X-Client-Timestamp, x-paystack-signature, x-flutterwave-signature", "Content-Type": "application/json" };
 
 const JURISDICTION_MAP: Record<string, JurisdictionDefinition> = {
   NG: { countryCode: "NG", countryName: "Nigeria", currencySymbol: "₦", currencyCode: "NGN", exchangeRate: 1400.00, states: ["Lagos State", "Kano State", "Anambra State"],
@@ -127,9 +88,10 @@ function ensureValidUuid(token: string | null): string {
   return `${hex.substring(0, 8)}-0000-4000-8000-${hex.substring(0, 4)}00000000`;
 }
 
-// 5. ANTI-CHEAT SYNC LAYER: SECURITY SIGNATURE HMAC VALIDATION Preserved
-async function verifyHmacSignature(payload: string, signature: string): Promise<boolean> {
+// 5. ANTI-CHEAT SYNC LAYER: SECURITY SIGNATURE HMAC VALIDATION (FIXED SERIALIZATION DRIFT)
+async function verifyHmacSignature(rawBodyText: string, signature: string): Promise<boolean> {
   try {
+    if (!signature || signature.trim() === "") return false;
     const encoder = new TextEncoder();
     const key = await crypto.subtle.importKey(
       "raw",
@@ -140,12 +102,18 @@ async function verifyHmacSignature(payload: string, signature: string): Promise<
     );
     const hexBytes = signature.match(/.{1,2}/g)?.map(byte => parseInt(byte, 16));
     if (!hexBytes) return false;
-    return await crypto.subtle.verify("HMAC", key, new Uint8Array(hexBytes), encoder.encode(payload));
+    return await crypto.subtle.verify(
+      "HMAC", 
+      key, 
+      new Uint8Array(hexBytes),
+      encoder.encode(rawBodyText)
+    );
   } catch (e) {
     console.error("Cryptographic hardware evaluation fault:", e);
     return false;
   }
 }
+
 
 // 6. MAIN HTTP EDGE RUNTIME STREAM ENGINE RECEPTACLE
 serve(async (req: Request) => {
@@ -198,152 +166,153 @@ serve(async (req: Request) => {
       );
     }
 
-   // DATABASE SCHEMA PROFILE REGISTRATION ENDPOINT
-    // ENDPOINT: POST /api/v1/auth/register
-    if (path === "/api/v1/auth/register" && req.method === "POST") {
-      const { username, email, password, referral_token, country_code } = await req.json();
-      if (!username || !email || !password) {
-        return new Response(
-          JSON.stringify({ error: "Missing required profile registration parameters." }),
-          { status: 400, headers: CORS_HEADERS }
-        );
-      }
+// SECURE PASSWORD RESET OVERRIDE ENDPOINT
+// ENDPOINT: POST /api/v1/auth/reset-override
+if (path === "/api/v1/auth/reset-override" && req.method === "POST") {
+  const { password, token } = await req.json();
 
-      // Standard cryptographic password hash structure matching local device variables
-      const encoder = new TextEncoder();
-      const passData = encoder.encode(password);
-      const hashBuffer = await crypto.subtle.digest("SHA-256", passData);
-      const passwordHash = Array.from(new Uint8Array(hashBuffer))
-        .map(b => b.toString(16).padStart(2, '0'))
-        .join("");
+  if (!password || !token) {
+    return new Response(
+      JSON.stringify({ error: "Missing required password or token update parameters." }),
+      { status: 400, headers: CORS_HEADERS }
+    );
+  }
 
-      const targetUserId = crypto.randomUUID();
-      const countryCodeVerified = (country_code || "NG").toUpperCase();
-      const jurisdiction = JURISDICTION_MAP[countryCodeVerified] || JURISDICTION_MAP["NG"];
+  try {
+    // 1. Validate recovery token inside the security incident logs
+    const { data: incidentLog, error: logError } = await supabase
+      .from("security_incident_logs")
+      .select("user_id, payload_snapshot")
+      .eq("incident_type", "PASSWORD_RECOVERY_INTENT_TOKEN_GENERATED")
+      .like("payload_snapshot", `%${token.trim()}%`)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .single();
 
-     const { data, error } = await supabase
-        .from("leaderboard")
-        .insert([{
-          user_id: targetUserId,
-          username: username.trim(),
-          email: email.toLowerCase().trim(),
-          cash: 0.00,
-          real_money_wallet: 0.0000,
-          current_energy: 500,
-          daily_ad_views: 0,
-          country_code: countryCodeVerified,
-          is_blacklisted: false,
-          bank_real_name: passwordHash, // Storing encrypted hash inside un-linked field layers
-          bank_account: null
-        }])
-        .select("user_id, username, real_money_wallet, country_code")
-        .single();
-
-      if (error) {
-        return new Response(
-          JSON.stringify({ error: "Registration failed or duplicate identifier triggered: " + error.message }),
-          { status: 409, headers: CORS_HEADERS }
-        );
-      }
-
-      if (referral_token) {
-        try {
-          const referrerIdentifier = ensureValidUuid(referral_token);
-          const referralBonusUSD = 0.002;
-          const scaledBonusLocal = referralBonusUSD * jurisdiction.exchangeRate;
-
-          const { data: referrerRow } = await supabase
-            .from("leaderboard")
-            .select("real_money_wallet")
-            .or(`user_id.eq.${referrerIdentifier},username.eq.${referral_token.trim()}`)
-            .single();
-
-          if (referrerRow) {
-            const updatedWallet = (referrerRow.real_money_wallet || 0) + scaledBonusLocal;
-            await supabase
-              .from("leaderboard")
-              .update({ real_money_wallet: updatedWallet })
-              .or(`user_id.eq.${referrerIdentifier},username.eq.${referral_token.trim()}`);
-          }
-        } catch (refErr) {
-          console.warn("Referral system hook execution notice:", refErr);
-        }
-      }
-
-      return new Response(JSON.stringify({ success: true, user: data }), { status: 201, headers: CORS_HEADERS });
+    if (logError || !incidentLog) {
+      return new Response(
+        JSON.stringify({ error: "Access Denied: Secure verification token is invalid or expired." }),
+        { status: 401, headers: CORS_HEADERS }
+      );
     }
 
-   // PILOT SECURE HANGAR AUTHENTICATION ENDPOINT
-    // ENDPOINT: POST /api/v1/auth/login
-    if (path === "/api/v1/auth/login" && req.method === "POST") {
-      const { email, password } = await req.json();
-      if (!email || !password) {
-        return new Response(
-          JSON.stringify({ error: "Missing required email or access password entry vectors." }),
-          { status: 400, headers: CORS_HEADERS }
-        );
-      }
+    // 2. Check if token has already been consumed to prevent multi-use exploitation
+    const { data: consumedCheck } = await supabase
+      .from("security_incident_logs")
+      .select("id")
+      .eq("incident_type", "PASSWORD_RECOVERY_TOKEN_CONSUMED")
+      .like("payload_snapshot", `%${token.trim()}%`)
+      .limit(1);
 
-      const encoder = new TextEncoder();
-      const passData = encoder.encode(password);
-      const hashBuffer = await crypto.subtle.digest("SHA-256", passData);
-      const inputHash = Array.from(new Uint8Array(hashBuffer))
-        .map(b => b.toString(16).padStart(2, '0'))
-        .join("");
-
-      const { data: user, error } = await supabase
-        .from("leaderboard")
-        .select("user_id, username, real_money_wallet, country_code, bank_real_name, is_blacklisted")
-        .eq("email", email.toLowerCase().trim())
-        .single();
-
-     if (error || !user || user.is_blacklisted || user.bank_real_name !== inputHash) {
-        return new Response(
-          JSON.stringify({ error: "Invalid credential parameters or account suspended. Flight clearance access denied." }),
-          { status: 401, headers: CORS_HEADERS }
-        );
-      }
-
-      return new Response(JSON.stringify({
-        success: true,
-        user: {
-          user_id: user.user_id,
-          username: user.username,
-          real_money_wallet: user.real_money_wallet,
-          country_code: user.country_code
-        }
-      }), { status: 200, headers: CORS_HEADERS });
+    if (consumedCheck && consumedCheck.length > 0) {
+      return new Response(
+        JSON.stringify({ error: "Access Denied: This security token has already been consumed." }),
+        { status: 410, headers: CORS_HEADERS }
+      );
     }
 
-   // 1. VERIFY & RECORD REWARDED AD VIEW ENDPOINT (ANTI-CHEAT TELEMETRY ENFORCED WITH ATOMIC WALLET ISOLATION)
-    // ENDPOINT: POST /api/v1/ads/verify-view
-    if (path === "/api/v1/ads/verify-view" && req.method === "POST") {
-      const signature = req.headers.get("X-Device-Signature") || "";
-      const bodyText = await req.text();
-      const body = JSON.parse(bodyText);
+    const pilotUserId = incidentLog.user_id;
 
-      // Verify incoming ad loops via the verifyHmacSignature routine
-      const isSignatureGenuine = await verifyHmacSignature(bodyText, signature);
+    // 3. Securely hash the new plain-text passcode using standard SHA-256 process
+    const encoder = new TextEncoder();
+    const passData = encoder.encode(password);
+    const hashBuffer = await crypto.subtle.digest("SHA-256", passData);
+    const updatedPasswordHash = Array.from(new Uint8Array(hashBuffer))
+      .map(b => b.toString(16).padStart(2, '0'))
+      .join("");
 
-     if (!isSignatureGenuine) {
-        const untrustedUser = body.user_id || "UNKNOWN_EXPLOITER";
-        await supabase.from("security_incident_logs").insert([{
-          user_id: untrustedUser,
-          incident_type: "ANTI_CHEAT_SIGNATURE_MISMATCH",
-          payload_snapshot: bodyText
-        }]);
+    // 4. Update the pilot's profile entry if the account is active and non-blacklisted
+    const { data: pilotProfile, error: updateError } = await supabase
+      .from("leaderboard")
+      .update({ 
+        password_hash: updatedPasswordHash,
+        updated_at: new Date().toISOString()
+      })
+      .eq("user_id", pilotUserId)
+      .eq("is_blacklisted", false)
+      .select("user_id")
+      .single();
 
-        if (body.user_id) {
-          await supabase.from("leaderboard")
-            .update({ is_blacklisted: true })
-            .eq("user_id", body.user_id);
-        }
+    if (updateError || !pilotProfile) {
+      return new Response(
+        JSON.stringify({ error: "Account update rejected: Pilot account is locked or suspended." }),
+        { status: 403, headers: CORS_HEADERS }
+      );
+    }
 
-        return new Response(
-          JSON.stringify({ error: "Security Lock Active: Hangar telemetry signature verification rejected. Profile suspended." }),
-          { status: 401, headers: CORS_HEADERS }
-        );
-      }
+    // 5. Track token destruction by logging consumption parameters into security archives
+    await supabase.from("security_incident_logs").insert([{
+      user_id: pilotUserId,
+      incident_type: "PASSWORD_RECOVERY_TOKEN_CONSUMED",
+      payload_snapshot: JSON.stringify({ 
+        token_reference: token.trim(), 
+        timestamp_epoch: Date.now() 
+      })
+    }]);
+
+    // 6. Return a clean JSON validation confirmation mapping back to the client interface
+    return new Response(
+      JSON.stringify({ 
+        success: true, 
+        message: "Jet deck passcode successfully overridden across localized nodes." 
+      }), 
+      { status: 200, headers: CORS_HEADERS }
+    );
+
+  } catch (err: any) {
+    return new Response(
+      JSON.stringify({ error: "Internal security engine fault: " + err.message }),
+      { status: 500, headers: CORS_HEADERS }
+    );
+  }
+}
+
+
+   // 1. VERIFY & RECORD REWARDED AD VIEW ENDPOINT (HARDENED INTEGRITY MATCH)
+// ENDPOINT: POST /api/v1/ads/verify-view
+if (path === "/api/v1/ads/verify-view" && req.method === "POST") {
+  const signature = req.headers.get("X-Device-Signature") || "";
+  
+  // Explicitly collect the incoming stream as plain unparsed text string first
+  const bodyText = await req.text();
+  
+  // Verify using the raw unparsed string directly against Web Crypto primitives
+  const isSignatureGenuine = await verifyHmacSignature(bodyText, signature);
+  
+  // Parse payload only after signature validation step for state isolation
+  let body: any = {};
+  try {
+    body = JSON.parse(bodyText);
+  } catch (_pErr) {
+    return new Response(
+      JSON.stringify({ error: "Security Lock Active: Malformed JSON payload telemetry." }),
+      { status: 400, headers: CORS_HEADERS }
+    );
+  }
+
+  if (!isSignatureGenuine) {
+    const untrustedUser = body.user_id || null;
+    
+    // Instantly capture snapshot under the new ANTI_CHEAT_SIGNATURE_MISMATCH_ALERT key
+    await supabase.from("security_incident_logs").insert([{
+      user_id: untrustedUser,
+      incident_type: "ANTI_CHEAT_SIGNATURE_MISMATCH_ALERT",
+      payload_snapshot: bodyText
+    }]);
+
+    // Instantly terminate and execute severe blacklist lockdown if profile user ID context is matched
+    if (untrustedUser) {
+      await supabase.from("leaderboard")
+        .update({ is_blacklisted: true })
+        .eq("user_id", untrustedUser);
+    }
+
+    return new Response(
+      JSON.stringify({ error: "Security Lock Active: Hangar telemetry signature verification rejected. Profile suspended." }),
+      { status: 401, headers: CORS_HEADERS }
+    );
+  }
+
 
      const { user_id, ad_type, country_code, exchange_rate } = body;
       const { data: user } = await supabase
@@ -388,176 +357,182 @@ serve(async (req: Request) => {
       );
     }
 
-   // 2. HIGH-SECURITY MULTI-CURRENCY FINANCIAL EXTRACTION OUTBOUND TRANSACTION ROUTE
-    // ENDPOINT: POST /api/v1/finance/withdraw
-    if (path === "/api/v1/finance/withdraw" && req.method === "POST") {
-      const { user_id, account_number, bank_code, amount, exchange_rate } = await req.json();
-      const authHeader = req.headers.get("Authorization") || "";
-      const token = authHeader.replace("Bearer ", "").trim();
+   // Locate this path block inside server.ts:
+// if (path === "/api/v1/finance/withdraw" && req.method === "POST") { ... }
+// REPLACE the contents of that entire "if" block with this code:
 
-      const { data: user, error: userError } = await supabase
-        .from("leaderboard")
-        .select("real_money_wallet, is_blacklisted, country_code, username, email")
-        .eq("user_id", user_id)
-        .single();
+if (path === "/api/v1/finance/withdraw" && req.method === "POST") {
+  const { user_id, account_number, bank_code, amount, exchange_rate } = await req.json();
+  const authHeader = req.headers.get("Authorization") || "";
+  const token = authHeader.replace("Bearer ", "").trim();
 
-      if (userError || !user || user.is_blacklisted) {
-        return new Response(
-          JSON.stringify({ error: "Account ineligible, suspended, or not found in central registry context." }),
-          { status: 403, headers: CORS_HEADERS }
-        );
+  if (!token) {
+    return new Response(
+      JSON.stringify({ error: "Access Denied: Missing system authorization session tracking token." }),
+      { status: 401, headers: CORS_HEADERS }
+    );
+  }
+
+  // 1. Authenticate and decode the incoming native session tracking JWT token against Supabase Auth Engine
+  const { data: { user: authenticatedUser }, error: authError } = await supabase.auth.getUser(token);
+
+  if (authError || !authenticatedUser || authenticatedUser.id !== user_id) {
+    return new Response(
+      JSON.stringify({ error: "Access Denied: Session token signature verification failed or profile mismatch dropped." }),
+      { status: 403, headers: CORS_HEADERS }
+    );
+  }
+
+  // 2. Query the non-blacklisted status directly from your public ledger
+  const { data: user, error: userError } = await supabase
+    .from("leaderboard")
+    .select("real_money_wallet, is_blacklisted, country_code, username, email")
+    .eq("user_id", user_id)
+    .single();
+
+  if (userError || !user || user.is_blacklisted) {
+    return new Response(
+      JSON.stringify({ error: "Account ineligible, suspended, or not found in central registry context." }),
+      { status: 403, headers: CORS_HEADERS }
+    );
+  }
+
+  const country = (user.country_code || "NG").toUpperCase();
+  const jurisdiction = JURISDICTION_MAP[country] || JURISDICTION_MAP["NG"];
+  const activeExchangeRate = Number(exchange_rate || jurisdiction.exchangeRate || 1400.00);
+  const minThresholdLocal = Math.floor(1.00 * activeExchangeRate);
+
+  // Ensure tracking loops evaluate and deduct from real money balances cleanly
+  if (user.real_money_wallet < minThresholdLocal || amount < minThresholdLocal || amount > user.real_money_wallet) {
+    return new Response(JSON.stringify({
+      error: `Minimum extraction threshold is ${jurisdiction.currencySymbol}${minThresholdLocal.toLocaleString()} (${jurisdiction.currencyCode} Equiv) or insufficient funds.`
+    }), { status: 400, headers: CORS_HEADERS });
+  }
+
+  const newWalletBalance = user.real_money_wallet - amount;
+  const referenceId = `CD-GATEWAY-${user_id}-${Date.now()}`;
+
+  const { error: updateError } = await supabase
+    .from("leaderboard")
+    .update({ real_money_wallet: newWalletBalance })
+    .eq("user_id", user_id)
+    .eq("real_money_wallet", user.real_money_wallet);
+
+  if (updateError) {
+    return new Response(
+      JSON.stringify({ error: "Concurrent transaction conflict or balance duplication protection block triggered." }),
+      { status: 409, headers: CORS_HEADERS }
+    );
+  }
+
+  const priorityPaystackCountries = ["NG", "GH", "KE", "ZA"];
+  const gatewayToUse = priorityPaystackCountries.includes(country) ? "PAYSTACK" : "FLUTTERWAVE";
+
+  await supabase.from("payout_audit_ledger").insert([{
+    user_id,
+    bank_account: account_number,
+    bank_code,
+    payout_amount: amount,
+    status: "PENDING_DISPATCH",
+    payout_gateway: gatewayToUse,
+    paystack_reference: referenceId
+  }]);
+
+  // Outbound cross-border financial api routing execution continues below safely...
+  try {
+    let responseOk = false;
+    let responseData: any = {};
+    if (gatewayToUse === "PAYSTACK") {
+      const selectedBankObj = jurisdiction.banks.find(b => String(b.value).trim() === String(bank_code).trim());
+      const recipientType = selectedBankObj?.type || "nuban";
+      const recipientRes = await fetch("https://paystack.co", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${Deno.env.get("PAYSTACK_SECRET_KEY")}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          type: recipientType,
+          name: user.username || "CD Pilot",
+          account_number,
+          bank_code,
+          currency: jurisdiction.currencyCode
+        })
+      });
+      const recipientData = await recipientRes.json();
+      if (!recipientRes.ok || !recipientData.status) {
+        throw new Error(recipientData.message || "Failed to finalize Paystack transfer recipient validation.");
       }
-
-     const country = (user.country_code || "NG").toUpperCase();
-      const jurisdiction = JURISDICTION_MAP[country] || JURISDICTION_MAP["NG"];
-      const activeExchangeRate = Number(exchange_rate || jurisdiction.exchangeRate || 1400.00);
-      const minThresholdLocal = Math.floor(1.00 * activeExchangeRate);
-
-      // Ensure the payout ledger tracking loops evaluate and deduct from the user's "real_money_wallet" profile
-      if (user.real_money_wallet < minThresholdLocal || amount < minThresholdLocal || amount > user.real_money_wallet) {
-        return new Response(JSON.stringify({
-          error: `Minimum extraction threshold is ${jurisdiction.currencySymbol}${minThresholdLocal.toLocaleString()} (${jurisdiction.currencyCode} Equiv) or insufficient funds.`
-        }), { status: 400, headers: CORS_HEADERS });
-      }
-
-      const newWalletBalance = user.real_money_wallet - amount;
-      const referenceId = `CD-GATEWAY-${user_id}-${Date.now()}`;
-
-     const { error: updateError } = await supabase
-        .from("leaderboard")
-        .update({ real_money_wallet: newWalletBalance })
-        .eq("user_id", user_id)
-        .eq("real_money_wallet", user.real_money_wallet);
-
-      if (updateError) {
-        return new Response(
-          JSON.stringify({ error: "Concurrent transaction conflict or balance duplication protection block triggered." }),
-          { status: 409, headers: CORS_HEADERS }
-        );
-      }
-
-      const priorityPaystackCountries = ["NG", "GH", "KE", "ZA"];
-      const gatewayToUse = priorityPaystackCountries.includes(country) ? "PAYSTACK" : "FLUTTERWAVE";
-
-      await supabase.from("payout_audit_ledger").insert([{
-        user_id,
-        bank_account: account_number,
-        bank_code,
-        payout_amount: amount,
-        status: "PENDING_DISPATCH",
-        payout_gateway: gatewayToUse,
-        paystack_reference: referenceId
-      }]);
-
-     // 3. Multi-jurisdictional payout pipelines with structured rollback protections
-      try {
-        let responseOk = false;
-        let responseData: any = {};
-
-        if (gatewayToUse === "PAYSTACK") {
-          const selectedBankObj = jurisdiction.banks.find(b => String(b.value).trim() === String(bank_code).trim());
-          const recipientType = selectedBankObj?.type || "nuban";
-
-          const recipientRes = await fetch("https://paystack.co", {
-            method: "POST",
-            headers: {
-              "Authorization": `Bearer ${PAYSTACK_SECRET_KEY}`,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              type: recipientType,
-              name: user.username || "CD Pilot",
-              account_number,
-              bank_code,
-              currency: jurisdiction.currencyCode
-            })
-          });
-
-          const recipientData = await recipientRes.json();
-          if (!recipientRes.ok || !recipientData.status) {
-            throw new Error(recipientData.message || "Failed to finalize Paystack transfer recipient validation.");
-          }
-
-         const recipientCode = recipientData.data.recipient_code;
-          const minorUnitsAmount = Math.round(amount * 100);
-
-          const transferRes = await fetch("https://paystack.co", {
-            method: "POST",
-            headers: {
-              "Authorization": `Bearer ${PAYSTACK_SECRET_KEY}`,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              source: "balance",
-              amount: minorUnitsAmount,
-              recipient: recipientCode,
-              reference: referenceId,
-              reason: "Collective Disruptive Space Fighter Real-Money Payout Extraction"
-            })
-          });
-
-          responseData = await transferRes.json();
-          responseOk = transferRes.ok && responseData.status;
-          if (!responseOk) throw new Error(responseData.message || "Paystack fund transfer dispatch failed.");
-        } else {
-
-         // Fallback to global multi-currency Flutterwave payout matrix loops
-          const transferRes = await fetch("https://flutterwave.com", {
-            method: "POST",
-            headers: {
-              "Authorization": `Bearer ${FLUTTERWAVE_SECRET_KEY}`,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              account_bank: bank_code,
-              account_number: account_number,
-              amount: amount,
-              currency: jurisdiction.currencyCode,
-              narration: "CD Space Fighter Global Extraction",
-              reference: referenceId,
-              beneficiary_name: user.username || "CD Pilot"
-            })
-          });
-
-          responseData = await transferRes.json();
-          responseOk = transferRes.ok && responseData.status === "success";
-          if (!responseOk) throw new Error(responseData.message || "Flutterwave payout dispatch execution error.");
-        }
-
-       // Update ledger audit parameters securely upon clean external API validation
-        await supabase.from("payout_audit_ledger")
-          .update({ status: "PROCESSING_DISPATCH" })
-          .eq("paystack_reference", referenceId);
-
-        return new Response(JSON.stringify({
-          success: true,
-          remaining_balance: newWalletBalance,
-          gateway_routed: gatewayToUse,
-          reference: referenceId
-        }), { status: 200, headers: CORS_HEADERS });
-
-      } catch (err: any) {
-        // Deep Rollback Protection: Reverse exactly debited currency units back to user's profile on fail/allocation drop
-        await supabase.from("payout_audit_ledger")
-          .update({ status: "FAILED_DISBURSEMENT_REVERSED" })
-          .eq("paystack_reference", referenceId);
-
-        const { data: currentUsr } = await supabase.from("leaderboard")
-          .select("real_money_wallet")
-          .eq("user_id", user_id)
-          .single();
-
-        const restoredBalance = (currentUsr?.real_money_wallet || 0) + amount;
-        await supabase.from("leaderboard")
-          .update({ real_money_wallet: restoredBalance })
-          .eq("user_id", user_id);
-
-        return new Response(JSON.stringify({
-          error: `Extraction dispatch stalled. Balance automatically rolled back: ${err.message}`,
-          restored_balance: restoredBalance
-        }), { status: 500, headers: CORS_HEADERS });
-      }
+      const recipientCode = recipientData.data.recipient_code;
+      const minorUnitsAmount = Math.round(amount * 100);
+      const transferRes = await fetch("https://paystack.co", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${Deno.env.get("PAYSTACK_SECRET_KEY")}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          source: "balance",
+          amount: minorUnitsAmount,
+          recipient: recipientCode,
+          reference: referenceId,
+          reason: "Collective Disruptive Space Fighter Real-Money Payout Extraction"
+        })
+      });
+      responseData = await transferRes.json();
+      responseOk = transferRes.ok && responseData.status;
+      if (!responseOk) throw new Error(responseData.message || "Paystack fund transfer dispatch failed.");
+    } else {
+      const transferRes = await fetch("https://flutterwave.com", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${Deno.env.get("FLUTTERWAVE_SECRET_KEY")}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          account_bank: bank_code,
+          account_number: account_number,
+          amount: amount,
+          currency: jurisdiction.currencyCode,
+          narration: "CD Space Fighter Global Extraction",
+          reference: referenceId,
+          beneficiary_name: user.username || "CD Pilot"
+        })
+      });
+      responseData = await transferRes.json();
+      responseOk = transferRes.ok && responseData.status === "success";
+      if (!responseOk) throw new Error(responseData.message || "Flutterwave payout dispatch execution error.");
     }
+
+    await supabase.from("payout_audit_ledger")
+      .update({ status: "PROCESSING_DISPATCH" })
+      .eq("paystack_reference", referenceId);
+
+    return new Response(JSON.stringify({
+      success: true,
+      remaining_balance: newWalletBalance,
+      gateway_routed: gatewayToUse,
+      reference: referenceId
+    }), { status: 200, headers: CORS_HEADERS });
+  } catch (err: any) {
+    await supabase.from("payout_audit_ledger")
+      .update({ status: "FAILED_DISBURSEMENT_REVERSED" })
+      .eq("paystack_reference", referenceId);
+    const { data: currentUsr } = await supabase.from("leaderboard")
+      .select("real_money_wallet")
+      .eq("user_id", user_id)
+      .single();
+    const restoredBalance = (currentUsr?.real_money_wallet || 0) + amount;
+    await supabase.from("leaderboard")
+      .update({ real_money_wallet: restoredBalance })
+      .eq("user_id", user_id);
+    return new Response(JSON.stringify({
+      error: `Extraction dispatch stalled. Balance automatically rolled back: ${err.message}`,
+      restored_balance: restoredBalance
+    }), { status: 500, headers: CORS_HEADERS });
+  }
+}
+
 
     // AUTOMATED SWEEPSTAKES & POOL DRAW PIPELINE ENGINE
     // ENDPOINT: GET/POST /api/v1/cron/execute-draw | CHANNELS: CRON WORKER
