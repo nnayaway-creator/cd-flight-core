@@ -3,12 +3,6 @@
   "name": "cd-flight-core-arcade",
   "cleanUrls": true,
   "trailingSlash": false,
-  "rewrites": [
-    {
-      "source": "/secure-house-gate-9ja",
-      "destination": "/public/hustle-control-vault-9284.html"
-    }
-  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -27,7 +21,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self' https://*.supabase.co https://*.deno.net; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://tailwindcss.com https://jsdelivr.net https://googlesyndication.com https://yandex.ru; style-src 'self' 'unsafe-inline' https://tailwindcss.com https://jsdelivr.net ://googleapis.com; img-src 'self' data: blob: https://*; worker-src 'self' blob:; connect-src 'self' https://*.supabase.co https://*.deno.net https://ipapi.co;"
+          "value": "default-src 'self' https://*.supabase.co https://*.deno.net; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://tailwindcss.com https://jsdelivr.net https://googlesyndication.com https://yandex.ru; style-src 'self' 'unsafe-inline' https://tailwindcss.com https://jsdelivr.net https://googleapis.com; img-src 'self' data: blob: https://*; worker-src 'self' blob:; connect-src 'self' https://*.supabase.co https://*.deno.net https://ipapi.co;"
         },
         {
           "key": "Cache-Control",
@@ -36,7 +30,7 @@
       ]
     },
     {
-      "source": "/public/sw.js",
+      "source": "/sw.js",
       "headers": [
         {
           "key": "Cache-Control",
@@ -49,7 +43,7 @@
       ]
     },
     {
-      "source": "/public/manifest.json",
+      "source": "/manifest.json",
       "headers": [
         {
           "key": "Cache-Control",
@@ -65,35 +59,12 @@
           "value": "public, max-age=31536000, immutable"
         }
       ]
-    },
-    {
-      "source": "/Icon-(.*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=31536000, immutable"
-        }
-      ]
-    },
-    {
-      "source": "/hustle-control-vault-9284.html",
-      "headers": [
-        {
-          "key": "Location",
-          "value": "/secure-house-gate-9ja"
-        }
-      ]
     }
   ],
   "routes": [
     {
-      "src": "/hustle-control-vault-9284.html",
-      "status": 404,
-      "dest": "/public/index.html"
-    },
-    {
       "src": "/(.*)",
-      "dest": "/public/index.html"
+      "dest": "/index.html"
     }
   ]
 }
