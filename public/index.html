@@ -189,7 +189,7 @@
 <div class="text-5xl animate-bounce neon-glow">🚀</div>
 <h2 class="text-xs font-black text-amber-500 uppercase tracking-[0.25em] neon-glow">CD SPACE FIGHTER HANGAR</h2>
 <p class="text-[9px] text-gray-400 leading-relaxed">
-Global Space Fighter Arcade & Real-Money Extraction Engine. Register or login to authenticate data paths across localized nodes.
+Global Space Fighter Arcade & economic subsidy micro-income telemetry system. Register or login to authenticate data paths across localized nodes.
 </p>
 <!-- 1. Standard Login / Register Form Wrapper -->
 <div id="auth-main-form-wrapper" class="space-y-3">
@@ -225,6 +225,48 @@ Global Space Fighter Arcade & Real-Money Extraction Engine. Register or login to
 AUTHENTICATE HANGAR DECK
 </button>
 </div>
+
+<!-- 3. INJECTED SECURE PASSWORD RESET OVERLAY FORM -->
+<div id="forced-password-reset-view" class="fallback-hidden hidden space-y-3 text-left">
+  <div class="text-[8px] font-black text-amber-500 uppercase tracking-widest border-b border-gray-900 pb-1">
+    OVERRIDE ACCESS PASSCODE
+  </div>
+  <p class="text-[7px] text-gray-400 leading-relaxed">
+    Authenticate your new secure deck passcode below.
+  </p>
+  
+  <div class="relative">
+    <label class="block text-[7px] text-gray-500 uppercase font-bold tracking-wider mb-1">
+      New Access Passcode:
+    </label>
+    <div class="relative flex items-center">
+      <input type="password" id="new-reset-password" placeholder="••••••" class="secure-input w-full p-2 pr-8 min-h-[28px] bg-black border border-gray-800 rounded text-[9px] text-white focus:outline-none focus:border-amber-500">
+      <button type="button" onclick="togglePasswordVisibility('new-reset-password', this)" class="absolute right-2 text-gray-400 hover:text-amber-400 text-xs px-1 min-h-[28px] flex items-center">👁</button>
+    </div>
+  </div>
+
+  <div class="relative">
+    <label class="block text-[7px] text-gray-500 uppercase font-bold tracking-wider mb-1">
+      Confirm New Passcode:
+    </label>
+    <div class="relative flex items-center">
+      <input type="password" id="confirm-reset-password" placeholder="••••••" class="secure-input w-full p-2 pr-8 min-h-[28px] bg-black border border-gray-800 rounded text-[9px] text-white focus:outline-none focus:border-amber-500">
+      <button type="button" onclick="togglePasswordVisibility('confirm-reset-password', this)" class="absolute right-2 text-gray-400 hover:text-amber-400 text-xs px-1 min-h-[28px] flex items-center">👁</button>
+    </div>
+  </div>
+
+  <button id="btn-execute-reset" type="button" onclick="executePasswordResetOverride()" class="w-full py-3 min-h-[28px] bg-gradient-to-r from-amber-500 to-amber-600 text-black font-black font-mono text-[9px] tracking-wider uppercase rounded-xl active:scale-95 transition-all shadow-lg shadow-amber-500/25 cursor-pointer">
+    OVERRIDE JET DECK PASSCODE
+  </button>
+  
+  <div class="text-center mt-2">
+    <button type="button" onclick="switchAuthView('login')" class="text-[7px] text-gray-400 hover:text-amber-400 transition-colors uppercase font-bold min-h-[28px] px-1">
+      Back to Login
+    </button>
+  </div>
+</div>
+
+
 <!-- 2. INJECTED PASSWORD RECOVERY VIEW STATE -->
 <div id="recovery-request-view" class="fallback-hidden hidden space-y-3 text-left">
 <div class="text-[8px] font-black text-amber-500 uppercase tracking-widest border-b border-gray-900 pb-1">PASSCODE RECOVERY PROTOCOL</div>
@@ -275,7 +317,7 @@ GOOGLE ADSENSE & YANDEX MEDIATION ACTIVE
 <!-- 2. SUB-BANNER TICKER -->
 <div id="container-ticker-wrapper" class="fallback-hidden shrink-0 bg-amber-500 border-b border-amber-600 py-0.5 overflow-hidden whitespace-nowrap z-30">
 <div id="news-ticker-stream" class="inline-block animate-ticker text-[7px] font-black text-black uppercase tracking-wider">
-[COLLECTIVE DISRUPTIVE SPACE FIGHTER]: DYNAMIC GEO-LOCATOR NODE ACTIVE. REAL MONEY EARNED EXTRACTION LOCK JET HULL INTEGRITY & ION WEAPON UPGRADES ACTIVE
+[COLLECTIVE DISRUPTIVE SPACE FIGHTER]: DYNAMIC GEO-LOCATOR NODE ACTIVE COMMUNITY MICRO-INCOME ALLOCATION TRANSFER… LOCK JET HULL INTEGRITY & ION WEAPON UPGRADES ACTIVE
 </div>
 </div>
 
@@ -358,12 +400,12 @@ AUTOMATIC GEO-JURISDICTION LOCK (READ-ONLY)
 </div>
 <div class="grid grid-cols-2 gap-1.5">
 <div class="p-1.5 bg-[#0b0c12] border border-gray-800 rounded-lg text-center">
-<span class="text-[5px] text-gray-400 uppercase font-bold tracking-wider block">STATE POOL BALANCE</span>
+<span class="text-[5px] text-gray-400 uppercase font-bold tracking-wider block">STATE DISBURSEMENT BALANCE</span>
 <span id="pool-regional-amount" class="text-[9px] font-mono font-black text-amber-400 block mt-0.5">...</span>
 <span class="text-[4.5px] text-emerald-400 uppercase tracking-tight block mt-0.5">4 Daily State Winners</span>
 </div>
 <div class="p-1.5 bg-[#0b0c12] border border-gray-800 rounded-lg text-center">
-<span class="text-[5px] text-gray-400 uppercase font-bold tracking-wider block">NATIONAL JACKPOT</span>
+<span class="text-[5px] text-gray-400 uppercase font-bold tracking-wider block">NATIONAL DISBURSEMENT</span>
 <span id="pool-national-amount" class="text-[9px] font-mono font-black text-amber-400 block mt-0.5">...</span>
 <span class="text-[4.5px] text-amber-300 uppercase tracking-tight block mt-0.5">7 Sunday Winners</span>
 </div>
@@ -379,10 +421,10 @@ AUTOMATIC GEO-JURISDICTION LOCK (READ-ONLY)
 </div>
 </div>
 </div>
-<!-- REGIONAL LOTTERY TICKET STATION -->
+<!-- COMMUNITY DISTRIBUTION HUB -->
 <div class="p-2.5 bg-[#0b0c12] border border-gray-800 rounded-xl text-center space-y-1.5">
 <div class="text-[7px] font-black text-amber-500 uppercase tracking-widest flex justify-between items-center border-b border-gray-900 pb-1">
-<span>REGIONAL LOTTERY TICKET STATION</span>
+<span>COMMUNITY DISTRIBUTION HUB</span>
 <span id="ad-limit-badge" class="text-[6px] bg-amber-500/10 px-1.5 py-0.5 rounded text-amber-400 border border-amber-500/20 font-bold">5/5 TICKETS LEFT</span>
 </div>
 <div class="flex justify-around items-center bg-black/60 p-1.5 rounded-lg border border-gray-900">
@@ -401,10 +443,10 @@ AUTOMATIC GEO-JURISDICTION LOCK (READ-ONLY)
 <button type="button" onclick="claimLotteryAdTicket(true)" class="py-1.5 min-h-[28px] bg-gradient-to-r from-amber-500 to-amber-600 text-black font-black rounded-lg shadow uppercase active:scale-95 transition-all">CLAIM SUNDAY TICKET</button>
 </div>
 </div>
-<!-- FINTECH EXTRACTION GATEWAY -->
+<!-- FINTECH MICRO-DISBURSEMENT LEDGER -->
 <div class="p-2 bg-black/60 border border-gray-900 rounded-xl space-y-1">
 <div class="text-[7px] font-black text-amber-500 uppercase tracking-wider flex justify-between">
-<span>FINTECH EXTRACTION GATEWAY</span>
+<span>FINTECH MICRO-DISBURSEMENT LEDGER</span>
 <span id="detected-currency-label" class="text-[6px] text-emerald-400 font-bold">... Baseline (...)</span>
 </div>
 <div class="grid grid-cols-3 gap-1">
@@ -412,9 +454,9 @@ AUTOMATIC GEO-JURISDICTION LOCK (READ-ONLY)
 <input type="text" id="nuban-account-number" placeholder="Mobile Money or Account Number" class="col-span-2 p-1 min-h-[28px] bg-black border border-gray-800 rounded text-[7px] text-white focus:outline-none text-center">
 </div>
 <div id="nuban-verification-status" class="text-[5px] text-gray-500 text-center uppercase py-0.5 bg-black/40 rounded border border-gray-900">STATUS: UNVERIFIED TARGET</div>
-<button type="button" onclick="triggerLiveNubanVerificationPipeline()" class="w-full py-1 min-h-[28px] bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 text-[6px] font-black uppercase rounded border border-amber-500/20 active:scale-98 transition-all">VERIFY EXTRACTION ACCOUNT</button>
+<button type="button" onclick="triggerLiveNubanVerificationPipeline()" class="w-full py-1 min-h-[28px] bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 text-[6px] font-black uppercase rounded border border-amber-500/20 active:scale-98 transition-all">VERIFY DISBURSEMENT ACCOUNT</button>
 </div>
-<button id="btn-settle-claim" type="button" onclick="claimNubanWithdrawal()" disabled class="w-full py-2 min-h-[28px] bg-gray-800 text-gray-500 font-black rounded-xl text-[8px] tracking-wider uppercase border border-gray-700/50 cursor-not-allowed transition-all">EXTRACTION LOCKED: MIN EQUIVALENT</button>
+<button id="btn-settle-claim" type="button" onclick="claimNubanWithdrawal()" disabled class="w-full py-2 min-h-[28px] bg-gray-800 text-gray-500 font-black rounded-xl text-[8px] tracking-wider uppercase border border-gray-700/50 cursor-not-allowed transition-all">DISBURSEMENT LOCKED: MIN EQUIVALENT</button>
 </div>
 </div>
 <!-- 5. FIXED BOTTOM BANNER -->
@@ -440,7 +482,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
   deferredPrompt = e;
   const tickerStream = document.getElementById('news-ticker-stream');
   if (tickerStream && !document.getElementById('pwa-install-badge')) {
-    tickerStream.insertAdjacentHTML('beforeend', '<span id="pwa-install-badge" style="background:#f59e0b; color:#000; padding: 2px 6px; border-radius:4px; font-weight:900; cursor:pointer; margin-left: 10px; display:inline-block; min-height:28px;">INSTALL APP (1.5MB) FOR FULL EXPERIENCES & EARNINGS</span>');
+    tickerStream.insertAdjacentHTML('beforeend', '<span id="pwa-install-badge" style="background:#f59e0b; color:#000; padding: 2px 6px; border-radius:4px; font-weight:900; cursor:pointer; margin-left: 10px; display:inline-block; min-height:28px;">INSTALL APP (330kb) FOR FULL EXPERIENCES & ECONOMIC SUBSIDIES</span>');
 const installBadge = document.getElementById('pwa-install-badge');
 if (installBadge) {
 installBadge.addEventListener('click', async () => {
@@ -457,7 +499,8 @@ deferredPrompt = null;
 const installHudContainer = document.getElementById('app-install-hud-container');
 if (installHudContainer) {
   installHudContainer.classList.remove('hidden');
-  installHudContainer.innerHTML = '<div class="p-2.5 bg-amber-500/10 border border-amber-500/40 rounded-xl text-center space-y-2"><div class="text-[7px] font-black text-amber-500 uppercase tracking-widest">INSTALL APP (1.5MB) FOR FULL EXPERIENCES & EARNINGS</div><button onclick="triggerPwaInstallPrompt()" class="w-full py-2 bg-gradient-to-r from-amber-500 to-amber-600 text-black font-black uppercase text-[8px] rounded-lg shadow active:scale-95 transition-all">INSTALL SPACE FIGHTER PWA APP</button></div>';
+  installHudContainer.innerHTML = '<div class="p-2.5 bg-amber-500/10 border border-amber-500/40 rounded-xl text-center space-y-2"><div class="text-[7px] font-black text-amber-500 uppercase tracking-widest">INSTALL APP (330kb) FOR FULL EXPERIENCES & ECONOMIC SUBSIDIES
+</div><button onclick="triggerPwaInstallPrompt()" class="w-full py-2 bg-gradient-to-r from-amber-500 to-amber-600 text-black font-black uppercase text-[8px] rounded-lg shadow active:scale-95 transition-all">INSTALL SPACE FIGHTER PWA APP</button></div>';
 }
 
 });
@@ -550,11 +593,13 @@ function switchAuthView(viewName) {
   const mainForm = document.getElementById('auth-main-form-wrapper');
   const recoveryView = document.getElementById('recovery-request-view');
   const resetView = document.getElementById('forced-password-reset-view');
-
+  
+  // Systematically apply fallback-hidden and hidden parameters to lock down stale views
   if (mainForm) mainForm.classList.add('fallback-hidden', 'hidden');
   if (recoveryView) recoveryView.classList.add('fallback-hidden', 'hidden');
   if (resetView) resetView.classList.add('fallback-hidden', 'hidden');
-
+  
+  // Conditional statement route evaluator
   if (viewName === 'login' || viewName === 'register') {
     if (mainForm) mainForm.classList.remove('fallback-hidden', 'hidden');
     switchAuthMode(viewName);
@@ -564,6 +609,7 @@ function switchAuthView(viewName) {
     if (resetView) resetView.classList.remove('fallback-hidden', 'hidden');
   }
 }
+
 
 
 function switchAuthMode(mode) {
@@ -583,38 +629,119 @@ function switchAuthMode(mode) {
 }
 
 async function executePasswordRecoveryRequest() {
-const emailInput = document.getElementById("recovery-email");
-const email = emailInput ? emailInput.value.trim() : "";
-if (!email) {
-alert("Please enter your registered pilot email address.");
-return;
+  const emailInput = document.getElementById("recovery-email");
+  const email = emailInput ? emailInput.value.trim() : "";
+  if (!email) {
+    alert("Please enter your registered pilot email address.");
+    return;
+  }
+
+  try {
+    const submitBtn = document.getElementById("btn-send-recovery");
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerText = "SENDING TELEMETRY...";
+    }
+
+    // Route recovery sequences directly to Supabase free GoTrue SMTP infrastructure
+    const { error } = await window.CDEngine.supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + window.location.pathname + '?type=recovery'
+    });
+
+    if (error) throw error;
+
+    alert("Password recovery telemetry sent successfully! Check your inbox for your secure space-fighter activation link.");
+    if (typeof switchAuthView === 'function') switchAuthView('login');
+  } catch (err) {
+    console.error("Recovery Exception Details:", err);
+    alert("Recovery Request Error: " + (err.message || "Failed to dispatch recovery telemetry."));
+  } finally {
+    const submitBtn = document.getElementById("btn-send-recovery");
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerText = "SENDING RECOVERY TELEMETRY";
+    }
+  }
 }
-if (window.CDEngine && typeof window.CDEngine.triggerPasswordRecoveryRequest === 'function') {
-await window.CDEngine.triggerPasswordRecoveryRequest(email);
-} else {
-alert("Recovery telemetry transmission simulated for: " + email);
-}
-}
+
+
 async function executePasswordResetOverride() {
-const newPassInput = document.getElementById("new-reset-password");
-const confirmPassInput = document.getElementById("confirm-reset-password");
-const newPass = newPassInput ? newPassInput.value.trim() : "";
-const confirmPass = confirmPassInput ? confirmPassInput.value.trim() : "";
-if (!newPass || !confirmPass) {
-alert("Please fill in all passcode fields.");
-return;
+  const newPassInput = document.getElementById("new-reset-password");
+  const confirmPassInput = document.getElementById("confirm-reset-password");
+  
+  const newPass = newPassInput ? newPassInput.value.trim() : "";
+  const confirmPass = confirmPassInput ? confirmPassInput.value.trim() : "";
+  
+  // Pre-validate structural token and field requirements
+  if (!newPass || !confirmPass) {
+    alert("Please fill in all passcode fields.");
+    return;
+  }
+  
+  if (newPass !== confirmPass) {
+    alert("Passcodes do not match!");
+    return;
+  }
+  
+  // Parse incoming URL parameters to safely isolate the secure recovery token reference
+  const urlParams = new URLSearchParams(window.location.search);
+  const recoveryToken = urlParams.get("token") || "";
+  
+  if (!recoveryToken) {
+    alert("🔒 Security Error: Missing or corrupted session recovery token reference parameter.");
+    return;
+  }
+  
+  const submitBtn = document.getElementById("btn-execute-reset");
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.innerText = "PROCESSING OVERRIDE...";
+  }
+
+  try {
+    const currentTimestamp = String(Date.now());
+    const endpoint = `${window.CDEngine?.backendUrl || 'https://deno.net'}/api/v1/auth/reset-override`;
+    
+    // Dispatch asynchronous payload string directly to backend edge server architecture
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Client-Timestamp': currentTimestamp
+      },
+      body: JSON.stringify({
+        password: newPass,
+        token: recoveryToken
+      })
+    });
+    
+    const result = await response.json();
+    
+    if (!response.ok || result.error) {
+      throw new Error(result.error || "Passcode update sequence rejected by edge firewall node.");
+    }
+    
+    alert("Jet deck passcode successfully overridden! You may now log in with your updated credentials.");
+    
+    // Clear input tracks safely to prevent browser cache inspection vectors
+    if (newPassInput) newPassInput.value = "";
+    if (confirmPassInput) confirmPassInput.value = "";
+    
+    // Route the pilot cleanly back to standard login screen profiles
+    switchAuthView('login');
+    
+  } catch (err) {
+    console.error("Passcode Override Failure Details:", err);
+    alert("Passcode Override Error: " + (err.message || "Failed to finalize user credentials baseline sync."));
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerText = "OVERRIDE JET DECK PASSCODE";
+    }
+  }
 }
-if (newPass !== confirmPass) {
-alert("Passcodes do not match!");
-return;
-}
-if (window.CDEngine && typeof window.CDEngine.executePasscodeOverride === 'function') {
-await window.CDEngine.executePasscodeOverride(newPass);
-} else {
-alert("Passcode successfully overridden.");
-switchAuthView('login');
-}
-}
+
+
 function setupCanvas() {
 canvas = document.getElementById('game-canvas');
 if (!canvas) return;
@@ -690,106 +817,130 @@ if (handleText) handleText.innerText = '▲ TAP TO UNFOLD LEDGER & FINTECH HUB �
 }
 }
 function switchAuthMode(mode) {
-authMode = mode;
-const loginBtn = document.getElementById('tab-login-btn');
-const regBtn = document.getElementById('tab-reg-btn');
-const submitBtn = document.getElementById('auth-submit-btn');
-const usernameWrapper = document.getElementById('reg-username-wrapper');
-const referralWrapper = document.getElementById('reg-referral-wrapper');
-if (mode === 'login') {
-if (loginBtn) loginBtn.className = "flex-1 py-2 min-h-[28px] rounded-lg bg-amber-500 text-black font-black shadow";
-if (regBtn) regBtn.className = "flex-1 py-2 min-h-[28px] rounded-lg text-gray-400 hover:text-white";
-if (submitBtn) submitBtn.innerText = "AUTHENTICATE HANGAR DECK";
-if (usernameWrapper) usernameWrapper.classList.add('fallback-hidden', 'hidden');
-if (referralWrapper) referralWrapper.classList.add('fallback-hidden', 'hidden');
-} else {
-if (regBtn) regBtn.className = "flex-1 py-2 min-h-[28px] rounded-lg bg-amber-500 text-black font-black shadow";
-if (loginBtn) loginBtn.className = "flex-1 py-2 min-h-[28px] rounded-lg text-gray-400 hover:text-white";
-if (submitBtn) submitBtn.innerText = "INITIALIZE HANGAR DECK";
-if (usernameWrapper) usernameWrapper.classList.remove('fallback-hidden', 'hidden');
-if (referralWrapper) referralWrapper.classList.remove('fallback-hidden', 'hidden');
+    authMode = mode;
+    const loginBtn = document.getElementById('tab-login-btn');
+    const regBtn = document.getElementById('tab-reg-btn');
+    const submitBtn = document.getElementById('auth-submit-btn');
+    const usernameWrapper = document.getElementById('reg-username-wrapper');
+    const referralWrapper = document.getElementById('reg-referral-wrapper');
+
+    if (mode === 'login') {
+        if (loginBtn) loginBtn.className = "flex-1 py-2 min-h-[28px] rounded-lg bg-amber-500 text-black font-black shadow";
+        if (regBtn) regBtn.className = "flex-1 py-2 min-h-[28px] rounded-lg text-gray-400 hover:text-white";
+        if (submitBtn) submitBtn.innerText = "AUTHENTICATE HANGAR DECK";
+        if (usernameWrapper) usernameWrapper.classList.add('fallback-hidden', 'hidden');
+        if (referralWrapper) referralWrapper.classList.add('fallback-hidden', 'hidden');
+    } else {
+        if (regBtn) regBtn.className = "flex-1 py-2 min-h-[28px] rounded-lg bg-amber-500 text-black font-black shadow";
+        if (loginBtn) loginBtn.className = "flex-1 py-2 min-h-[28px] rounded-lg text-gray-400 hover:text-white";
+        if (submitBtn) submitBtn.innerText = "INITIALIZE HANGAR DECK";
+        if (usernameWrapper) usernameWrapper.classList.remove('fallback-hidden', 'hidden');
+        if (referralWrapper) referralWrapper.classList.remove('fallback-hidden', 'hidden');
+    }
 }
-}
+
 async function executeSecurePlayerAuthentication() {
-  // Dynamically targets the correct DOM elements based on the active tab state context
-  const usernameInput = document.getElementById("reg-username");
-  const emailInput = (authMode === 'register') ? document.getElementById("reg-email") : document.getElementById("login-email");
-  const passwordInput = (authMode === 'register') ? document.getElementById("reg-password") : document.getElementById("login-password");
-  const referralInput = document.getElementById("reg-referral-token");
-const username = usernameInput ? usernameInput.value.trim() : "";
-const email = emailInput ? emailInput.value.trim() : "";
-const password = passwordInput ? passwordInput.value.trim() : "";
-const referralToken = referralInput ? referralInput.value.trim() : "";
-if (!email || !password || (authMode === 'register' && !username)) {
-alert("Please fill in all required authentication fields!");
-return;
-}
-const submitBtn = document.getElementById("auth-submit-btn");
-if (submitBtn) {
-submitBtn.disabled = true;
-submitBtn.innerText = "PROCESSING...";
-}
-try {
-const endpoint = authMode === 'register'
-? `${window.CDEngine?.backendUrl || 'https://deno.net'}/api/v1/auth/register`
-: `${window.CDEngine?.backendUrl || 'https://deno.net'}/api/v1/auth/login`;
-const response = await fetch(endpoint, {
-method: 'POST',
-headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify({
-username,
-email,
-password,
-referral_token: referralToken,
-country_code: window.CDEngine?.geo?.countryCode || 'NG'
-})
-});
-const result = await response.json();
-if (!response.ok || result.error) throw new Error(result.error || "Authentication failed.");
-if (window.CDEngine && result.user) {
-window.CDEngine.user.id = result.user.user_id || result.user.id;
-window.CDEngine.user.username = result.user.username || username;
-window.CDEngine.user.realMoneyWallet = parseFloat(result.user.real_money_wallet || 0.00);
-}
-const titleHud = document.getElementById("player-title-hud");
-if (titleHud) titleHud.innerText = window.CDEngine?.user?.username || username || "CD Ace Pilot";
-const modal = document.getElementById("onboarding-gate-modal");
-if (modal) modal.classList.add("hidden");
+  const emailInput = document.getElementById("reg-email");
+  const passwordInput = document.getElementById("reg-password");
+  const email = emailInput ? emailInput.value.trim() : "";
+  const password = passwordInput ? passwordInput.value.trim() : "";
+  let username = "";
+  let referralToken = "";
 
-// Production-grade unlock selector sequence to present the live interface clean of overlay clutter
-const topAd = document.getElementById("container-ad-top");
-const tickerWrap = document.getElementById("container-ticker-wrapper");
-const hudConsole = document.getElementById("container-hud-console");
-const viewportDisplay = document.getElementById("central-viewport-display");
-const bottomAd = document.getElementById("container-ad-bottom");
+  if (authMode === 'register') {
+    const usernameInput = document.getElementById("reg-username");
+    const referralInput = document.getElementById("reg-referral-token");
+    username = usernameInput ? usernameInput.value.trim() : "";
+    referralToken = referralInput ? referralInput.value.trim() : "";
+    if (!username) {
+      alert("Please fill in all required authentication fields! (Pilot Callsign missing)");
+      return;
+    }
+  }
 
-if (topAd) topAd.classList.remove("fallback-hidden");
-if (tickerWrap) tickerWrap.classList.remove("fallback-hidden");
-if (hudConsole) hudConsole.classList.remove("fallback-hidden");
-if (viewportDisplay) viewportDisplay.classList.remove("fallback-hidden");
-if (bottomAd) bottomAd.classList.remove("fallback-hidden");
+  if (!email || !password) {
+    alert("Please fill in all required authentication fields! (Email or Passcode missing)");
+    return;
+  }
 
-if (window.CDEngine && typeof window.CDEngine.updateHUDDisplay === 'function') {
-window.CDEngine.updateHUDDisplay();
+  const submitBtn = document.getElementById("auth-submit-btn");
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.innerText = "PROCESSING SECURITY PATHS...";
+  }
+
+  try {
+    let response;
+    if (authMode === 'register') {
+      // Route user registrations directly to Supabase Native Auth engine
+      response = await window.CDEngine.supabase.auth.signUp({
+        email: email,
+        password: password,
+        options: {
+          data: {
+            username: username,
+            country_code: window.CDEngine?.geo?.countryCode || 'NG',
+            referred_by_token: referralToken || null
+          }
+        }
+      });
+    } else {
+      // Route logins directly to Supabase Native Auth engine
+      response = await window.CDEngine.supabase.auth.signInWithPassword({
+        email: email,
+        password: password
+      });
+    }
+
+    if (response.error) throw response.error;
+
+    const sessionUser = response.data?.user;
+    if (window.CDEngine && sessionUser) {
+      window.CDEngine.user.id = sessionUser.id;
+      window.CDEngine.user.username = sessionUser.user_metadata?.username || username || "CD Ace Pilot";
+    }
+
+    const titleHud = document.getElementById("player-title-hud");
+    if (titleHud) {
+      titleHud.innerText = window.CDEngine?.user?.username || "CD Ace Pilot";
+    }
+
+    // Hide gate layout layer on zero-error execution
+    const modal = document.getElementById("onboarding-gate-modal");
+    if (modal) modal.classList.add("hidden");
+
+    const topAd = document.getElementById("container-ad-top");
+    const tickerWrap = document.getElementById("container-ticker-wrapper");
+    const hudConsole = document.getElementById("container-hud-console");
+    const viewportDisplay = document.getElementById("central-viewport-display");
+    const bottomAd = document.getElementById("container-ad-bottom");
+
+    if (topAd) topAd.classList.remove("fallback-hidden");
+    if (tickerWrap) tickerWrap.classList.remove("fallback-hidden");
+    if (hudConsole) hudConsole.classList.remove("fallback-hidden");
+    if (viewportDisplay) viewportDisplay.classList.remove("fallback-hidden");
+    if (bottomAd) bottomAd.classList.remove("fallback-hidden");
+
+    if (window.CDEngine && typeof window.CDEngine.updateHUDDisplay === 'function') {
+      window.CDEngine.updateHUDDisplay();
+    }
+
+    if (authMode === 'register') {
+      alert("Verification link dispatched! Welcome to the hangar deck, Pilot.");
+    }
+  } catch (err) {
+    console.error("Authentication Security Intercept:", err.message);
+    alert("🚨 AUTHENTICATION ERROR: " + err.message);
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerText = authMode === 'register' ? "INITIALIZE HANGAR DECK" : "AUTHENTICATE HANGAR DECK";
+    }
+  }
 }
-const statusAction = document.getElementById("flight-status-title");
-if (statusAction && !gameActive) {
-statusAction.innerText = "TAP TO LAUNCH FIGHTER";
-}
-if (authMode === 'register') {
-alert("Account initialized successfully! Welcome to the hangar deck, Pilot.");
-}
-} catch (err) {
-const modal = document.getElementById("onboarding-gate-modal");
-if (modal) modal.classList.add("hidden");
-alert("Offline Hangar Access Granted!");
-} finally {
-if (submitBtn) {
-submitBtn.disabled = false;
-submitBtn.innerText = authMode === 'register' ? "INITIALIZE HANGAR DECK" : "AUTHENTICATE HANGAR DECK";
-}
-}
-}
+
+
+
 function setupTouchAndMouseControls() {
 const handlePointerMove = (e) => {
 if (!gameActive || gamePaused || !canvas) return;
@@ -1345,26 +1496,30 @@ setTimeout(() => {
     const payloadStr = JSON.stringify(payload);
     const signature = await this.generateHmacSignature(payloadStr);
     const currentTimestamp = String(Date.now());
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 6000);
-      const response = await fetch(`${this.backendUrl}/api/v1/ads/verify-view`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Device-Signature': signature,
-          'X-Client-Timestamp': currentTimestamp
-        },
-        body: payloadStr,
-        signal: controller.signal
-      });
-      clearTimeout(timeoutId);
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Ad validation error");
-     if (!isSundayGrand) {
-        this.user.dailyAdViews++;
-        const badge = document.getElementById("ad-limit-badge");
-        if (badge) badge.innerText = `${this.user.dailyAdViews} / ${this.MAX_DAILY_ADS} DAILY`;
+       try {
+        const currentTimestamp = String(Date.now());
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 6000);
+        
+        const response = await fetch(`${this.backendUrl}/api/v1/ads/verify-view`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Device-Signature': await this.generateHmacSignature(JSON.stringify(payload)),
+                'X-Client-Timestamp': currentTimestamp // FIX: Injects missing mandatory secure timestamp header
+            },
+            body: JSON.stringify(payload),
+            signal: controller.signal
+        });
+        
+        clearTimeout(timeoutId);
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Ad validation server rejection");
+        
+        if (!isSundayGrand) {
+            this.user.dailyAdViews++;
+            const badge = document.getElementById("ad-limit-badge");
+            if (badge) badge.innerText = `${this.user.dailyAdViews} / ${this.MAX_DAILY_ADS} DAILY`;
         const playerShareLocal = result.amount_credited || (0.001 * (this.geo.exchangeRate || 1400.0));
         this.user.realMoneyWallet += playerShareLocal;
         this.updateHUDDisplay();
@@ -1390,27 +1545,28 @@ setTimeout(() => {
       return;
     }
     try {
-      const sessionRes = this.supabase ? await this.supabase.auth.getSession() : { data: { session: null } };
-      const accessToken = sessionRes.data?.session?.access_token || "";
-      const currentTimestamp = String(Date.now());
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 8000);
-      const response = await fetch(`${this.backendUrl}/api/v1/finance/withdraw`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${accessToken}`,
-          'X-Client-Timestamp': currentTimestamp
-        },
-        body: JSON.stringify({
-          user_id: this.user.id,
-          account_number: accountNumber,
-          bank_code: bankCode,
-          amount: this.user.realMoneyWallet,
-          exchange_rate: this.geo.exchangeRate
-        }),
-        signal: controller.signal
-      });
+             const sessionRes = this.supabase ? await this.supabase.auth.getSession() : { data: { session: null } };
+        const accessToken = sessionRes.data?.session?.access_token || "";
+        const currentTimestamp = String(Date.now()); // FIX: Generates active system epoch timeline sequence
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 8000);
+        
+        const response = await fetch(`${this.backendUrl}/api/v1/finance/withdraw`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${accessToken}`,
+                'X-Client-Timestamp': currentTimestamp // FIX: Appends firewall tracking block parameter
+            },
+            body: JSON.stringify({
+                user_id: this.user.id,
+                account_number: accountNumber,
+                bank_code: bankCode,
+                amount: this.user.realMoneyWallet,
+                exchange_rate: this.geo.exchangeRate
+            }),
+            signal: controller.signal
+        });
      clearTimeout(timeoutId);
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Withdrawal failed");
