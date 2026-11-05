@@ -134,4 +134,3 @@ self.addEventListener('message', (event) => {
     console.log('⚡ Offline service hardware channel successfully timestamped.');
   }
 });
-
