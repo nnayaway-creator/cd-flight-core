@@ -253,20 +253,28 @@ function togglePasswordVisibility(fieldId, btnElement) {
   }
 }
 async function executeSecurePlayerAuthentication() {
-  // Pull fields from the centralized, standardized DOM input IDs
-  const usernameInput = document.getElementById("reg-username");
   const emailInput = document.getElementById("reg-email");
   const passwordInput = document.getElementById("reg-password");
-  const referralInput = document.getElementById("reg-referral-token");
-
-  const username = usernameInput ? usernameInput.value.trim() : "";
   const email = emailInput ? emailInput.value.trim() : "";
   const password = passwordInput ? passwordInput.value.trim() : "";
-  const referralToken = referralInput ? referralInput.value.trim() : "";
+  
+  let username = "";
+  let referralToken = "";
 
-  // Enforce strict account verification fields for financial platform trust
-  if (!email || !password || (authMode === 'register' && !username)) {
-    alert("Authentication Denied: Please fill in all required profile fields!");
+  if (authMode === 'register') {
+    const usernameInput = document.getElementById("reg-username");
+    const referralInput = document.getElementById("reg-referral-token");
+    username = usernameInput ? usernameInput.value.trim() : "";
+    referralToken = referralInput ? referralInput.value.trim() : "";
+
+    if (!username) {
+      alert("Please fill in all required authentication fields! (Pilot Callsign missing)");
+      return;
+    }
+  }
+
+  if (!email || !password) {
+    alert("Please fill in all required authentication fields! (Email or Passcode missing)");
     return;
   }
 
@@ -277,37 +285,43 @@ async function executeSecurePlayerAuthentication() {
   }
 
   try {
-    const endpoint = authMode === 'register'
-      ? `${window.CDEngine?.backendUrl || 'https://deno.net'}/api/v1/auth/register`
-      : `${window.CDEngine?.backendUrl || 'https://deno.net'}/api/v1/auth/login`;
+    let response;
+    
+    if (authMode === 'register') {
+      // 1. Route user registrations directly to Supabase Native Auth engine
+      response = await window.CDEngine.supabase.auth.signUp({
+        email: email,
+        password: password, // Sent as raw cleartext over secure HTTPS layer
+        options: {
+          data: {
+            username: username,
+            country_code: window.CDEngine?.geo?.countryCode || 'NG',
+            referred_by_token: referralToken || null
+          }
+        }
+      });
+    } else {
+      // 2. Route logins directly to Supabase Native Auth engine
+      response = await window.CDEngine.supabase.auth.signInWithPassword({
+        email: email,
+        password: password
+      });
+    }
 
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 
-        'Content-Type': 'application/json',
-        'X-Client-Timestamp': String(Date.now())
-      },
-      body: JSON.stringify({
-        username,
-        email,
-        password,
-        referral_token: referralToken,
-        country_code: window.CDEngine?.geo?.countryCode || 'NG'
-      })
-    });
+    if (response.error) throw response.error;
 
-    const result = await response.json();
-    if (!response.ok || result.error) throw new Error(result.error || "Hangar deck database rejected credentials.");
-
-    if (window.CDEngine && result.user) {
-      window.CDEngine.user.id = result.user.user_id || result.user.id;
-      window.CDEngine.user.username = result.user.username || username;
-      window.CDEngine.user.realMoneyWallet = parseFloat(result.user.real_money_wallet || 0.00);
+    const sessionUser = response.data?.user;
+    if (window.CDEngine && sessionUser) {
+      window.CDEngine.user.id = sessionUser.id;
+      window.CDEngine.user.username = sessionUser.user_metadata?.username || username || "CD Ace Pilot";
     }
 
     const titleHud = document.getElementById("player-title-hud");
-    if (titleHud) titleHud.innerText = window.CDEngine?.user?.username || username || "CD Ace Pilot";
+    if (titleHud) {
+      titleHud.innerText = window.CDEngine?.user?.username || "CD Ace Pilot";
+    }
 
+    // Unveil layout layer only on zero-error execution status profiles
     const modal = document.getElementById("onboarding-gate-modal");
     if (modal) modal.classList.add("hidden");
 
@@ -327,18 +341,12 @@ async function executeSecurePlayerAuthentication() {
       window.CDEngine.updateHUDDisplay();
     }
 
-    const statusAction = document.getElementById("flight-status-title");
-    if (statusAction && !gameActive) {
-      statusAction.innerText = "TAP TO LAUNCH FIGHTER";
-    }
-
     if (authMode === 'register') {
-      alert("Hangar profile successfully verified! Welcome aboard, Pilot.");
+      alert("Verification link dispatched! Welcome to the hangar deck, Pilot.");
     }
   } catch (err) {
-    // Strictly block account entry if network drops or server rejects authentication
     console.error("Authentication Security Intercept:", err.message);
-    alert("Connection Error: Secure verification failed. Unable to authenticate your account with the database node. Please verify your connection or try again.");
+    alert("🚨 AUTHENTICATION ERROR: " + err.message);
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;
@@ -346,6 +354,47 @@ async function executeSecurePlayerAuthentication() {
     }
   }
 }
+
+// Paste this directly under the closing bracket of executeSecurePlayerAuthentication
+
+async function executePasswordRecoveryRequest() {
+  const emailInput = document.getElementById("recovery-email");
+  const email = emailInput ? emailInput.value.trim() : "";
+  
+  if (!email) {
+    alert("Please enter your registered pilot email address.");
+    return;
+  }
+
+  try {
+    const submitBtn = document.getElementById("btn-send-recovery");
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerText = "SENDING TELEMETRY...";
+    }
+
+    // Route recovery sequences directly to Supabase free GoTrue SMTP infrastructure
+    const { error } = await window.CDEngine.supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + window.location.pathname + '?type=recovery'
+    });
+
+    if (error) throw error;
+
+    alert("Password recovery telemetry sent successfully! Check your inbox for your secure space-fighter activation link.");
+    if (typeof switchAuthView === 'function') switchAuthView('login');
+  } catch (err) {
+    console.error("Recovery Exception Details:", err);
+    alert("Recovery Request Error: " + (err.message || "Failed to dispatch recovery telemetry."));
+  } finally {
+    const submitBtn = document.getElementById("btn-send-recovery");
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerText = "SENDING RECOVERY TELEMETRY";
+    }
+  }
+}
+
+
 function setupCanvas() {
   canvas = document.getElementById('game-canvas');
   if (!canvas) return;
@@ -912,94 +961,12 @@ async function claimNubanWithdrawal() {
     alert("Extraction request dispatched successfully for account: " + acc);
   }
 }
-CDFlightEngine.prototype.dispatchVerifiedAdReward = typeof CDFlightEngine.prototype.dispatchVerifiedAdReward === 'undefined' ? async function(isSundayGrand) {
-  const payload = {
-    user_id: this.user.id,
-    ad_type: isSundayGrand ? 'SUNDAY_GRAND' : 'DAILY_REGIONAL',
-    country_code: this.geo.countryCode,
-    exchange_rate: this.geo.exchangeRate,
-    timestamp: Date.now()
-  };
-  try {
-    const currentTimestamp = String(Date.now());
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 6000);
-    const response = await fetch(`${this.backendUrl}/api/v1/ads/verify-view`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Device-Signature': await this.generateHmacSignature(JSON.stringify(payload)),
-        'X-Client-Timestamp': currentTimestamp
-      },
-      body: JSON.stringify(payload),
-      signal: controller.signal
-    });
-    clearTimeout(timeoutId);
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "Ad validation server rejection");
-    
-    if (!isSundayGrand) {
-      this.user.dailyAdViews++;
-      const badge = document.getElementById("ad-limit-badge");
-      if (badge) badge.innerText = `${this.user.dailyAdViews} / ${this.MAX_DAILY_ADS} DAILY`;
-      
-      // 1. Direct 50/50 ad viewing tracking logic directly credited to realMoneyWallet
-      const playerShareLocal = result.amount_credited || (0.001 * this.geo.exchangeRate);
-      this.user.realMoneyWallet += playerShareLocal;
-      this.updateHUDDisplay();
-      alert(`Tap-To-Earn View Credited!\n+${this.geo.currencySymbol}${playerShareLocal.toFixed(4)} added to your Real Money Wallet.`);
-    } else {
-      alert("Sunday Grand Sweepstakes Ticket Voucher registered successfully under the 30% jackpot allocation rule!");
-    }
-  } catch (err) {
-    console.warn("Edge transaction configuration tracking fault, running standby fallback routing loop:", err);
-    if (!isSundayGrand) {
-      this.user.dailyAdViews++;
-      const playerShareLocal = 0.001 * this.geo.exchangeRate;
-      this.user.realMoneyWallet += playerShareLocal;
-      this.updateHUDDisplay();
-      alert(`Offline Ad Credited!\n+${this.geo.currencySymbol}${playerShareLocal.toFixed(4)} added.`);
-    }
-  }
-} : CDFlightEngine.prototype.dispatchVerifiedAdReward;
-CDFlightEngine.prototype.dispatchWithdrawal = typeof CDFlightEngine.prototype.dispatchWithdrawal === 'undefined' ? async function(accountNumber, bankCode) {
-  const minThresholdLocal = 1.00 * this.geo.exchangeRate;
-  if (this.user.realMoneyWallet < minThresholdLocal) {
-    alert(`Minimum extraction threshold is $1.00 USD equivalent\n(${this.geo.currencySymbol}${minThresholdLocal.toFixed(2)})!`);
-    return;
-  }
-  try {
-    const sessionRes = this.supabase ? await this.supabase.auth.getSession() : { data: { session: null } };
-    const accessToken = sessionRes.data?.session?.access_token || "";
-    const currentTimestamp = String(Date.now());
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 8000);
-    const response = await fetch(`${this.backendUrl}/api/v1/finance/withdraw`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${accessToken}`,
-        'X-Client-Timestamp': currentTimestamp
-      },
-      body: JSON.stringify({
-        user_id: this.user.id,
-        account_number: accountNumber,
-        bank_code: bankCode,
-        amount: this.user.realMoneyWallet,
-        exchange_rate: this.geo.exchangeRate
-      }),
-      signal: controller.signal
-    });
-    clearTimeout(timeoutId);
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "Withdrawal execution error");
-    this.user.realMoneyWallet = result.remaining_balance || 0;
-    this.updateHUDDisplay();
-    alert(`Extraction dispatched successfully via ${result.gateway_routed}!\nRemaining balance: ${this.geo.currencySymbol}${this.user.realMoneyWallet.toFixed(4)}`);
-  } catch (err) {
-    alert(`Extraction dispatch failed: ${err.message}`);
-  }
-} : CDFlightEngine.prototype.dispatchWithdrawal;
+CDFlightEngine.prototype.dispatchVerifiedAdReward = typeof CDFlightEngine.prototype.dispatchVerifiedAdReward === 'undefined' ? async function(isSundayGrand) { // 1. Build the baseline structural payload layout parameters const payload = { user_id: this.user.id, ad_type: isSundayGrand ? 'SUNDAY_GRAND' : 'DAILY_REGIONAL', country_code: this.geo.countryCode, exchange_rate: this.geo.exchangeRate, timestamp: Date.now() }; // 2. Critical Single-Pass Minification: Lock payload into a rigid string representation // This explicitly prevents property re-ordering or whitespace injection discrepancies const payloadStr = JSON.stringify(payload); // 3. Compute signature using the deterministic text primitive const signature = await this.generateHmacSignature(payloadStr); const currentTimestamp = String(Date.now()); try { const controller = new AbortController(); const timeoutId = setTimeout(() => controller.abort(), 6000); // 4. Dispatch identical telemetry strings directly across backend edge layers const response = await fetch(`${this.backendUrl}/api/v1/ads/verify-view`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Device-Signature': signature, 'X-Client-Timestamp': currentTimestamp }, body: payloadStr, // Secure absolute text string binding signal: controller.signal }); clearTimeout(timeoutId); const result = await response.json(); if (!response.ok) throw new Error(result.error || "Ad validation server rejection"); if (!isSundayGrand) { this.user.dailyAdViews++; const badge = document.getElementById("ad-limit-badge"); if (badge) badge.innerText = `${this.user.dailyAdViews} / ${this.MAX_DAILY_ADS} DAILY`; const playerShareLocal = result.amount_credited || (0.001 * this.geo.exchangeRate); this.user.realMoneyWallet += playerShareLocal; this.updateHUDDisplay(); alert(`Tap-To-Earn View Credited!\n+${this.geo.currencySymbol}${playerShareLocal.toFixed(4)} added to your Real Money Wallet.`); } else { alert("Sunday Grand Sweepstakes Ticket Voucher registered successfully under the 30% jackpot allocation rule!"); } }
+catch (err) { console.warn("Edge transaction configuration tracking fault, running standby fallback routing loop:", err); if (!isSundayGrand) { this.user.dailyAdViews++; const playerShareLocal = 0.001 * this.geo.exchangeRate; this.user.realMoneyWallet += playerShareLocal; this.updateHUDDisplay(); alert(`Offline Ad Credited!\n+${this.geo.currencySymbol}${playerShareLocal.toFixed(4)} added.`); } } }
+ CDFlightEngine.prototype.dispatchVerifiedAdReward;
+CDFlightEngine.prototype.dispatchWithdrawal = typeof CDFlightEngine.prototype.dispatchWithdrawal === 'undefined' ? async function dispatchWithdrawal(accountNumber, bankCode) { const minThresholdLocal = 1.00 * this.geo.exchangeRate; if (this.user.realMoneyWallet < minThresholdLocal) { alert(`Minimum extraction threshold is $1.00 USD equivalent\n(${this.geo.currencySymbol}${minThresholdLocal.toFixed(2)})!`); return; } try { // 1. Fetch the active user session directly from Supabase's native GoTrue tracking engine const sessionRes = this.supabase ? await this.supabase.auth.getSession() : { data: { session: null } }; const accessToken = sessionRes.data?.session?.access_token || ""; if (!accessToken) { alert("🔒 Security Error: Active pilot session token could not be verified. Please re-authenticate."); return; } const currentTimestamp = String(Date.now()); const controller = new AbortController(); const timeoutId = setTimeout(() => controller.abort(), 8000); // 2. Dispatch the payment extraction payload directly to your secure back-end infrastructure node const response = await fetch(`${this.backendUrl}/api/v1/finance/withdraw`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${accessToken}`, // Injects the secure, encrypted JSON Web Token 'X-Client-Timestamp': currentTimestamp }, body: JSON.stringify({ user_id: this.user.id, account_number: accountNumber, bank_code: bankCode, amount: this.user.realMoneyWallet, exchange_rate: this.geo.exchangeRate }), signal: controller.signal }); clearTimeout(timeoutId);
+const result = await response.json(); if (!response.ok) throw new Error(result.error || "Withdrawal failed execution query."); this.user.realMoneyWallet = result.remaining_balance || 0; this.updateHUDDisplay(); alert(`Extraction dispatched successfully via ${result.gateway_routed}!\nRemaining balance: ${this.geo.currencySymbol}${this.user.realMoneyWallet.toFixed(4)}`); } catch (err) { alert(`Extraction dispatch failed: ${err.message}`); } }
+ CDFlightEngine.prototype.dispatchWithdrawal;
 CDFlightEngine.prototype.handleAdLoop = typeof CDFlightEngine.prototype.handleAdLoop === 'undefined' ? async function(isSundayGrand) {
   if (!isSundayGrand && this.user.dailyAdViews >= this.MAX_DAILY_ADS) {
     this.user.jetFuel = Math.min(500, this.user.jetFuel + 50);
@@ -1061,3 +1028,4 @@ class RetroAudioSynth {
   }
 }
 window.audioSynth = new RetroAudioSynth();
+
