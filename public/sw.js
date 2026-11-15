@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cd-flight-core-v3.60-global-adstack';
+const CACHE_NAME = 'cd-flight-core-v3.61-libtl-adstack';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
@@ -80,6 +80,7 @@ self.addEventListener('fetch', (event) => {
     url.hostname.includes('doubleclick.net') ||
     url.hostname.includes('esm.sh') ||
     url.hostname.includes('starknet') ||
+    url.hostname.includes('libtl.com') ||
     url.hostname.includes('alwingulla.com') ||
     url.hostname.includes('whephiwums.com') ||
     url.hostname.includes('monetag') ||
@@ -99,6 +100,7 @@ self.addEventListener('fetch', (event) => {
           if (
             event.request.url.includes('googlesyndication') ||
             event.request.url.includes('doubleclick') ||
+            event.request.url.includes('libtl') ||
             event.request.url.includes('alwingulla') ||
             event.request.url.includes('whephiwums') ||
             event.request.url.includes('monetag') ||
