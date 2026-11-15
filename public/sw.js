@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cd-flight-core-v3.52-hardened';
+const CACHE_NAME = 'cd-flight-core-v3.60-global-adstack';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
@@ -6,7 +6,7 @@ const ASSETS_TO_CACHE = [
   '/manifest.json',
   '/icon-180.png',
   '/icon-192.png',
-  '/Icon-512.png'
+  '/icon-512.png'
 ];
 
 // Instantly captures and pins core game files into local machine memory channels
@@ -47,7 +47,6 @@ self.addEventListener('fetch', (event) => {
     url.hostname.includes('deno.net') ||
     url.hostname.includes('ipapi.co')
   ) {
-    // Apply a fail-fast controller mechanism to prevent severe thread hangs on startup geolocation nodes
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 3500);
 
@@ -72,32 +71,57 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // STRATEGY TIER 2: PUBLIC THIRD-PARTY CONTENT & CDNs (STALE-WHILE-REVALIDATE WITH FAST ESCAPE)
+  // STRATEGY TIER 2: PUBLIC THIRD-PARTY CONTENT, AD SDKS & CDNs (STALE-WHILE-REVALIDATE WITH FAST ESCAPE)
   if (
+    url.hostname.includes('telegram.org') ||
     url.hostname.includes('tailwindcss.com') ||
     url.hostname.includes('jsdelivr.net') ||
-    url.hostname.includes('yandex.ru') ||
-    url.hostname.includes('googlesyndication.com')
+    url.hostname.includes('googlesyndication.com') ||
+    url.hostname.includes('doubleclick.net') ||
+    url.hostname.includes('esm.sh') ||
+    url.hostname.includes('starknet') ||
+    url.hostname.includes('alwingulla.com') ||
+    url.hostname.includes('whephiwums.com') ||
+    url.hostname.includes('monetag') ||
+    url.hostname.includes('adsgram.ai') ||
+    url.hostname.includes('highperformanceformat.com') ||
+    url.hostname.includes('effectivegatecpm.com')
   ) {
     event.respondWith(
       caches.match(event.request).then((cachedResponse) => {
-        const fetchPromise = fetch(event.request)
-          .then((networkResponse) => {
-            if (networkResponse && networkResponse.status === 200) {
-              const cacheCopy = networkResponse.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, cacheCopy));
-            }
-            return networkResponse;
-          })
-          .catch(() => {
-            // Instant non-blocking safe backup layout vectors to bypass advertising initialization lockups
-            if (event.request.url.includes('googlesyndication') || event.request.url.includes('yandex')) {
-              return new Response('/* Ads Connection Offline Matrix Buffering */', {
-                headers: { 'Content-Type': 'text/javascript' }
-              });
-            }
-            return null;
-          });
+        const fetchPromise = fetch(event.request).then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const cacheCopy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, cacheCopy));
+          }
+          return networkResponse;
+        }).catch(() => {
+          if (
+            event.request.url.includes('googlesyndication') ||
+            event.request.url.includes('doubleclick') ||
+            event.request.url.includes('alwingulla') ||
+            event.request.url.includes('whephiwums') ||
+            event.request.url.includes('monetag') ||
+            event.request.url.includes('adsgram') ||
+            event.request.url.includes('highperformanceformat') ||
+            event.request.url.includes('effectivegatecpm')
+          ) {
+            return new Response('/* Ads Connection Offline Matrix Buffering */', {
+              headers: { 'Content-Type': 'text/javascript' }
+            });
+          }
+          if (
+            event.request.url.includes('starknet') ||
+            event.request.url.includes('esm.sh') ||
+            event.request.url.includes('telegram.org')
+          ) {
+            return new Response('/* Web3/TMA Framework Network Offline Node State Buffer */', {
+              headers: { 'Content-Type': 'text/javascript' }
+            });
+          }
+          return new Response('', { status: 204 });
+        });
+
         return cachedResponse || fetchPromise;
       })
     );
@@ -121,7 +145,7 @@ self.addEventListener('fetch', (event) => {
         return networkResponse;
       });
     }).catch(() => {
-      if (event.request.mode === 'navigate') {
+      if (event.request.mode === 'navigate' && !url.pathname.startsWith('/api/')) {
         return caches.match('/index.html');
       }
     })
