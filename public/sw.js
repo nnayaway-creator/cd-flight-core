@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cd-flight-core-v3.61-libtl-adstack';
+const CACHE_NAME = 'cd-flight-core-v3.62-prod';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
@@ -160,4 +160,3 @@ self.addEventListener('message', (event) => {
     console.log('⚡ Offline service hardware channel successfully timestamped.');
   }
 });
-
