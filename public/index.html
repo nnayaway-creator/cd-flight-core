@@ -11,14 +11,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#f59e0b">
 
-<script src="https://telegram.org"></script>
-<script src="https://tailwindcss.com"></script>
-<script src="https://jsdelivr.net"></script>
-<!-- UNIFIED GLOBAL AD STACK: MONETAG + ADSGRAM + ADSTERRA + WEB-ONLY GOOGLE ADSENSE -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- UNIFIED GLOBAL AD STACK -->
 <meta name="monetag" content="3c206b05b8ac89a01d9a4b285071ceb1">
-
-<script src='//libtl.com/sdk.js' data-zone='12268390' data-sdk='show_12268390'></script>
-<script src="https://adsgram.ai" async></script>
+<script src="https://libtl.com/sdk.js" data-zone="12268390" data-sdk="show_12268390"></script>
+<script src="https://sad.adsgram.ai/js/sad.min.js" async></script>
 <script>
   window.monetagZoneId = 12268390';
   window.adsgramBlockId = "59836"; // Paste Adsgram Block ID (e.g. "int-1234")
@@ -32,7 +31,8 @@
     const adsenseScript = document.createElement("script");
     adsenseScript.async = true;
     adsenseScript.crossOrigin = "anonymous";
-    adsenseScript.src = `https://googlesyndication.com{window.adsenseClientId}`;
+    adsenseScript.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=$
+{window.adsenseClientId}`;
     document.head.appendChild(adsenseScript);
   }
 </script>
