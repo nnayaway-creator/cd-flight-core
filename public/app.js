@@ -85,7 +85,7 @@ class CDFlightEngine {
         this.geo.exchangeRate = data.exchangeRate || 1.00;
         this.geo.banks = data.banks || [];
         if (data.states && data.states.length > 0) {
- this.geo.regionName = Array.isArray(data.states) ? data.states[0] : data.states;
+this.geo.regionName = Array.isArray(data.states) ? data.states[0] : data.states;
 }
         localStorage.setItem('cd_cached_country_code', this.geo.countryCode);
         localStorage.setItem('cd_cached_region_name', this.geo.regionName);
@@ -625,23 +625,18 @@ function toggleGamePause() {
 
 
 function shareTmaReferralLink() {
- const userId = window.CDEngine?.user?.id || "";
- if (isTelegramMiniApp && window.Telegram?.WebApp?.openTelegramLink) {
- const botAppLink = `https://t.me/cd_space_fighter_bot/app?startapp=$
-{encodeURIComponent(userId)}`;
- const shareText = encodeURIComponent("🚀 Join me in CD Space Fighter Arcade & earn daily micro-
-income rewards!");
- window.Telegram.WebApp.openTelegramLink(`https://t.me/share/url?url=$
-{encodeURIComponent(botAppLink)}&text=${shareText}`);
- } else {
- const webLink = `${window.location.origin}${window.location.pathname}?ref=$
-{encodeURIComponent(userId)}`;
- if (navigator.clipboard) {
- navigator.clipboard.writeText(webLink);
- alert("Web Pilot Referral Link copied to clipboard:
-" + webLink);
- }
- }
+const userId = window.CDEngine?.user?.id || "";
+if (isTelegramMiniApp && window.Telegram?.WebApp?.openTelegramLink) {
+const botLink = `https://t.me/cd_space_fighter_bot/app?startapp=${encodeURIComponent(userId)}`;
+const shareText = encodeURIComponent("🚀 Join me in CD Space Fighter Arcade & earn daily micro-income rewards!");
+window.Telegram.WebApp.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(botLink)}&text=${shareText}`);
+} else {
+const webLink = `${window.location.origin}${window.location.pathname}?ref=${encodeURIComponent(userId)}`;
+if (navigator.clipboard) {
+navigator.clipboard.writeText(webLink);
+alert("Web Pilot Referral Link copied to clipboard:\n" + webLink);
+}
+}
 }
 
 
@@ -1517,7 +1512,9 @@ CDFlightEngine.prototype.handleAdLoop = async function(isSundayGrand) {
   };
 
   // TIER 1: MONETAG UNIVERSAL REWARDED INTERSTITIAL (VERCEL WEB + TELEGRAM)
-  const monetagFn = window[`show_${window.monetagZoneId || 9284715}`] || window.show_9284715;
+  const monetagFn = window[`show_${window.monetagZoneId || 12268390
+}`] || window.show_12268390
+;
   if (typeof monetagFn === "function") {
     try {
       await monetagFn();
@@ -1591,5 +1588,3 @@ class RetroAudioSynth {
   }
 }
 window.audioSynth = new RetroAudioSynth();
-
-
