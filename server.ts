@@ -1,4 +1,4 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { serve } from import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { RpcProvider, Account, num } from "https://esm.sh/starknet@6.11.0";
 
@@ -917,7 +917,6 @@ serve(async (req: Request) => {
         if (gatewayToUse === "PAYSTACK") {
           const selectedBankObj = jurisdiction.banks.find(b => String(b.value).trim() === String(bank_code).trim());
           const recipientType = selectedBankObj?.type || "nuban";
-
           const recipientRes = await fetch("https://api.paystack.co/transferrecipient", {
             method: "POST",
             headers: {
@@ -932,15 +931,12 @@ serve(async (req: Request) => {
               currency: jurisdiction.currencyCode
             })
           });
-
           const recipientData = await recipientRes.json();
           if (!recipientRes.ok || !recipientData.status) {
             throw new Error(recipientData.message || "Failed to finalize Paystack transfer recipient validation.");
           }
-
           const recipientCode = recipientData.data.recipient_code;
           const minorUnitsAmount = Math.round(Number(amount) * 100);
-
           const transferRes = await fetch("https://api.paystack.co/transfer", {
             method: "POST",
             headers: {
@@ -1096,4 +1092,3 @@ await supabase.from("leaderboard")
         { status: 200, headers: CORS_HEADERS }
       );
     }
-
