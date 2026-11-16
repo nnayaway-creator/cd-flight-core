@@ -1,6 +1,6 @@
-import { serve } from "https://deno.land";
-import { createClient } from "https://esm.sh";
-import { RpcProvider, Account, num } from "https://esm.sh";
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { RpcProvider, Account, num } from "https://esm.sh/starknet@6.11.0";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -918,7 +918,7 @@ serve(async (req: Request) => {
           const selectedBankObj = jurisdiction.banks.find(b => String(b.value).trim() === String(bank_code).trim());
           const recipientType = selectedBankObj?.type || "nuban";
 
-          const recipientRes = await fetch("https://paystack.co", {
+          const recipientRes = await fetch("https://api.paystack.co/transferrecipient", {
             method: "POST",
             headers: {
               "Authorization": `Bearer ${Deno.env.get("PAYSTACK_SECRET_KEY")}`,
@@ -941,7 +941,7 @@ serve(async (req: Request) => {
           const recipientCode = recipientData.data.recipient_code;
           const minorUnitsAmount = Math.round(Number(amount) * 100);
 
-          const transferRes = await fetch("https://paystack.co", {
+          const transferRes = await fetch("https://api.paystack.co/transfer", {
             method: "POST",
             headers: {
               "Authorization": `Bearer ${Deno.env.get("PAYSTACK_SECRET_KEY")}`,
@@ -963,7 +963,7 @@ serve(async (req: Request) => {
           // Extensible slot for Stripe Connect / PayPal Payouts API integration
           const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
           if (!stripeKey) throw new Error("Stripe payout gateway is queued for activation. Please select Flutterwave or Starknet USDC.");
-          const stripeRes = await fetch("https://stripe.com", {
+          const stripeRes = await fetch("https://api.stripe.com/v1/transfers", {
             method: "POST",
             headers: {
               "Authorization": `Bearer ${stripeKey}`,
@@ -980,7 +980,7 @@ serve(async (req: Request) => {
           responseOk = stripeRes.ok && Boolean(responseData.id);
           if (!responseOk) throw new Error(responseData.error?.message || "Stripe transfer dispatch failed.");
         } else {
-          const transferRes = await fetch("https://flutterwave.com", {
+          const transferRes = await fetch("https://api.flutterwave.com/v3/transfers", {
             method: "POST",
             headers: {
               "Authorization": `Bearer ${Deno.env.get("FLUTTERWAVE_SECRET_KEY")}`,
