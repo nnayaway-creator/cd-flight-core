@@ -19,7 +19,7 @@
 <script src="https://libtl.com/sdk.js" data-zone="12268390" data-sdk="show_12268390"></script>
 <script src="https://sad.adsgram.ai/js/sad.min.js" async></script>
 <script>
-  window.monetagZoneId = 12268390';
+  window.monetagZoneId = “12268390”;
   window.adsgramBlockId = "59836"; // Paste Adsgram Block ID (e.g. "int-1234")
   window.adsterraSmartLinkUrl = "https://araplhn.org/4/fa3866421633244cf00e2f853cedf158"; // Paste Adsterra Direct Link URL
   window.adsenseClientId = "ca-pub-5872826506902035"; // Paste Google AdSense Publisher ID
@@ -31,8 +31,7 @@
     const adsenseScript = document.createElement("script");
     adsenseScript.async = true;
     adsenseScript.crossOrigin = "anonymous";
-    adsenseScript.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=$
-{window.adsenseClientId}`;
+    adsenseScript.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${window.adsenseClientId}`;
     document.head.appendChild(adsenseScript);
   }
 </script>
