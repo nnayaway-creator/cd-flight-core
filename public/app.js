@@ -60,7 +60,7 @@ class CDFlightEngine {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 4000);
-      const ipRes = await fetch('https://ipapi.co', { signal: controller.signal });
+      const ipRes = await fetch('https://ipapi.co/json/', { signal: controller.signal });
       clearTimeout(timeoutId);
       if (ipRes.ok) {
         const ipData = await ipRes.json();
@@ -85,8 +85,8 @@ class CDFlightEngine {
         this.geo.exchangeRate = data.exchangeRate || 1.00;
         this.geo.banks = data.banks || [];
         if (data.states && data.states.length > 0) {
-          this.geo.regionName = data.states || data.states;
-        }
+ this.geo.regionName = Array.isArray(data.states) ? data.states[0] : data.states;
+}
         localStorage.setItem('cd_cached_country_code', this.geo.countryCode);
         localStorage.setItem('cd_cached_region_name', this.geo.regionName);
         localStorage.setItem('cd_cached_banks', JSON.stringify(this.geo.banks));
@@ -623,20 +623,27 @@ function toggleGamePause() {
   }
 }
 
+
 function shareTmaReferralLink() {
-  const userId = window.CDEngine?.user?.id || "";
-  if (isTelegramMiniApp && window.Telegram?.WebApp?.openTelegramLink) {
-    const botLink = `http://t.me/cd_space_fighter_bot`;
-    const shareText = encodeURIComponent("🚀 Join me in CD Space Fighter Arcade & earn daily micro-income rewards!");
-    window.Telegram.WebApp.openTelegramLink(`https://t.me{encodeURIComponent(botLink)}&text=${shareText}`);
-  } else {
-    const webLink = `${window.location.origin}${window.location.pathname}?ref=${encodeURIComponent(userId)}`;
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(webLink);
-      alert("Web Pilot Referral Link copied to clipboard:\n" + webLink);
-    }
-  }
+ const userId = window.CDEngine?.user?.id || "";
+ if (isTelegramMiniApp && window.Telegram?.WebApp?.openTelegramLink) {
+ const botAppLink = `https://t.me/cd_space_fighter_bot/app?startapp=$
+{encodeURIComponent(userId)}`;
+ const shareText = encodeURIComponent("🚀 Join me in CD Space Fighter Arcade & earn daily micro-
+income rewards!");
+ window.Telegram.WebApp.openTelegramLink(`https://t.me/share/url?url=$
+{encodeURIComponent(botAppLink)}&text=${shareText}`);
+ } else {
+ const webLink = `${window.location.origin}${window.location.pathname}?ref=$
+{encodeURIComponent(userId)}`;
+ if (navigator.clipboard) {
+ navigator.clipboard.writeText(webLink);
+ alert("Web Pilot Referral Link copied to clipboard:
+" + webLink);
+ }
+ }
 }
+
 
 
 function runCanvasGameLoop() {
