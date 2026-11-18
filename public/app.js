@@ -355,10 +355,17 @@ async function executeSecurePlayerAuthentication() {
     submitBtn.innerText = "PROCESSING SECURITY PATHS...";
   }
 
-  try {
-    if (!window.CDEngine?.supabase) {
-      throw new Error("Supabase authentication engine uninitialized.");
-    }
+    try {",
+            if (!window.CDEngine?.supabase && window.supabase && typeof window.supabase.createClient === 'function') {",
+              window.CDEngine.supabase = window.supabase.createClient(",
+                \"https://uywlwejnkjurmwlmlkbm.supabase.co\",",
+                \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV5d2x3ZWpua2p1cm13bG1sa2JtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI3NTcxMTEsImV4cCI6MjEwODMzMzExMX0.vDNLM-MufxaMBnd7-XwmDmlV27OSBj4tdGffEU7AzZI\"",
+              );",
+            }",
+            if (!window.CDEngine?.supabase) {",
+              throw new Error(\"Supabase authentication engine uninitialized.\");",
+            }
+
 
     let response;
     if (authMode === 'register') {
@@ -1588,3 +1595,5 @@ class RetroAudioSynth {
   }
 }
 window.audioSynth = new RetroAudioSynth();
+
+
