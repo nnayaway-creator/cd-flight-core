@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cd-flight-core-v3.62-prod';
+"const CACHE_NAME = 'cd-flight-core-v3.63-auth-fix';"
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
