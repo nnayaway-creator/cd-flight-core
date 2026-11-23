@@ -1,602 +1,912 @@
-class CDFlightEngine {
-  constructor() {
-    this.backendUrl = "https://cd-flight-core.nnayaway-creator.deno.net";
-    try {
-      this.supabase = window.supabase && typeof window.supabase.createClient === 'function'
-        ? window.supabase.createClient("https://uywlwejnkjurmwlmlkbm.supabase.co", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV5d2x3ZWpua2p1cm13bG1sa2JtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI3NTcxMTEsImV4cCI6MjEwODMzMzExMX0.vDNLM-MufxaMBnd7-XwmDmlV27OSBj4tdGffEU7AzZI")
-        : null;
-    } catch (e) {
-      this.supabase = null;
-    }
-    this.user = {
-      id: "user-" + Math.random().toString(36).substring(2, 9),
-      username: "CD Ace Pilot",
-      realMoneyWallet: 0.0000,
-      jetFuel: 500,
-      dailyAdViews: 0
-    };
-    this.geo = {
-      countryCode: "US",
-      currencySymbol: "$",
-      currencyCode: "USD",
-      exchangeRate: 1.00,
-      regionName: "Global Node",
-      banks: []
-    };
-    this.MAX_DAILY_ADS = 5;
-    setTimeout(() => {
-      this.initializeGeoLocationAndFintech();
-    }, 0);
-  }
 
-  async initializeGeoLocationAndFintech() {
-    const cachedCountry = localStorage.getItem('cd_cached_country_code');
-    const cachedRegion = localStorage.getItem('cd_cached_region_name');
-    const cachedBanks = localStorage.getItem('cd_cached_banks');
-    if (cachedCountry && cachedRegion && cachedBanks) {
-      try {
-        this.geo.countryCode = cachedCountry;
-        this.geo.regionName = cachedRegion;
-        this.geo.banks = JSON.parse(cachedBanks);
-        const currentCurrencyData = COUNTRY_CURRENCY_MAP[this.geo.countryCode] || COUNTRY_CURRENCY_MAP["US"];
-        this.geo.currencySymbol = currentCurrencyData.symbol;
-        this.geo.currencyCode = currentCurrencyData.name;
-        this.geo.exchangeRate = currentCurrencyData.baselineAmount || 1.00;
-        if (typeof applyAutomaticGeoAndCurrencyLock === 'function') {
-          applyAutomaticGeoAndCurrencyLock(this.geo.countryCode, this.geo.regionName, this.geo.banks);
-        }
-        this.updateHUDDisplay();
-        this.hydrateLivePoolMetrics();
-      } catch (cacheErr) {
-        await this.fetchNetworkGeoMetadata();
-      }
-    } else {
-      await this.fetchNetworkGeoMetadata();
-    }
-  }
+/* ==========================================================================
+   CD FLIGHT CORE — TELEGRAM MINI APP & STARKNET MAINNET (SN_MAIN) ENGINE
+   100% Web3-Only (Telegram initData + Starknet Mainnet USDC/STRK)
+   18 Stages • 18 Bosses (Major Bosses on Stages 6, 12, 18) • Tiered HP
+   ========================================================================== */
 
-  async fetchNetworkGeoMetadata() {
-    let detectedCountry = "US";
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 4000);
-      const ipRes = await fetch('https://ipapi.co/json/', { signal: controller.signal });
-      clearTimeout(timeoutId);
-      if (ipRes.ok) {
-        const ipData = await ipRes.json();
-        if (ipData && ipData.country_code) {
-          detectedCountry = ipData.country_code.toUpperCase();
-        }
-      }
-    } catch (ipErr) {
-      console.warn("IP geolocation fallback to US:", ipErr);
-    }
+const BACKEND_EDGE_URL = "https://cd-flight-core.nnayaway-creator.deno.net";
+const SUPABASE_URL = "https://uywlwejnkjurmwlmlkbm.supabase.co";
+const SUPABASE_ANON_KEY =
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV5d2x3ZWpua2p1cm13bG1sa2JtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI3NTcxMTEsImV4cCI6MjEwODMzMzExMX0.vDNLM-MufxaMBnd7-XwmDmlV27OSBj4tdGffEU7AzZI";
 
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 4000);
-      const res = await fetch(`${this.backendUrl}/api/v1/meta/location-data?country=${detectedCountry}`, { signal: controller.signal });
-      clearTimeout(timeoutId);
-      const data = await res.json();
-      if (data.success) {
-        this.geo.countryCode = data.countryCode;
-        this.geo.currencySymbol = data.currencySymbol || "$";
-        this.geo.currencyCode = data.currencyCode || "USD";
-        this.geo.exchangeRate = data.exchangeRate || 1.00;
-        this.geo.banks = data.banks || [];
-        if (data.states && data.states.length > 0) {
-this.geo.regionName = Array.isArray(data.states) ? data.states[0] : data.states;
-}
-        localStorage.setItem('cd_cached_country_code', this.geo.countryCode);
-        localStorage.setItem('cd_cached_region_name', this.geo.regionName);
-        localStorage.setItem('cd_cached_banks', JSON.stringify(this.geo.banks));
-      }
-    } catch (e) {
-      console.warn("Edge metadata offline, using default templates:", e);
-    }
+const STARKNET_NETWORK_ID = "SN_MAIN";
+const STARKNET_USDC_CONTRACT =
+  "0x053c91253bc9682c04929ca02ed00b3e423f6710d2ee7e0d5ebb06c3cc4b7fff";
+const STARKNET_STRK_CONTRACT =
+  "0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d";
+const MIN_WITHDRAWAL_USD = 1.0;
+const DAILY_POOL_TICKET_CAP = 5;
 
-    if (typeof applyAutomaticGeoAndCurrencyLock === 'function') {
-      applyAutomaticGeoAndCurrencyLock(this.geo.countryCode, this.geo.regionName, this.geo.banks);
-    }
-    this.updateHUDDisplay();
-    this.hydrateLivePoolMetrics();
-  }
-
-  async hydrateLivePoolMetrics() {
-    if (!this.supabase) return;
-    try {
-      const { data: globalState } = await this.supabase
-        .from('global_lottery_state')
-        .select('accumulated_jackpot_naira')
-        .single();
-      const { data: statePools } = await this.supabase
-        .from('daily_state_lottery_pools')
-        .select('accumulated_ad_naira');
-
-      const displayRate = isTelegramMiniApp ? 1.0 : (this.geo.exchangeRate || 1.0);
-      const prefix = isTelegramMiniApp ? "STRK " : this.geo.currencySymbol;
-
-      const regionalAmountNode = document.getElementById("pool-regional-amount");
-      if (statePools && regionalAmountNode) {
-        const totalStateUsd = statePools.reduce((sum, item) => sum + parseFloat(item.accumulated_ad_naira || 0), 0);
-        const convertedState = totalStateUsd * displayRate;
-        regionalAmountNode.innerText = prefix + convertedState.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      }
-
-      const nationalAmountNode = document.getElementById("pool-national-amount");
-      if (globalState && nationalAmountNode) {
-        const totalJackpotUsd = parseFloat(globalState.accumulated_jackpot_naira || 0);
-        const convertedJackpot = totalJackpotUsd * displayRate;
-        nationalAmountNode.innerText = prefix + convertedJackpot.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      }
-    } catch (err) {
-      console.warn("Live pool hydration skipped:", err);
-    }
-  }
-
-  updateHUDDisplay() {
-    const walletHud = document.getElementById("hud-settlement-balance");
-    if (walletHud) {
-      if (window.Telegram?.WebApp && isTelegramMiniApp) {
-        walletHud.innerText = `STRK ${this.user.realMoneyWallet.toFixed(4)}`;
-      } else {
-        walletHud.innerText = `${this.geo.currencySymbol}${this.user.realMoneyWallet.toFixed(4)}`;
-      }
-    }
-  }
-}
-const COUNTRY_CURRENCY_MAP = {
-  "NG": { symbol: "₦", name: "NGN", baselineAmount: 1400.00, baselineStr: "₦1,400", banks: [{ value: "058", name: "GTBank" }, { value: "011", name: "First Bank" }, { value: "999992", name: "OPay" }, { value: "999991", name: "PalmPay" }, { value: "100004", name: "Moniepoint MFB" }, { value: "50606", name: "Kuda Bank" }] },
-  "GH": { symbol: "GH₵", name: "GHS", baselineAmount: 15.00, baselineStr: "GH₵15.00", banks: [{ value: "MTN_MOMO", name: "MTN MoMo Express" }, { value: "TELECEL", name: "Telecel Cash" }, { value: "GCB", name: "GCB Bank Limited" }] },
-  "KE": { symbol: "KSh", name: "KES", baselineAmount: 130.00, baselineStr: "KSh130.00", banks: [{ value: "MPESA", name: "Safaricom M-Pesa" }, { value: "EQUITY", name: "Equity Bank Kenya" }, { value: "KCB", name: "KCB Bank" }] },
-  "ZA": { symbol: "R", name: "ZAR", baselineAmount: 18.50, baselineStr: "R18.50", banks: [{ value: "FNB", name: "First National Bank" }, { value: "ABSA", name: "ABSA Bank" }, { value: "CAPITEC", name: "Capitec Bank" }] },
-  "EG": { symbol: "E£", name: "EGP", baselineAmount: 48.50, baselineStr: "E£48.50", banks: [{ value: "CIB", name: "Commercial International Bank" }, { value: "VODAFONE_CASH", name: "Vodafone Cash Egypt" }, { value: "BM", name: "Banque Misr" }] },
-  "UG": { symbol: "USh", name: "UGX", baselineAmount: 3700.00, baselineStr: "USh3,700", banks: [{ value: "MTN_UG", name: "MTN MoMo Uganda" }, { value: "AIRTEL_UG", name: "Airtel Money Uganda" }, { value: "STANBIC_UG", name: "Stanbic Bank Uganda" }] },
-  "TZ": { symbol: "TSh", name: "TZS", baselineAmount: 2700.00, baselineStr: "TSh2,700", banks: [{ value: "VODA_MPESA_TZ", name: "Vodacom M-Pesa Tanzania" }, { value: "CRDB", name: "CRDB Bank" }] },
-  "RW": { symbol: "FRw", name: "RWF", baselineAmount: 1350.00, baselineStr: "FRw1,350", banks: [{ value: "MTN_RW", name: "MTN MoMo Rwanda" }, { value: "BK", name: "Bank of Kigali" }, { value: "AIRTEL_RW", name: "Airtel Money Rwanda" }] },
-  "BR": { symbol: "R$", name: "BRL", baselineAmount: 5.70, baselineStr: "R$5.70", banks: [{ value: "PIX", name: "PIX Instant Transfer Vector" }, { value: "NUBANK", name: "Nubank Brazil" }, { value: "ITA_BR", name: "Itaú Unibanco" }] },
-  "IN": { symbol: "₹", name: "INR", baselineAmount: 83.50, baselineStr: "₹83.50", banks: [{ value: "UPI", name: "UPI Instant Gateway Node" }, { value: "SBI", name: "State Bank of India" }] },
-  "CA": { symbol: "CA$", name: "CAD", baselineAmount: 1.35, baselineStr: "CA$1.35", banks: [{ value: "INTERAC", name: "Interac e-Transfer" }, { value: "TD_CA", name: "TD Bank" }] },
-  "DE": { symbol: "€", name: "EUR", baselineAmount: 0.92, baselineStr: "€0.92", banks: [{ value: "SEPA_INSTANT", name: "SEPA Instant Transfer" }, { value: "DEUTSCHE_BANK", name: "Deutsche Bank" }] },
-  "US": { symbol: "$", name: "USD", baselineAmount: 1.00, baselineStr: "$1.00", banks: [{ value: "STRIPE", name: "Stripe ACH Deposit" }, { value: "PAYPAL", name: "PayPal Transfer" }] },
-  "GB": { symbol: "£", name: "GBP", baselineAmount: 0.78, baselineStr: "£0.78", banks: [{ value: "FPS", name: "UK Faster Payments System" }, { value: "BARCLAYS_UK", name: "Barclays Bank UK" }] }
+const NATION_STATE_CATALOG = {
+  NG: {
+    countryCode: "NG",
+    countryName: "Nigeria",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "AN", stateName: "Anambra State" },
+      { stateCode: "LA", stateName: "Lagos State" },
+      { stateCode: "KN", stateName: "Kano State" },
+      { stateCode: "FC", stateName: "Abuja FCT" },
+    ],
+  },
+  US: {
+    countryCode: "US",
+    countryName: "United States",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "CA", stateName: "California" },
+      { stateCode: "NY", stateName: "New York" },
+      { stateCode: "TX", stateName: "Texas" },
+    ],
+  },
+  GH: {
+    countryCode: "GH",
+    countryName: "Ghana",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "AA", stateName: "Greater Accra" },
+      { stateCode: "AH", stateName: "Ashanti Region" },
+    ],
+  },
+  KE: {
+    countryCode: "KE",
+    countryName: "Kenya",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "30", stateName: "Nairobi County" },
+      { stateCode: "21", stateName: "Mombasa County" },
+    ],
+  },
+  ZA: {
+    countryCode: "ZA",
+    countryName: "South Africa",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "GP", stateName: "Gauteng" },
+      { stateCode: "WC", stateName: "Western Cape" },
+    ],
+  },
+  GB: {
+    countryCode: "GB",
+    countryName: "United Kingdom",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "LND", stateName: "London Core" },
+      { stateCode: "MAN", stateName: "Manchester" },
+    ],
+  },
+  DE: {
+    countryCode: "DE",
+    countryName: "Germany",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "BE", stateName: "Berlin Core" },
+      { stateCode: "BY", stateName: "Bavaria" },
+    ],
+  },
+  CA: {
+    countryCode: "CA",
+    countryName: "Canada",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "ON", stateName: "Ontario" },
+      { stateCode: "BC", stateName: "British Columbia" },
+    ],
+  },
+  BR: {
+    countryCode: "BR",
+    countryName: "Brazil",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "SP", stateName: "Sao Paulo" },
+      { stateCode: "RJ", stateName: "Rio de Janeiro" },
+    ],
+  },
+  IN: {
+    countryCode: "IN",
+    countryName: "India",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "MH", stateName: "Maharashtra" },
+      { stateCode: "DL", stateName: "Delhi Core" },
+    ],
+  },
 };
 
-let canvas, ctx;
-window.CDEngine = new CDFlightEngine();
-let gameActive = false;
-let gamePaused = false;
-let gameLoopId = null;
-let liveScore = 0;
-let arcadeCash = parseInt(localStorage.getItem('cd_jet_arcade_cash') || '0', 10);
-let highScore = parseInt(localStorage.getItem('cd_jet_highscore') || '0', 10);
-let jetX = 150;
-let jetY = 340;
-let bullets = [];
-let entities = [];
-let particles = [];
-let stars = [];
-let floatingTexts = [];
-let weaponMode = 'PLASMA';
-let shieldActive = false;
-let spawnFrameCounter = 0;
-let gameSessionStartTime = 0;
-let momentumSpeed = 2.0;
-let currentStage = 1;
-let lastAnnouncedStage = 0;
-let stageBanner = { text: "", alpha: 0, yOffset: 0 };
-let screenShakeFrames = 0;
-let sheetExpanded = false;
-let authMode = 'login';
-let userRegionalTickets = 0;
-let userNationalTickets = 0;
-let remainingDailyTickets = 5;
-let activeCurrencySymbol = '$';
-let currentCurrencyData = COUNTRY_CURRENCY_MAP["US"];
+const STAGE_ENEMY_PROFILES = [
+  { stage: 1, escortName: "Ion Dart", vanguardName: "Relay Skiff", color: "#38bdf8", escortHull: "DART", vanguardHull: "SKIFF", fireMode: "SINGLE" },
+  { stage: 2, escortName: "Slag Striker", vanguardName: "Cinder Pod", color: "#22d3ee", escortHull: "WEDGE", vanguardHull: "POD", fireMode: "SINGLE" },
+  { stage: 3, escortName: "Gyre Interceptor", vanguardName: "Drift Spinner", color: "#818cf8", escortHull: "DART", vanguardHull: "SPINNER", fireMode: "AIM" },
+  { stage: 4, escortName: "Helios Seeker", vanguardName: "Flare Drone", color: "#f59e0b", escortHull: "WEDGE", vanguardHull: "POD", fireMode: "TWIN" },
+  { stage: 5, escortName: "Miasma Raider", vanguardName: "Rift Stalker", color: "#fb7185", escortHull: "DART", vanguardHull: "SPINNER", fireMode: "AIM" },
+  { stage: 6, escortName: "Citadel Sentinel", vanguardName: "Aegis Probe", color: "#ef4444", escortHull: "WEDGE", vanguardHull: "SKIFF", fireMode: "TWIN" },
+  { stage: 7, escortName: "Cryo Lancer", vanguardName: "Rime Wasp", color: "#34d399", escortHull: "DART", vanguardHull: "POD", fireMode: "SINGLE" },
+  { stage: 8, escortName: "Shroud Wraith", vanguardName: "Mirage Node", color: "#a78bfa", escortHull: "DART", vanguardHull: "SPINNER", fireMode: "AIM" },
+  { stage: 9, escortName: "Magma Crusher", vanguardName: "Pyro Hopper", color: "#f97316", escortHull: "WEDGE", vanguardHull: "POD", fireMode: "TWIN" },
+  { stage: 10, escortName: "Umbra Reaver", vanguardName: "Corona Drone", color: "#ec4899", escortHull: "DART", vanguardHull: "SPINNER", fireMode: "TWIN" },
+  { stage: 11, escortName: "Nether Corsair", vanguardName: "Abyss Skiff", color: "#14b8a6", escortHull: "WEDGE", vanguardHull: "SKIFF", fireMode: "AIM" },
+  { stage: 12, escortName: "Cipher Enforcer", vanguardName: "ZK Seeker", color: "#dc2626", escortHull: "DART", vanguardHull: "SPINNER", fireMode: "TWIN" },
+  { stage: 13, escortName: "Aether Strider", vanguardName: "Flux Wasp", color: "#60a5fa", escortHull: "DART", vanguardHull: "POD", fireMode: "AIM" },
+  { stage: 14, escortName: "Astral Vindicator", vanguardName: "Starlight Core", color: "#c084fc", escortHull: "WEDGE", vanguardHull: "SPINNER", fireMode: "TWIN" },
+  { stage: 15, escortName: "Titan Vanguard", vanguardName: "Forge Drone", color: "#facc15", escortHull: "WEDGE", vanguardHull: "SKIFF", fireMode: "TWIN" },
+  { stage: 16, escortName: "Singularity Hawk", vanguardName: "Eventide Orb", color: "#fb923c", escortHull: "DART", vanguardHull: "SPINNER", fireMode: "AIM" },
+  { stage: 17, escortName: "Omega Praetorian", vanguardName: "Apex Skiff", color: "#f43f5e", escortHull: "WEDGE", vanguardHull: "SKIFF", fireMode: "TWIN" },
+  { stage: 18, escortName: "Sovereign Guard", vanguardName: "Imperial Drone", color: "#b91c1c", escortHull: "WEDGE", vanguardHull: "SPINNER", fireMode: "TWIN" },
+];
 
-function applyAutomaticGeoAndCurrencyLock(countryCode, regionName, liveBanks) {
-  currentCurrencyData = COUNTRY_CURRENCY_MAP[countryCode] || COUNTRY_CURRENCY_MAP["US"];
-  activeCurrencySymbol = currentCurrencyData.symbol;
+const STAGE_BOSS_ROSTER = [
+  { stage: 1, name: "ORBITAL SCOUT MK-I", isMajor: false, hp: 180, color: "#38bdf8" },
+  { stage: 2, name: "ASTEROID WARDEN", isMajor: false, hp: 240, color: "#22d3ee" },
+  { stage: 3, name: "VORTEX INTERCEPTOR", isMajor: false, hp: 310, color: "#818cf8" },
+  { stage: 4, name: "SOLAR CORVETTE", isMajor: false, hp: 390, color: "#f59e0b" },
+  { stage: 5, name: "NEBULA DREADNOUGHT", isMajor: false, hp: 480, color: "#fb7185" },
+  { stage: 6, name: "MAJOR BOSS: STARK CITADEL", isMajor: true, hp: 920, color: "#ef4444" },
+  { stage: 7, name: "KRYPTON FRIGATE", isMajor: false, hp: 580, color: "#34d399" },
+  { stage: 8, name: "PHANTOM CARRIER", isMajor: false, hp: 670, color: "#a78bfa" },
+  { stage: 9, name: "PLASMA BASTION", isMajor: false, hp: 760, color: "#f97316" },
+  { stage: 10, name: "ECLIPSE DESTROYER", isMajor: false, hp: 860, color: "#ec4899" },
+  { stage: 11, name: "VOID HARBINGER", isMajor: false, hp: 980, color: "#14b8a6" },
+  { stage: 12, name: "MAJOR BOSS: ZERO-KNOWLEDGE LEVIATHAN", isMajor: true, hp: 1650, color: "#dc2626" },
+  { stage: 13, name: "CHRONO VALKYRIE", isMajor: false, hp: 1120, color: "#60a5fa" },
+  { stage: 14, name: "ASTRAL JUGGERNAUT", isMajor: false, hp: 1260, color: "#c084fc" },
+  { stage: 15, name: "HYPERION COLOSSUS", isMajor: false, hp: 1400, color: "#facc15" },
+  { stage: 16, name: "SINGULARITY SERAPH", isMajor: false, hp: 1560, color: "#fb923c" },
+  { stage: 17, name: "OMEGA ARCHON", isMajor: false, hp: 1740, color: "#f43f5e" },
+  { stage: 18, name: "MAJOR BOSS: SOVEREIGN OVERLORD", isMajor: true, hp: 2600, color: "#b91c1c" },
+];
 
-  const activeBanks = (liveBanks && liveBanks.length > 0) ? liveBanks : (currentCurrencyData.banks || []);
-  const bankSelect = document.getElementById("nuban-bank-code");
-  if (bankSelect) {
-    bankSelect.innerHTML = "";
-    activeBanks.forEach(b => {
-      const opt = document.createElement("option");
-      opt.value = b.value;
-      opt.innerText = b.name;
-      bankSelect.appendChild(opt);
-    });
+class RetroAudioSynth {
+  constructor() {
+    this.ctx = null;
   }
-
-  const walletHud = document.getElementById("hud-settlement-balance");
-  if (walletHud && !isTelegramMiniApp) {
-    walletHud.innerText = activeCurrencySymbol + (window.CDEngine?.user?.realMoneyWallet || 0).toFixed(4);
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === "suspended") {
+      this.ctx.resume().catch(() => {});
+    }
   }
-
-  const lockedZone = document.getElementById("display-locked-zone");
-  if (lockedZone) lockedZone.innerText = 'AUTO-LOCKED: ' + countryCode;
-
-  const textCountry = document.getElementById("text-locked-country");
-  if (textCountry) textCountry.innerText = countryCode + ' (' + currentCurrencyData.name + ')';
-
-  const textRegion = document.getElementById("text-locked-region");
-  if (textRegion) textRegion.innerText = regionName;
-
-  const zoneHud = document.getElementById("player-zone-hud");
-  if (zoneHud && !isTelegramMiniApp) zoneHud.innerText = 'Loc: ' + regionName + ', ' + countryCode;
-
-  const currLabel = document.getElementById("detected-currency-label");
-  if (currLabel && !isTelegramMiniApp) {
-    currLabel.innerText = currentCurrencyData.name + ' Baseline (' + currentCurrencyData.baselineStr + ')';
+  playLaser() {
+    this.init();
+    if (!this.ctx) return;
+    try {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(840, this.ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(140, this.ctx.currentTime + 0.09);
+      gain.gain.setValueAtTime(0.16, this.ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.09);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start();
+      osc.stop(this.ctx.currentTime + 0.09);
+    } catch (_) {}
   }
-
-  const extractionBtn = document.getElementById("btn-settle-claim");
-  if (extractionBtn && !isTelegramMiniApp) {
-    extractionBtn.innerText = 'EXTRACTION LOCKED: MIN ' + currentCurrencyData.baselineStr + ' EQUIVALENT';
+  playBlast() {
+    this.init();
+    if (!this.ctx) return;
+    try {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(170, this.ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(42, this.ctx.currentTime + 0.18);
+      gain.gain.setValueAtTime(0.25, this.ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.18);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start();
+      osc.stop(this.ctx.currentTime + 0.18);
+    } catch (_) {}
+  }
+  playPowerup() {
+    this.init();
+    if (!this.ctx) return;
+    try {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(300, this.ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(920, this.ctx.currentTime + 0.18);
+      gain.gain.setValueAtTime(0.22, this.ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.18);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start();
+      osc.stop(this.ctx.currentTime + 0.18);
+    } catch (_) {}
+  }
+  playCrash() {
+    this.init();
+    if (!this.ctx) return;
+    try {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(190, this.ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(24, this.ctx.currentTime + 0.45);
+      gain.gain.setValueAtTime(0.35, this.ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.45);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start();
+      osc.stop(this.ctx.currentTime + 0.45);
+    } catch (_) {}
   }
 }
 
-let isTelegramMiniApp = Boolean(window.Telegram?.WebApp?.initData);
-let platformOrigin = isTelegramMiniApp ? "WEB3_STARKNET" : "WEB2_FIAT";
+window.audioSynth = new RetroAudioSynth();
+
+const isTelegramMiniApp = Boolean(window.Telegram?.WebApp?.initData);
 let userTelegramId = null;
 let userStarknetWalletAddress = null;
 
-window.addEventListener('DOMContentLoaded', async () => {
-  setupCanvas();
-  const highScoreNode = document.getElementById("hud-high-score");
-  if (highScoreNode) {
-    const scoreVal = typeof arcadeCash !== 'undefined' ? arcadeCash : (typeof highScore !== 'undefined' ? highScore : 0);
-    highScoreNode.innerText = scoreVal.toLocaleString();
+function getUtcDateStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function getStageScoreGate(stageNum, ngPlusLoop = 0) {
+  const mult = 1 + 0.25 * Math.max(0, ngPlusLoop);
+  return Math.round(stageNum * 3000 * mult);
+}
+
+function computeStageFromScore(scoreVal, ngPlusLoop = 0) {
+  for (let s = 1; s <= 18; s++) {
+    if (scoreVal < getStageScoreGate(s, ngPlusLoop)) {
+      return s;
+    }
   }
-  setupTouchAndMouseControls();
+  return 18;
+}
 
-  if (isTelegramMiniApp) {
-    window.Telegram.WebApp.ready();
-    window.Telegram.WebApp.expand();
+function getBasePlayerHpForStage(stageNum) {
+  const s = Math.max(1, Math.min(18, stageNum));
+  let hp = 250;
+  for (let i = 1; i <= s; i++) {
+    if (i <= 6) hp += 75;
+    else if (i <= 12) hp += 60;
+    else hp += 50;
+  }
+  return hp;
+}
 
-    const gateModal = document.getElementById("onboarding-gate-modal");
-    if (gateModal) {
-      const formWrapper = document.getElementById("auth-main-form-wrapper") || gateModal.querySelector(".w-full");
-      if (formWrapper) {
-        formWrapper.insertAdjacentHTML('afterbegin',
-          '<div id="tma-loading-telemetry" class="text-[8px] font-black text-amber-400 uppercase tracking-widest animate-pulse pb-4 text-center">AUTHENTICATING TELEGRAM SECURE SESSION KEYS...</div>'
+function getMaxPlayerHp(stageNum, hullLevel = 1) {
+  return getBasePlayerHpForStage(stageNum) + Math.max(0, hullLevel - 1) * 50;
+}
+
+class CDFlightEngine {
+  constructor() {
+    this.backendUrl = BACKEND_EDGE_URL;
+    this.supabase = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) || null;
+    this.network = STARKNET_NETWORK_ID;
+    this.user = {
+      id: null,
+      telegramId: null,
+      username: "TMA_Pilot",
+      starknetWalletAddress: "",
+      realMoneyWallet: 0.0,
+      dailyAdViews: 0,
+      lastAdLocalDate: getUtcDateStr(),
+      currentEnergy: 500,
+    };
+    this.geo = {
+      countryCode: "US",
+      countryName: "United States",
+      stateCode: "GLOBAL",
+      stateName: "National Corridor",
+      regionId: "US:GLOBAL",
+    };
+    this.armory = {
+      laser: 1,
+      hull: 1,
+      shield: 1,
+      magnet: 1,
+      combo_tech: 1,
+    };
+  }
+
+  getRegionId() {
+    const cc = (this.geo.countryCode || "US").toUpperCase();
+    const sc = (this.geo.stateCode || "GLOBAL").toUpperCase();
+    return sc === "GLOBAL" ? `${cc}:GLOBAL` : `${cc}:${sc}`;
+  }
+
+  async syncLocationCatalog(countryCode) {
+    const cc = (countryCode || this.geo.countryCode || "US").toUpperCase();
+    try {
+      const resp = await fetch(
+        `${this.backendUrl}/api/v1/meta/location-data?country=${encodeURIComponent(cc)}`,
+      );
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data?.countryCode) {
+          this.geo.countryCode = data.countryCode;
+          this.geo.countryName = data.countryName || data.countryCode;
+          populateStateRegionSelector(data.countryCode, data.regions || []);
+          return;
+        }
+      }
+    } catch (_) {}
+    const fallback = NATION_STATE_CATALOG[cc] || NATION_STATE_CATALOG.US;
+    populateStateRegionSelector(fallback.countryCode, fallback.regions);
+  }
+
+  async dispatchVerifiedAdReward(isSundayGrand = false, isRevive = false) {
+    const eventId = `TMA-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    const adType = isRevive
+      ? "RESPAWN_REVIVE"
+      : isSundayGrand
+        ? "SUNDAY_GRAND"
+        : "DAILY_REGIONAL";
+
+    const payload = {
+      event_id: eventId,
+      user_id: this.user.id,
+      ad_type: adType,
+      is_revive: Boolean(isRevive),
+      ad_network: isTelegramMiniApp ? "ADSGRAM" : "MONETAG",
+      country_code: this.geo.countryCode,
+      country_name: this.geo.countryName,
+      state_code: this.geo.stateCode,
+      state_name: this.geo.stateName,
+      local_date: getUtcDateStr(),
+      gross_revenue_usd: 0.002,
+      timestamp: Date.now(),
+    };
+
+    try {
+      const resp = await fetch(`${this.backendUrl}/api/v1/ads/verify-view`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Client-Timestamp": String(Date.now()),
+          "X-Telegram-Init-Data": window.Telegram?.WebApp?.initData || "",
+        },
+        body: JSON.stringify(payload),
+      });
+      const result = await resp.json();
+      if (!resp.ok || result.error) {
+        throw new Error(result.error || "Ad verification failed.");
+      }
+
+      if (typeof result.real_money_wallet === "number") {
+        this.user.realMoneyWallet = result.real_money_wallet;
+      } else if (isRevive && typeof result.player_revive_credit === "number") {
+        this.user.realMoneyWallet = Number(
+          (Number(this.user.realMoneyWallet || 0) + Number(result.player_revive_credit)).toFixed(6),
         );
       }
-    }
-    executeTelegramSilentAuthentication();
-   } else {
-    const urlHash = window.location.hash;
-    const urlParams = new URLSearchParams(window.location.search);
-    const refParam = urlParams.get('ref');
 
-    if (urlHash.includes('type=recovery') || urlParams.get('type') === 'recovery') {
-      switchAuthView('reset');
-    } else if (refParam) {
-      const refInput = document.getElementById('reg-referral-token');
-      if (refInput) refInput.value = refParam;
-      switchAuthView('register');
+      if (!isRevive && !isSundayGrand) {
+        if (typeof result.daily_ad_views === "number") {
+          this.user.dailyAdViews = result.daily_ad_views;
+        } else {
+          this.user.dailyAdViews = Number(this.user.dailyAdViews || 0) + 1;
+        }
+        remainingDailyTickets = Math.max(0, DAILY_POOL_TICKET_CAP - this.user.dailyAdViews);
+        userRegionalTickets += 1;
+        userNationalTickets += 1;
+      } else if (!isRevive && isSundayGrand) {
+        userNationalTickets += 1;
+      }
+
+      syncWalletAndPoolHud();
+      return { ok: true, result };
+    } catch (err) {
+      return { ok: false, error: err.message || String(err) };
+    }
+  }
+
+  async bindStarknetWallet(walletAddress) {
+    const cleanAddr = String(walletAddress || "").trim().toLowerCase();
+    if (!/^0x[0-9a-f]{50,64}$/.test(cleanAddr)) {
+      throw new Error("Enter a valid Starknet Mainnet 0x address (50-64 hex chars).");
+    }
+    if (!this.user.id) {
+      throw new Error("Telegram Mini App pilot session not active yet.");
+    }
+    const resp = await fetch(`${this.backendUrl}/api/v1/auth/bind-starknet-wallet`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Client-Timestamp": String(Date.now()),
+        "X-Telegram-Init-Data": window.Telegram?.WebApp?.initData || "",
+      },
+      body: JSON.stringify({
+        user_id: this.user.id,
+        starknet_address: cleanAddr,
+      }),
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.success) {
+      throw new Error(data.error || "Failed to bind Starknet wallet.");
+    }
+    this.user.starknetWalletAddress = cleanAddr;
+    userStarknetWalletAddress = cleanAddr;
+    localStorage.setItem("cd_starknet_wallet", cleanAddr);
+    syncWalletAndPoolHud();
+    return data;
+  }
+
+  async dispatchStarknetWithdrawal(amount, tokenSymbol = "USDC", walletOverride = "") {
+    const numAmt = Number(amount);
+    const sym = tokenSymbol === "STRK" ? "STRK" : "USDC";
+    const walletAddr = String(walletOverride || this.user.starknetWalletAddress || "")
+      .trim()
+      .toLowerCase();
+
+    if (!this.user.id) {
+      throw new Error("Telegram Mini App session required before settlement.");
+    }
+    if (!Number.isFinite(numAmt) || numAmt < MIN_WITHDRAWAL_USD) {
+      throw new Error(`Minimum Starknet Mainnet withdrawal is $${MIN_WITHDRAWAL_USD.toFixed(2)}.`);
+    }
+    if (!/^0x[0-9a-f]{50,64}$/.test(walletAddr)) {
+      throw new Error("Bind or enter a valid Starknet Mainnet wallet address first.");
+    }
+    if (Number(this.user.realMoneyWallet || 0) < numAmt) {
+      throw new Error("Insufficient settled USD wallet balance.");
+    }
+
+    const resp = await fetch(`${this.backendUrl}/api/v1/finance/withdraw`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Client-Timestamp": String(Date.now()),
+        "X-Telegram-Init-Data": window.Telegram?.WebApp?.initData || "",
+      },
+      body: JSON.stringify({
+        user_id: this.user.id,
+        amount: numAmt,
+        tokenSymbol: sym,
+        starknet_address: walletAddr,
+      }),
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.success) {
+      throw new Error(data.error || "Starknet settlement failed.");
+    }
+
+    if (typeof data.remaining_balance === "number") {
+      this.user.realMoneyWallet = data.remaining_balance;
     } else {
-      switchAuthView('login');
+      this.user.realMoneyWallet = Math.max(0, Number(this.user.realMoneyWallet || 0) - numAmt);
+    }
+    syncWalletAndPoolHud();
+    return data;
+  }
+}
+
+window.CDEngine = new CDFlightEngine();
+
+// ==========================================================================
+// GAMEPLAY STATE (HIGH SCORE SEPARATE FROM ARCADE CASH)
+// ==========================================================================
+let canvas = null;
+let ctx = null;
+let gameLoopId = null;
+let gameActive = false;
+let gamePaused = false;
+let reviveUsedThisRun = false;
+
+let highScore = Number(localStorage.getItem("cd_jet_high_score") || "0") || 0;
+let arcadeCash = Number(localStorage.getItem("cd_jet_arcade_cash") || "0") || 0;
+let liveScore = 0;
+let comboCount = 1;
+let comboDecayTimer = 0;
+let ngPlusLoop = 0;
+
+let currentStage = 1;
+let lastAnnouncedStage = 0;
+let stageBanner = { text: "", alpha: 0, yOffset: 0 };
+
+let playerMaxHp = getMaxPlayerHp(1, 1);
+let playerHp = playerMaxHp;
+let playerInvulnFrames = 0;
+let screenShakeFrames = 0;
+
+let jetX = 180;
+let jetY = 480;
+let momentumSpeed = 2.6;
+let weaponMode = "PLASMA";
+let shieldActive = false;
+let spawnFrameCounter = 0;
+let gameSessionStartTime = 0;
+let bossDefeatedForStage = {};
+
+let bullets = [];
+let enemyBullets = [];
+let entities = [];
+let activeBoss = null;
+let particles = [];
+let stars = [];
+let floatingTexts = [];
+
+let userRegionalTickets = 0;
+let userNationalTickets = 0;
+let remainingDailyTickets = DAILY_POOL_TICKET_CAP;
+let sheetExpanded = false;
+
+function setupCanvas() {
+  canvas = document.getElementById("game-canvas");
+  if (!canvas) return;
+  ctx = canvas.getContext("2d");
+  const rect = canvas.parentElement?.getBoundingClientRect();
+  canvas.width = Math.max(300, Math.floor(rect?.width || window.innerWidth || 360));
+  canvas.height = Math.max(420, Math.floor(rect?.height || window.innerHeight * 0.72 || 560));
+  jetX = canvas.width / 2;
+  jetY = canvas.height - 90;
+
+  if (stars.length === 0) {
+    for (let i = 0; i < 65; i++) {
+      stars.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.8 + 0.5,
+        speed: Math.random() * 2.2 + 0.8,
+        alpha: Math.random() * 0.7 + 0.3,
+      });
     }
   }
-});
-
-function switchAuthView(viewName) {
-  const mainForm = document.getElementById('auth-main-form-wrapper');
-  const recoveryView = document.getElementById('recovery-request-view');
-  const resetView = document.getElementById('forced-password-reset-view');
-
-  if (mainForm) mainForm.classList.add('fallback-hidden', 'hidden');
-  if (recoveryView) recoveryView.classList.add('fallback-hidden', 'hidden');
-  if (resetView) resetView.classList.add('fallback-hidden', 'hidden');
-
-  if (viewName === 'login' || viewName === 'register') {
-    if (mainForm) mainForm.classList.remove('fallback-hidden', 'hidden');
-    switchAuthMode(viewName);
-  } else if (viewName === 'recovery') {
-    if (recoveryView) recoveryView.classList.remove('fallback-hidden', 'hidden');
-  } else if (viewName === 'reset') {
-    if (resetView) resetView.classList.remove('fallback-hidden', 'hidden');
-  }
 }
 
-function switchAuthMode(mode) {
-  authMode = mode;
-  const loginBtn = document.getElementById('tab-login-btn');
-  const regBtn = document.getElementById('tab-reg-btn');
-  const submitBtn = document.getElementById('auth-submit-btn');
-  const usernameWrapper = document.getElementById('reg-username-wrapper');
-  const referralWrapper = document.getElementById('reg-referral-wrapper');
-
-  if (mode === 'login') {
-    if (loginBtn) loginBtn.className = "flex-1 py-2 min-h-[28px] rounded-lg bg-amber-500 text-black font-black shadow";
-    if (regBtn) regBtn.className = "flex-1 py-2 min-h-[28px] rounded-lg text-gray-400 hover:text-white";
-    if (submitBtn) submitBtn.innerText = "AUTHENTICATE HANGAR DECK";
-    if (usernameWrapper) usernameWrapper.classList.add('fallback-hidden', 'hidden');
-    if (referralWrapper) referralWrapper.classList.add('fallback-hidden', 'hidden');
-  } else {
-    if (regBtn) regBtn.className = "flex-1 py-2 min-h-[28px] rounded-lg bg-amber-500 text-black font-black shadow";
-    if (loginBtn) loginBtn.className = "flex-1 py-2 min-h-[28px] rounded-lg text-gray-400 hover:text-white";
-    if (submitBtn) submitBtn.innerText = "INITIALIZE HANGAR DECK";
-    if (usernameWrapper) usernameWrapper.classList.remove('fallback-hidden', 'hidden');
-    if (referralWrapper) referralWrapper.classList.remove('fallback-hidden', 'hidden');
-  }
+function getArmoryCost(itemKey) {
+  const lvl = Number(window.CDEngine.armory[itemKey] || 1);
+  if (itemKey === "laser") return 500 * lvl;
+  if (itemKey === "hull") return 650 * lvl;
+  if (itemKey === "repair") return 300 + currentStage * 50;
+  if (itemKey === "shield") return 750 * lvl;
+  if (itemKey === "magnet") return 600 * lvl;
+  if (itemKey === "combo_tech") return 700 * lvl;
+  return 500;
 }
 
-async function executeSecurePlayerAuthentication() {
-  const emailInput = document.getElementById("reg-email");
-  const passwordInput = document.getElementById("reg-password");
-  const email = emailInput ? emailInput.value.trim() : "";
-  const password = passwordInput ? passwordInput.value.trim() : "";
-  let username = "";
-  let referralToken = "";
+function earnArcadeCash(baseAmount) {
+  const comboTechLvl = Number(window.CDEngine.armory.combo_tech || 1);
+  const multiplier = 1 + Math.max(0, comboTechLvl - 1) * 0.1;
+  const gained = Math.max(1, Math.round(baseAmount * multiplier));
+  arcadeCash = Math.round(arcadeCash + gained);
+  localStorage.setItem("cd_jet_arcade_cash", String(arcadeCash));
+  syncScoreAndCashHud();
+  return gained;
+}
 
-  if (authMode === 'register') {
-    const usernameInput = document.getElementById("reg-username");
-    const referralInput = document.getElementById("reg-referral-token");
-    username = usernameInput ? usernameInput.value.trim() : "";
-    referralToken = referralInput ? referralInput.value.trim() : "";
-    if (!username) {
-      alert("Please fill in all required authentication fields! (Pilot Callsign missing)");
+function addLiveScore(points) {
+  liveScore += Math.max(0, Math.round(points));
+  if (liveScore > highScore) {
+    highScore = liveScore;
+    localStorage.setItem("cd_jet_high_score", String(highScore));
+  }
+  syncScoreAndCashHud();
+}
+
+function buyArmoryUpgrade(itemKey) {
+  const cost = getArmoryCost(itemKey);
+  if (arcadeCash < cost) {
+    alert(`Need ${cost.toLocaleString()} Arcade Cash (Current: ${arcadeCash.toLocaleString()}).`);
+    return;
+  }
+
+  if (itemKey === "repair") {
+    if (playerHp >= playerMaxHp) {
+      alert("Hull HP is already at maximum.");
       return;
     }
+    arcadeCash -= cost;
+    localStorage.setItem("cd_jet_arcade_cash", String(arcadeCash));
+    playerHp = Math.min(playerMaxHp, Math.round(playerHp + playerMaxHp * 0.5));
+  } else if (window.CDEngine.armory[itemKey] !== undefined) {
+    arcadeCash -= cost;
+    localStorage.setItem("cd_jet_arcade_cash", String(arcadeCash));
+    window.CDEngine.armory[itemKey] += 1;
+    if (itemKey === "hull") {
+      const prevMax = playerMaxHp;
+      playerMaxHp = getMaxPlayerHp(currentStage, window.CDEngine.armory.hull);
+      playerHp = Math.min(playerMaxHp, playerHp + Math.max(0, playerMaxHp - prevMax));
+    }
+    if (itemKey === "shield") {
+      shieldActive = true;
+    }
   }
 
-  if (!email || !password) {
-    alert("Please fill in all required authentication fields! (Email or Passcode missing)");
-    return;
+  if (window.audioSynth) window.audioSynth.playPowerup();
+  syncScoreAndCashHud();
+  syncHpAndBossHud();
+}
+
+function syncScoreAndCashHud() {
+  const liveNode = document.getElementById("hud-live-score");
+  if (liveNode) liveNode.innerText = `Score: ${liveScore.toLocaleString()}`;
+
+  const highNode = document.getElementById("hud-high-score");
+  if (highNode) highNode.innerText = highScore.toLocaleString();
+
+  const cashNode = document.getElementById("hud-arcade-cash");
+  if (cashNode) cashNode.innerText = arcadeCash.toLocaleString();
+}
+
+function syncHpAndBossHud() {
+  const hpLabel = document.getElementById("hud-hp-label");
+  if (hpLabel) {
+    hpLabel.innerText = `HP ${Math.max(0, Math.ceil(playerHp))} / ${playerMaxHp}`;
+  }
+  const hpFill = document.getElementById("hud-hp-fill");
+  if (hpFill) {
+    const pct = Math.max(0, Math.min(100, (playerHp / Math.max(1, playerMaxHp)) * 100));
+    hpFill.style.width = `${pct}%`;
   }
 
-  const submitBtn = document.getElementById("auth-submit-btn");
-  if (submitBtn) {
-    submitBtn.disabled = true;
-    submitBtn.innerText = "PROCESSING SECURITY PATHS...";
-  }
-
-    try {",
-            if (!window.CDEngine?.supabase && window.supabase && typeof window.supabase.createClient === 'function') {",
-              window.CDEngine.supabase = window.supabase.createClient(",
-                \"https://uywlwejnkjurmwlmlkbm.supabase.co\",",
-                \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV5d2x3ZWpua2p1cm13bG1sa2JtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI3NTcxMTEsImV4cCI6MjEwODMzMzExMX0.vDNLM-MufxaMBnd7-XwmDmlV27OSBj4tdGffEU7AzZI\"",
-              );",
-            }",
-            if (!window.CDEngine?.supabase) {",
-              throw new Error(\"Supabase authentication engine uninitialized.\");",
-            }
-
-
-    let response;
-    if (authMode === 'register') {
-      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-      const cleanRef = (referralToken && uuidRegex.test(referralToken)) ? referralToken : null;
-
-      response = await window.CDEngine.supabase.auth.signUp({
-        email: email,
-        password: password,
-        options: {
-          data: {
-            username: username,
-            country_code: window.CDEngine?.geo?.countryCode || 'US',
-            platform_origin: 'WEB2_FIAT',
-            referred_by_token: cleanRef
-          }
-        }
-      });
+  const bossBarWrap = document.getElementById("boss-hud-bar");
+  const bossNameEl = document.getElementById("boss-hud-name");
+  const bossHpFill = document.getElementById("boss-hud-fill");
+  if (bossBarWrap && bossNameEl && bossHpFill) {
+    if (activeBoss && activeBoss.hp > 0) {
+      bossBarWrap.classList.remove("hidden");
+      bossNameEl.innerText = activeBoss.name;
+      const bPct = Math.max(0, Math.min(100, (activeBoss.hp / Math.max(1, activeBoss.maxHp)) * 100));
+      bossHpFill.style.width = `${bPct}%`;
     } else {
-      response = await window.CDEngine.supabase.auth.signInWithPassword({
-        email: email,
-        password: password
-      });
-    }
-
-    if (response.error) throw response.error;
-    const sessionUser = response.data?.user;
-
-    if (window.CDEngine && sessionUser) {
-      window.CDEngine.user.id = sessionUser.id;
-      window.CDEngine.user.username = sessionUser.user_metadata?.username || username || "CD Ace Pilot";
-
-      const { data: profileData } = await window.CDEngine.supabase
-        .from('leaderboard')
-        .select('real_money_wallet, cash, current_energy, daily_ad_views')
-        .eq('user_id', sessionUser.id)
-        .maybeSingle();
-
-      if (profileData) {
-        window.CDEngine.user.realMoneyWallet = Number(profileData.real_money_wallet || 0);
-        window.CDEngine.user.jetFuel = Number(profileData.current_energy || 500);
-        window.CDEngine.user.dailyAdViews = Number(profileData.daily_ad_views || 0);
-        remainingDailyTickets = Math.max(0, window.CDEngine.MAX_DAILY_ADS - window.CDEngine.user.dailyAdViews);
-        updateTicketHUDDisplay();
-
-        arcadeCash = Number(profileData.cash || 0);
-        const highScoreNode = document.getElementById("hud-high-score");
-        if (highScoreNode) highScoreNode.innerText = arcadeCash.toLocaleString();
-      }
-    }
-
-    const titleHud = document.getElementById("player-title-hud");
-    if (titleHud) {
-      titleHud.innerText = window.CDEngine?.user?.username || "CD Ace Pilot";
-    }
-
-    const modal = document.getElementById("onboarding-gate-modal");
-    if (modal) modal.classList.add("hidden");
-
-    const topAd = document.getElementById("container-ad-top");
-    const tickerWrap = document.getElementById("container-ticker-wrapper");
-    const hudConsole = document.getElementById("container-hud-console");
-    const viewportDisplay = document.getElementById("central-viewport-display");
-    const bottomAd = document.getElementById("container-ad-bottom");
-
-    if (topAd) topAd.classList.remove("fallback-hidden");
-    if (tickerWrap) tickerWrap.classList.remove("fallback-hidden");
-    if (hudConsole) hudConsole.classList.remove("fallback-hidden");
-    if (viewportDisplay) viewportDisplay.classList.remove("fallback-hidden");
-    if (bottomAd) bottomAd.classList.remove("fallback-hidden");
-
-    if (window.CDEngine && typeof window.CDEngine.updateHUDDisplay === 'function') {
-      window.CDEngine.updateHUDDisplay();
-    }
-
-    if (authMode === 'register') {
-      alert("Verification link dispatched! Welcome to the hangar deck, Pilot.");
-    }
-  } catch (err) {
-    console.error("Authentication Security Intercept:", err.message);
-    alert("🚨 AUTHENTICATION ERROR: " + err.message);
-  } finally {
-    if (submitBtn) {
-      submitBtn.disabled = false;
-      submitBtn.innerText = authMode === 'register' ? "INITIALIZE HANGAR DECK" : "AUTHENTICATE HANGAR DECK";
+      bossBarWrap.classList.add("hidden");
     }
   }
 }
 
-async function executePasswordRecoveryRequest() {
-  const emailInput = document.getElementById("recovery-email");
-  const email = emailInput ? emailInput.value.trim() : "";
-  if (!email) {
-    alert("Please enter your registered pilot email address.");
-    return;
+function syncLocationAndPoolHud() {
+  const locNode = document.getElementById("hud-location-region");
+  if (locNode) {
+    locNode.innerText = `${window.CDEngine.geo.countryName} • ${window.CDEngine.geo.stateName} (${window.CDEngine.getRegionId()})`;
   }
-  try {
-    const submitBtn = document.getElementById("btn-send-recovery");
-    if (submitBtn) {
-      submitBtn.disabled = true;
-      submitBtn.innerText = "SENDING TELEMETRY...";
-    }
-    const { error } = await window.CDEngine.supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.origin + window.location.pathname + '?type=recovery'
-    });
-    if (error) throw error;
-    alert("Password recovery telemetry sent successfully! Check your inbox for your secure space-fighter activation link.");
-    if (typeof switchAuthView === 'function') switchAuthView('login');
-  } catch (err) {
-    console.error("Recovery Exception Details:", err);
-    alert("Recovery Request Error: " + (err.message || "Failed to dispatch recovery telemetry."));
-  } finally {
-    const submitBtn = document.getElementById("btn-send-recovery");
-    if (submitBtn) {
-      submitBtn.disabled = false;
-      submitBtn.innerText = "SEND RECOVERY TELEMETRY";
-    }
+  const regNode = document.getElementById("hud-regional-tickets");
+  if (regNode) regNode.innerText = `${userRegionalTickets} Held`;
+
+  const natNode = document.getElementById("hud-national-tickets");
+  if (natNode) natNode.innerText = `${userNationalTickets} Held`;
+
+  const dailyBadge = document.getElementById("hud-daily-tickets-left");
+  if (dailyBadge) {
+    dailyBadge.innerText = `${remainingDailyTickets}/${DAILY_POOL_TICKET_CAP} DAILY POOL TICKETS`;
   }
 }
 
-async function executePasswordResetOverride() {
-  const newPassInput = document.getElementById("new-reset-password");
-  const confirmPassInput = document.getElementById("confirm-reset-password");
-  const newPass = newPassInput ? newPassInput.value.trim() : "";
-  const confirmPass = confirmPassInput ? confirmPassInput.value.trim() : "";
-
-  if (!newPass || !confirmPass) {
-    alert("Please fill in all passcode fields.");
-    return;
+function syncWalletAndPoolHud() {
+  syncScoreAndCashHud();
+  syncLocationAndPoolHud();
+  const balNode = document.getElementById("hud-settlement-balance");
+  if (balNode) {
+    balNode.innerText = `$${Number(window.CDEngine.user.realMoneyWallet || 0).toFixed(4)} USD`;
   }
-  if (newPass !== confirmPass) {
-    alert("Passcodes do not match!");
-    return;
+  const walletInput = document.getElementById("starknet-wallet-input");
+  if (walletInput && window.CDEngine.user.starknetWalletAddress && !walletInput.value) {
+    walletInput.value = window.CDEngine.user.starknetWalletAddress;
   }
-  if (newPass.length < 6) {
-    alert("Passcode must be at least 6 characters long.");
-    return;
-  }
-
-  const submitBtn = document.getElementById("btn-execute-reset");
-  if (submitBtn) {
-    submitBtn.disabled = true;
-    submitBtn.innerText = "PROCESSING OVERRIDE...";
-  }
-
-  try {
-    if (!window.CDEngine?.supabase) {
-      throw new Error("Supabase authentication engine uninitialized.");
-    }
-    const { error } = await window.CDEngine.supabase.auth.updateUser({
-      password: newPass
-    });
-    if (error) throw error;
-
-    alert("Jet deck passcode successfully updated! You may now log in with your new credentials.");
-    if (newPassInput) newPassInput.value = "";
-    if (confirmPassInput) confirmPassInput.value = "";
-    window.history.replaceState({}, document.title, window.location.pathname);
-    switchAuthView('login');
-  } catch (err) {
-    console.error("Passcode Override Failure:", err);
-    alert("Passcode Override Error: " + (err.message || "Recovery link expired. Please request a new link."));
-  } finally {
-    if (submitBtn) {
-      submitBtn.disabled = false;
-      submitBtn.innerText = "OVERRIDE JET DECK PASSCODE";
-    }
-  }
-}
-function setupCanvas() {
-  canvas = document.getElementById('game-canvas');
-  if (!canvas) return;
-  ctx = canvas.getContext('2d');
-  resizeCanvas();
-  window.addEventListener('resize', resizeCanvas);
-  stars = [];
-  for (let i = 0; i < 70; i++) {
-    stars.push({
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
-      size: Math.random() * 2 + 0.5,
-      speed: Math.random() * 1.5 + 0.4,
-      opacity: Math.random()
-    });
+  const boundBadge = document.getElementById("starknet-bound-badge");
+  if (boundBadge) {
+    const addr = window.CDEngine.user.starknetWalletAddress;
+    boundBadge.innerText = addr
+      ? `BOUND: ${addr.slice(0, 8)}...${addr.slice(-6)}`
+      : "NO STARKNET WALLET BOUND";
   }
 }
 
-function resizeCanvas() {
-  const viewport = document.getElementById('central-viewport-display');
-  if (viewport && canvas) {
-    canvas.width = viewport.clientWidth;
-    canvas.height = viewport.clientHeight;
-    jetX = canvas.width / 2;
-    jetY = canvas.height - 70;
+function populateStateRegionSelector(countryCode, regionsList) {
+  const countrySel = document.getElementById("pilot-country-select");
+  if (countrySel && countryCode) {
+    countrySel.value = countryCode;
   }
-}
+  const stateSel = document.getElementById("pilot-state-select");
+  if (!stateSel) return;
 
-function setupTouchAndMouseControls() {
-  const handlePointerMove = (e) => {
-    if (!gameActive || gamePaused || !canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const relX = clientX - rect.left;
-    jetX = Math.max(30, Math.min(canvas.width - 30, relX));
-  };
-  window.addEventListener('touchmove', handlePointerMove, { passive: true });
-  window.addEventListener('mousemove', handlePointerMove);
-  window.addEventListener('touchstart', (e) => {
-    if (!gameActive && e.target.closest('#flight-status-overlay')) {
-      startJetGame();
-    }
+  const list =
+    Array.isArray(regionsList) && regionsList.length > 0
+      ? regionsList
+      : (NATION_STATE_CATALOG[countryCode] || NATION_STATE_CATALOG.US).regions;
+
+  stateSel.innerHTML = "";
+  list.forEach((r) => {
+    const opt = document.createElement("option");
+    opt.value = r.stateCode;
+    opt.innerText = `${r.stateName} (${r.stateCode})`;
+    stateSel.appendChild(opt);
   });
+
+  if (list.some((r) => r.stateCode === window.CDEngine.geo.stateCode)) {
+    stateSel.value = window.CDEngine.geo.stateCode;
+  } else {
+    stateSel.value = list[0]?.stateCode || "GLOBAL";
+    window.CDEngine.geo.stateCode = stateSel.value;
+    window.CDEngine.geo.stateName = list[0]?.stateName || "National Corridor";
+  }
+  window.CDEngine.geo.regionId = window.CDEngine.getRegionId();
+  syncLocationAndPoolHud();
+}
+
+async function handleNationOrStateChange() {
+  const countrySel = document.getElementById("pilot-country-select");
+  const stateSel = document.getElementById("pilot-state-select");
+  const cc = (countrySel?.value || "US").toUpperCase();
+  const catalogEntry = NATION_STATE_CATALOG[cc] || NATION_STATE_CATALOG.US;
+
+  if (cc !== window.CDEngine.geo.countryCode) {
+    window.CDEngine.geo.countryCode = cc;
+    window.CDEngine.geo.countryName = catalogEntry.countryName;
+    await window.CDEngine.syncLocationCatalog(cc);
+  }
+
+  const sc = (stateSel?.value || "GLOBAL").toUpperCase();
+  const matched =
+    catalogEntry.regions.find((r) => r.stateCode === sc) || catalogEntry.regions[0];
+  window.CDEngine.geo.stateCode = matched?.stateCode || sc;
+  window.CDEngine.geo.stateName = matched?.stateName || sc;
+  window.CDEngine.geo.regionId = window.CDEngine.getRegionId();
+  syncLocationAndPoolHud();
+}
+
+// ==========================================================================
+// 18-STAGE BOSS SPAWNING, COMBAT & REVIVE FLOW
+// ==========================================================================
+function _spawnBossForCurrentStage(stageNum) {
+  const clampedStage = Math.max(1, Math.min(18, stageNum));
+  const rosterEntry =
+    STAGE_BOSS_ROSTER.find((b) => b.stage === clampedStage) || STAGE_BOSS_ROSTER[0];
+  const ngMult = 1 + 0.25 * Math.max(0, ngPlusLoop);
+  const scaledHp = Math.round(rosterEntry.hp * ngMult);
+
+  activeBoss = {
+    stage: clampedStage,
+    name: rosterEntry.name,
+    isMajor: Boolean(rosterEntry.isMajor),
+    hp: scaledHp,
+    maxHp: scaledHp,
+    color: rosterEntry.color,
+    x: (canvas?.width || 360) / 2,
+    y: 88,
+    r: rosterEntry.isMajor ? 38 : 28,
+    vx: (rosterEntry.isMajor ? 2.4 : 1.7) * (Math.random() > 0.5 ? 1 : -1),
+    fireCooldown: 45,
+  };
+  syncHpAndBossHud();
+}
+
+function handleBossDefeated(bossObj) {
+  const stageKey = `${ngPlusLoop}:${bossObj.stage}`;
+  bossDefeatedForStage[stageKey] = true;
+
+  // Recover 40% of missing HP when a stage boss is defeated
+  const missingHp = Math.max(0, playerMaxHp - playerHp);
+  if (missingHp > 0) {
+    playerHp = Math.min(playerMaxHp, Math.round(playerHp + missingHp * 0.4));
+  }
+
+  // Separate arcade cash reward: +250 Major Boss, +100 Normal Boss
+  const baseCash = bossObj.isMajor ? 250 : 100;
+  const cashEarned = earnArcadeCash(baseCash);
+  addLiveScore(bossObj.isMajor ? 1200 : 600);
+
+  floatingTexts.push({
+    x: bossObj.x,
+    y: bossObj.y,
+    text: `BOSS DOWN! +${cashEarned} CASH & +40% MISSING HP`,
+    alpha: 1.0,
+    scale: 1.15,
+  });
+
+  if (window.audioSynth) window.audioSynth.playBlast();
+  activeBoss = null;
+  syncHpAndBossHud();
+}
+
+function damagePlayerJet(amount) {
+  if (playerInvulnFrames > 0 || !gameActive) return;
+  if (shieldActive) {
+    shieldActive = false;
+    playerInvulnFrames = 35;
+    floatingTexts.push({
+      x: jetX,
+      y: jetY - 24,
+      text: "SHIELD ABSORBED HIT!",
+      alpha: 1.0,
+      scale: 1.0,
+    });
+    return;
+  }
+
+  playerHp = Math.max(0, playerHp - amount);
+  playerInvulnFrames = 40;
+  screenShakeFrames = 12;
+  comboCount = 1;
+  if (window.audioSynth) window.audioSynth.playCrash();
+  syncHpAndBossHud();
+
+  if (playerHp <= 0) {
+    triggerGameOverOverlay();
+  }
+}
+
+function triggerGameOverOverlay() {
+  gameActive = false;
+  if (gameLoopId) cancelAnimationFrame(gameLoopId);
+  const overlay = document.getElementById("flight-status-overlay");
+  if (overlay) {
+    overlay.style.opacity = "1";
+    overlay.classList.remove("pointer-events-none");
+  }
+  const reviveBtn = document.getElementById("btn-revive-ad");
+  if (reviveBtn) {
+    reviveBtn.disabled = reviveUsedThisRun;
+    reviveBtn.innerText = reviveUsedThisRun
+      ? "REVIVE ALREADY USED THIS RUN"
+      : "WATCH AD TO REVIVE (70% PILOT / 30% HOUSE)";
+  }
+}
+
+async function watchAdToReviveJet() {
+  if (reviveUsedThisRun) {
+    alert("Revive ad already used in this run.");
+    return;
+  }
+  const btn = document.getElementById("btn-revive-ad");
+  if (btn) {
+    btn.disabled = true;
+    btn.innerText = "VERIFYING REVIVE AD...";
+  }
+
+  const res = await window.CDEngine.dispatchVerifiedAdReward(false, true);
+  if (!res.ok) {
+    alert("Revive ad verification failed: " + res.error);
+    if (btn) {
+      btn.disabled = false;
+      btn.innerText = "WATCH AD TO REVIVE (70% PILOT / 30% HOUSE)";
+    }
+    return;
+  }
+
+  reviveUsedThisRun = true;
+  playerMaxHp = getMaxPlayerHp(currentStage, window.CDEngine.armory.hull);
+  playerHp = Math.max(100, Math.round(playerMaxHp * 0.75));
+  playerInvulnFrames = 90;
+  enemyBullets = [];
+  gameActive = true;
+  gamePaused = false;
+
+  const overlay = document.getElementById("flight-status-overlay");
+  if (overlay) {
+    overlay.style.opacity = "0";
+    overlay.classList.add("pointer-events-none");
+  }
+
+  syncHpAndBossHud();
+  syncWalletAndPoolHud();
+  runCanvasGameLoop();
 }
 
 function startJetGame() {
-  if (gameActive) return;
+  setupCanvas();
   gameActive = true;
   gamePaused = false;
+  reviveUsedThisRun = false;
   liveScore = 0;
-  momentumSpeed = 2.6;
+  comboCount = 1;
+  comboDecayTimer = 0;
   currentStage = 1;
   lastAnnouncedStage = 0;
-  screenShakeFrames = 0;
-  gameSessionStartTime = Date.now();
+  bossDefeatedForStage = {};
+  activeBoss = null;
   bullets = [];
+  enemyBullets = [];
   entities = [];
   particles = [];
   floatingTexts = [];
-  weaponMode = 'PLASMA';
+  weaponMode = "PLASMA";
   shieldActive = false;
-  stageBanner = { text: "", alpha: 0, yOffset: 0 };
+  spawnFrameCounter = 0;
+  gameSessionStartTime = Date.now();
+  playerMaxHp = getMaxPlayerHp(1, window.CDEngine.armory.hull);
+  playerHp = playerMaxHp;
+  playerInvulnFrames = 60;
 
   const overlay = document.getElementById("flight-status-overlay");
   if (overlay) {
@@ -605,6 +915,9 @@ function startJetGame() {
   }
   const pauseMenu = document.getElementById("pause-menu-overlay");
   if (pauseMenu) pauseMenu.classList.add("hidden");
+
+  syncScoreAndCashHud();
+  syncHpAndBossHud();
   if (gameLoopId) cancelAnimationFrame(gameLoopId);
   runCanvasGameLoop();
 }
@@ -630,316 +943,377 @@ function toggleGamePause() {
   }
 }
 
-
-function shareTmaReferralLink() {
-const userId = window.CDEngine?.user?.id || "";
-if (isTelegramMiniApp && window.Telegram?.WebApp?.openTelegramLink) {
-const botLink = `https://t.me/cd_space_fighter_bot/app?startapp=${encodeURIComponent(userId)}`;
-const shareText = encodeURIComponent("🚀 Join me in CD Space Fighter Arcade & earn daily micro-income rewards!");
-window.Telegram.WebApp.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(botLink)}&text=${shareText}`);
-} else {
-const webLink = `${window.location.origin}${window.location.pathname}?ref=${encodeURIComponent(userId)}`;
-if (navigator.clipboard) {
-navigator.clipboard.writeText(webLink);
-alert("Web Pilot Referral Link copied to clipboard:\n" + webLink);
+function createParticleExplosion(x, y, color, count = 16) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = Math.random() * 4 + 1;
+    particles.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      size: Math.random() * 2.5 + 1,
+      color,
+      life: 1.0,
+    });
+  }
 }
-}
-}
-
-
 
 function runCanvasGameLoop() {
   if (!gameActive || gamePaused || !canvas || !ctx) return;
 
-  if (liveScore < 1500) { currentStage = 1; momentumSpeed = 2.6; }
-  else if (liveScore < 3500) { currentStage = 2; momentumSpeed = 3.6; }
-  else if (liveScore < 6000) { currentStage = 3; momentumSpeed = 4.6; }
-  else if (liveScore < 9500) { currentStage = 4; momentumSpeed = 5.8; }
-  else if (liveScore < 14000) { currentStage = 5; momentumSpeed = 7.0; }
-  else if (liveScore < 20000) { currentStage = 6; momentumSpeed = 8.4; }
-  else if (liveScore < 27500) { currentStage = 7; momentumSpeed = 9.8; }
-  else if (liveScore < 36500) { currentStage = 8; momentumSpeed = 11.4; }
-  else if (liveScore < 47000) { currentStage = 9; momentumSpeed = 13.0; }
-  else { currentStage = 10; momentumSpeed = 15.0; }
+  const computedStage = computeStageFromScore(liveScore, ngPlusLoop);
+  if (computedStage !== currentStage) {
+    currentStage = computedStage;
+    const prevMax = playerMaxHp;
+    playerMaxHp = getMaxPlayerHp(currentStage, window.CDEngine.armory.hull);
+    if (playerMaxHp > prevMax) {
+      playerHp = Math.min(playerMaxHp, playerHp + (playerMaxHp - prevMax));
+    }
+    syncHpAndBossHud();
+  }
 
+  momentumSpeed = 2.6 + (currentStage - 1) * 0.72;
   const sessionElapsedTime = (Date.now() - gameSessionStartTime) / 1000;
   if (sessionElapsedTime >= 90) {
-    const scalingFactor = Math.min(2.0, 1.0 + (sessionElapsedTime - 90) / 30);
+    const scalingFactor = Math.min(1.75, 1.0 + (sessionElapsedTime - 90) / 45);
     momentumSpeed *= scalingFactor;
   }
 
-  const stageNames = [
-    "STAGE 1: ALPHA", "STAGE 2: BETA", "STAGE 3: GAMMA", "STAGE 4: DELTA", "STAGE 5: EPSILON",
-    "STAGE 6: ZETA", "STAGE 7: THETA", "STAGE 8: ORBITAL", "STAGE 9: QUANTUM", "STAGE 10: SUPERNOVA"
-  ];
-
   if (currentStage !== lastAnnouncedStage) {
     lastAnnouncedStage = currentStage;
-    stageBanner.text = stageNames[currentStage - 1];
+    const bossRoster =
+      STAGE_BOSS_ROSTER.find((b) => b.stage === currentStage) || STAGE_BOSS_ROSTER[0];
+    stageBanner.text = `STAGE ${currentStage} OF 18 • ${bossRoster.name}`;
     stageBanner.alpha = 1.0;
     stageBanner.yOffset = canvas.height / 2;
+
+    const stageKey = `${ngPlusLoop}:${currentStage}`;
+    if (!activeBoss && !bossDefeatedForStage[stageKey]) {
+      _spawnBossForCurrentStage(currentStage);
+    }
   }
 
   const stageNode = document.getElementById("hud-stage-name");
-  if (stageNode) stageNode.innerText = stageNames[currentStage - 1];
+  if (stageNode) stageNode.innerText = `STAGE ${currentStage} / 18`;
+
   spawnFrameCounter++;
+  if (comboDecayTimer > 0) {
+    comboDecayTimer--;
+    if (comboDecayTimer === 0) comboCount = 1;
+  }
+  if (playerInvulnFrames > 0) playerInvulnFrames--;
 
-  const liveScoreNode = document.getElementById("hud-live-score");
-  if (liveScoreNode) liveScoreNode.innerText = 'Score: ' + liveScore;
-
-  let bgColors = ['#030305', '#060814', '#12061a', '#1a0303', '#08021a', '#1f0212', '#021a16', '#2b0202', '#350101', '#400000'];
+  const profile =
+    STAGE_ENEMY_PROFILES.find((p) => p.stage === currentStage) || STAGE_ENEMY_PROFILES[0];
 
   ctx.save();
   if (screenShakeFrames > 0) {
-    const shakeIntensity = 5 * (screenShakeFrames / 4);
-    const dx = (Math.random() - 0.5) * shakeIntensity;
-    const dy = (Math.random() - 0.5) * shakeIntensity;
-    ctx.translate(dx, dy);
     screenShakeFrames--;
+    ctx.translate((Math.random() - 0.5) * 7, (Math.random() - 0.5) * 7);
   }
 
-  ctx.fillStyle = bgColors[currentStage - 1] || '#030305';
+  ctx.fillStyle = "#04060d";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  ctx.fillStyle = '#ffffff';
-  stars.forEach(s => {
-    s.y += s.speed * (momentumSpeed / 2.0);
-    if (s.y > canvas.height) s.y = 0;
-    ctx.globalAlpha = s.opacity;
-    ctx.fillRect(s.x, s.y, s.size, s.size);
-  });
+  for (const st of stars) {
+    st.y += st.speed * (momentumSpeed * 0.35);
+    if (st.y > canvas.height) {
+      st.y = -4;
+      st.x = Math.random() * canvas.width;
+    }
+    ctx.globalAlpha = st.alpha;
+    ctx.fillStyle = profile.color;
+    ctx.fillRect(st.x, st.y, st.r, st.r);
+  }
   ctx.globalAlpha = 1.0;
 
-  let fireInterval = weaponMode === 'PLASMA' ? 7 : 5;
+  // Player auto-fire scaled by Armory laser level
+  const fireInterval = Math.max(7, 15 - Math.floor((window.CDEngine.armory.laser || 1) * 0.8));
   if (spawnFrameCounter % fireInterval === 0) {
-    if (window.audioSynth) window.audioSynth.playLaser();
-    if (weaponMode === 'LASER') {
-      bullets.push({x: jetX - 12, y: jetY - 20, vx: 0, vy: -14, type: 'LASER'});
-      bullets.push({x: jetX + 12, y: jetY - 20, vx: 0, vy: -14, type: 'LASER'});
-    } else if (weaponMode === 'SPREAD') {
-      bullets.push({x: jetX - 8, y: jetY - 20, vx: -2.5, vy: -12, type: 'SPREAD'});
-      bullets.push({x: jetX, y: jetY - 22, vx: 0, vy: -13, type: 'SPREAD'});
-      bullets.push({x: jetX + 8, y: jetY - 20, vx: 2.5, vy: -12, type: 'SPREAD'});
+    const dmg = 14 + ((window.CDEngine.armory.laser || 1) - 1) * 5;
+    if (weaponMode === "LASER") {
+      bullets.push({ x: jetX - 11, y: jetY - 20, vx: 0, vy: -14, dmg, color: "#38bdf8" });
+      bullets.push({ x: jetX + 11, y: jetY - 20, vx: 0, vy: -14, dmg, color: "#38bdf8" });
+    } else if (weaponMode === "SPREAD") {
+      bullets.push({ x: jetX - 8, y: jetY - 20, vx: -2.2, vy: -12.5, dmg, color: "#f59e0b" });
+      bullets.push({ x: jetX, y: jetY - 22, vx: 0, vy: -13.5, dmg, color: "#fde047" });
+      bullets.push({ x: jetX + 8, y: jetY - 20, vx: 2.2, vy: -12.5, dmg, color: "#f59e0b" });
     } else {
-      bullets.push({x: jetX, y: jetY - 20, vx: 0, vy: -12, type: 'PLASMA'});
+      bullets.push({ x: jetX, y: jetY - 20, vx: 0, vy: -12.5, dmg, color: "#34d399" });
     }
   }
- let baseSpawnRate = Math.max(8, Math.floor(26 - (currentStage * 1.8)));
-  if (sessionElapsedTime >= 90) {
-    const crunchIntervalReduction = Math.floor((sessionElapsedTime - 90) / 10);
-    baseSpawnRate = Math.max(4, baseSpawnRate - crunchIntervalReduction);
-  }
 
-  if (spawnFrameCounter % baseSpawnRate === 0) {
-    let entType = Math.random() > 0.90 ? 'POWERUP' : 'OBSTACLE';
-    let subType = entType === 'OBSTACLE'
-      ? (Math.random() > 0.45 ? 'METEOR' : 'SATELLITE')
-      : (Math.random() > 0.5 ? 'SHIELD' : 'GIFT_BOX');
-    let obstacleHp = currentStage >= 2 ? Math.min(6, Math.floor(currentStage / 1.5) + 1) : 1;
+  // Spawn stage enemies & powerup crates
+  const spawnInterval = Math.max(10, 28 - currentStage);
+  if (spawnFrameCounter % spawnInterval === 0) {
+    const isPowerup = Math.random() > 0.88;
+    const isVanguard = !isPowerup && Math.random() > 0.55;
+    const hp = isPowerup
+      ? 1
+      : Math.round((20 + currentStage * 9) * (1 + 0.25 * ngPlusLoop));
+
     entities.push({
-      x: Math.random() * (canvas.width - 60) + 30,
-      y: -40,
-      vx: (Math.random() - 0.5) * (1.2 + currentStage * 0.35),
-      vy: momentumSpeed * (entType === 'POWERUP' ? 0.85 : (0.95 + currentStage * 0.1)),
-      type: entType,
-      subType: subType,
-      r: entType === 'POWERUP' ? 16 : (18 + currentStage * 2),
-      hp: obstacleHp,
-      maxHp: obstacleHp,
-      rot: 0,
-      nearMissChecked: false
+      x: Math.random() * (canvas.width - 56) + 28,
+      y: -36,
+      vx: (Math.random() - 0.5) * (1.2 + currentStage * 0.22),
+      vy: momentumSpeed * (isPowerup ? 0.85 : 1.0),
+      type: isPowerup ? "POWERUP" : "ENEMY",
+      subType: isPowerup
+        ? Math.random() > 0.5
+          ? "SHIELD"
+          : "OVERDRIVE_CRATE"
+        : isVanguard
+          ? profile.vanguardHull
+          : profile.escortHull,
+      label: isPowerup ? "" : isVanguard ? profile.vanguardName : profile.escortName,
+      color: isPowerup ? "#10b981" : profile.color,
+      r: isPowerup ? 15 : isVanguard ? 18 : 15,
+      hp,
+      maxHp: hp,
     });
   }
 
+  // Update player bullets
   for (let i = bullets.length - 1; i >= 0; i--) {
-    let b = bullets[i];
+    const b = bullets[i];
     b.x += b.vx;
     b.y += b.vy;
-    ctx.shadowBlur = 8;
-    if (b.type === 'LASER') {
-      ctx.fillStyle = '#f43f5e';
-      ctx.shadowColor = '#f43f5e';
-      ctx.fillRect(b.x - 2, b.y - 8, 4, 14);
-    } else if (b.type === 'SPREAD') {
-      ctx.fillStyle = '#c084fc';
-      ctx.shadowColor = '#c084fc';
-      ctx.beginPath(); ctx.arc(b.x, b.y, 4, 0, Math.PI * 2); ctx.fill();
-    } else {
-      ctx.fillStyle = '#38bdf8';
-      ctx.shadowColor = '#38bdf8';
-      ctx.beginPath(); ctx.arc(b.x, b.y, 4, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.shadowBlur = 0;
+    ctx.fillStyle = b.color;
+    ctx.fillRect(b.x - 2, b.y - 7, 4, 12);
 
-    if (b.y < -20) {
+    if (b.y < -20 || b.x < -20 || b.x > canvas.width + 20) {
       bullets.splice(i, 1);
       continue;
     }
 
-    for (let j = entities.length - 1; j >= 0; j--) {
-      let e = entities[j];
-      let distToEnt = Math.hypot(b.x - e.x, b.y - e.y);
-      if (distToEnt < e.r + 6) {
-        createParticleExplosion(b.x, b.y, b.type === 'LASER' ? '#f43f5e' : '#38bdf8', 4);
-        bullets.splice(i, 1);
-        if (e.type === 'OBSTACLE') {
-          e.hp -= 1;
-          if (e.hp <= 0) {
-            if (window.audioSynth) window.audioSynth.playBlast();
-            if (e.subType === 'METEOR') {
-              screenShakeFrames = 4;
-            }
-            createParticleExplosion(e.x, e.y, e.subType === 'SATELLITE' ? '#38bdf8' : '#6b7280', 16);
-            entities.splice(j, 1);
-            liveScore += 25;
-            arcadeCash += 25;
-            localStorage.setItem('cd_jet_arcade_cash', arcadeCash.toString());
-            const highScoreNode = document.getElementById("hud-high-score");
-            if (highScoreNode) highScoreNode.innerText = arcadeCash.toLocaleString();
-          }
+    let hitConsumed = false;
+    if (activeBoss && activeBoss.hp > 0) {
+      if (Math.hypot(b.x - activeBoss.x, b.y - activeBoss.y) < activeBoss.r + 6) {
+        activeBoss.hp -= b.dmg;
+        hitConsumed = true;
+        createParticleExplosion(b.x, b.y, activeBoss.color, 4);
+        syncHpAndBossHud();
+        if (activeBoss.hp <= 0) {
+          handleBossDefeated(activeBoss);
         }
-        break;
       }
     }
+
+    if (!hitConsumed) {
+      for (let j = entities.length - 1; j >= 0; j--) {
+        const ent = entities[j];
+        if (ent.type === "POWERUP") continue;
+        if (Math.hypot(b.x - ent.x, b.y - ent.y) < ent.r + 5) {
+          ent.hp -= b.dmg;
+          hitConsumed = true;
+          createParticleExplosion(b.x, b.y, ent.color, 5);
+          if (ent.hp <= 0) {
+            entities.splice(j, 1);
+            comboCount = Math.min(20, comboCount + 1);
+            comboDecayTimer = 180;
+            addLiveScore(100 * comboCount);
+            const gainedCash = earnArcadeCash(5 * comboCount);
+            floatingTexts.push({
+              x: ent.x,
+              y: ent.y,
+              text: `+${gainedCash} CASH (x${comboCount})`,
+              alpha: 1.0,
+              scale: 1.0,
+            });
+            if (window.audioSynth) window.audioSynth.playBlast();
+          }
+          break;
+        }
+      }
+    }
+
+    if (hitConsumed) bullets.splice(i, 1);
   }
 
-  for (let i = entities.length - 1; i >= 0; i--) {
-    let e = entities[i];
-    e.x += e.vx;
-    e.y += e.vy;
-    e.rot += 0.03;
-
-    if (e.type === 'OBSTACLE' && !e.nearMissChecked && e.y > jetY - 50 && e.y < jetY + 50) {
-      let distanceToJetHull = Math.hypot(e.x - jetX, e.y - jetY);
-      if (distanceToJetHull > e.r + 18 && distanceToJetHull < e.r + 55) {
-        e.nearMissChecked = true;
-        arcadeCash += 5;
-        localStorage.setItem('cd_jet_arcade_cash', arcadeCash.toString());
-        const highScoreNode = document.getElementById("hud-high-score");
-        if (highScoreNode) highScoreNode.innerText = arcadeCash.toLocaleString();
-        floatingTexts.push({
-          x: jetX,
-          y: jetY - 30,
-          text: "+5 NEAR MISS!",
-          alpha: 1.0,
-          scale: 1.2
-        });
-      }
+  // Update active stage boss
+  if (activeBoss && activeBoss.hp > 0) {
+    activeBoss.x += activeBoss.vx;
+    if (activeBoss.x < activeBoss.r + 16 || activeBoss.x > canvas.width - activeBoss.r - 16) {
+      activeBoss.vx *= -1;
     }
 
     ctx.save();
-    ctx.translate(e.x, e.y);
-    ctx.rotate(e.rot);
-    if (e.type === 'POWERUP') {
-      if (e.subType === 'GIFT_BOX') {
-        ctx.fillStyle = '#10b981'; ctx.fillRect(-12, -12, 24, 24);
-        ctx.fillStyle = '#f59e0b'; ctx.fillRect(-3, -12, 6, 24); ctx.fillRect(-12, -3, 24, 6);
-      } else {
-        ctx.fillStyle = '#0284c7'; ctx.beginPath(); ctx.arc(0, 0, e.r, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#e0f2fe'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('S', 0, 4);
-      }
+    ctx.translate(activeBoss.x, activeBoss.y);
+    ctx.fillStyle = activeBoss.color;
+    ctx.beginPath();
+    ctx.moveTo(0, activeBoss.r);
+    ctx.lineTo(activeBoss.r, -activeBoss.r * 0.4);
+    ctx.lineTo(activeBoss.r * 0.45, -activeBoss.r);
+    ctx.lineTo(-activeBoss.r * 0.45, -activeBoss.r);
+    ctx.lineTo(-activeBoss.r, -activeBoss.r * 0.4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    activeBoss.fireCooldown--;
+    if (activeBoss.fireCooldown <= 0) {
+      activeBoss.fireCooldown = activeBoss.isMajor ? 42 : 62;
+      enemyBullets.push({
+        x: activeBoss.x,
+        y: activeBoss.y + activeBoss.r,
+        vx: 0,
+        vy: 4.5 + currentStage * 0.15,
+        dmg: activeBoss.isMajor ? 28 : 18,
+        color: activeBoss.color,
+      });
+    }
+
+    if (Math.hypot(activeBoss.x - jetX, activeBoss.y - jetY) < activeBoss.r + 18) {
+      damagePlayerJet(24);
+    }
+  }
+
+  // Update enemy bullets
+  for (let i = enemyBullets.length - 1; i >= 0; i--) {
+    const eb = enemyBullets[i];
+    eb.x += eb.vx;
+    eb.y += eb.vy;
+    ctx.fillStyle = eb.color;
+    ctx.beginPath();
+    ctx.arc(eb.x, eb.y, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (eb.y > canvas.height + 20) {
+      enemyBullets.splice(i, 1);
+      continue;
+    }
+    if (Math.hypot(eb.x - jetX, eb.y - jetY) < 20) {
+      enemyBullets.splice(i, 1);
+      damagePlayerJet(eb.dmg);
+    }
+  }
+
+  // Update stage enemies & powerups
+  for (let i = entities.length - 1; i >= 0; i--) {
+    const ent = entities[i];
+    ent.x += ent.vx;
+    ent.y += ent.vy;
+
+    if (ent.x < ent.r + 8 || ent.x > canvas.width - ent.r - 8) {
+      ent.vx *= -1;
+    }
+
+    ctx.save();
+    ctx.translate(ent.x, ent.y);
+    if (ent.type === "POWERUP") {
+      ctx.fillStyle = ent.subType === "SHIELD" ? "#0284c7" : "#f59e0b";
+      ctx.fillRect(-12, -12, 24, 24);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 9px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(ent.subType === "SHIELD" ? "SHD" : "+50", 0, 3);
     } else {
-      if (e.subType === 'SATELLITE') {
-        ctx.fillStyle = '#38bdf8'; ctx.fillRect(-16, -4, 8, 8); ctx.fillRect(8, -4, 8, 8);
-        ctx.fillStyle = '#94a3b8'; ctx.fillRect(-6, 8, 12, 16);
-      } else {
-        ctx.fillStyle = '#374151';
-        ctx.strokeStyle = '#1f2937';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        for (let v = 0; v < 9; v++) {
-          let angle = (v / 9) * Math.PI * 2;
-          let radiusVar = e.r * (1 + Math.sin(v * 3.1 + e.r) * 0.18);
-          let vx = Math.cos(angle) * radiusVar;
-          let vy = Math.sin(angle) * radiusVar;
-          if (v === 0) ctx.moveTo(vx, vy);
-          else ctx.lineTo(vx, vy);
-        }
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      }
+      ctx.fillStyle = ent.color;
+      ctx.beginPath();
+      ctx.moveTo(0, ent.r);
+      ctx.lineTo(ent.r, -ent.r);
+      ctx.lineTo(-ent.r, -ent.r);
+      ctx.closePath();
+      ctx.fill();
     }
     ctx.restore();
 
-    let distToJet = Math.hypot(e.x - jetX, e.y - jetY);
-    if (distToJet < e.r + 18) {
-      if (e.type === 'POWERUP') {
+    if (Math.hypot(ent.x - jetX, ent.y - jetY) < ent.r + 18) {
+      entities.splice(i, 1);
+      if (ent.type === "POWERUP") {
         if (window.audioSynth) window.audioSynth.playPowerup();
-        createParticleExplosion(e.x, e.y, e.subType === 'SHIELD' ? '#10b981' : '#f59e0b', 14);
-        if (e.subType === 'SHIELD') {
+        if (ent.subType === "SHIELD") {
           shieldActive = true;
+          weaponMode = Math.random() > 0.5 ? "LASER" : "SPREAD";
         } else {
-          weaponMode = Math.random() > 0.5 ? 'LASER' : 'SPREAD';
-          const wBadge = document.getElementById("hud-weapon-type");
-          if (wBadge) wBadge.innerText = weaponMode === 'LASER' ? "TWIN LASERS" : "TRIPLE SPREAD";
+          const crateCash = earnArcadeCash(50);
+          floatingTexts.push({
+            x: jetX,
+            y: jetY - 26,
+            text: `OVERDRIVE CRATE +${crateCash} CASH`,
+            alpha: 1.0,
+            scale: 1.1,
+          });
         }
-        entities.splice(i, 1);
-        continue;
       } else {
-        if (shieldActive) {
-          if (window.audioSynth) window.audioSynth.playBlast();
-          createParticleExplosion(e.x, e.y, '#38bdf8', 16);
-          shieldActive = false;
-          entities.splice(i, 1);
-          continue;
-        } else {
-          if (window.audioSynth) window.audioSynth.playCrash();
-          createParticleExplosion(jetX, jetY, '#ef4444', 24);
-          ctx.restore();
-          triggerJetCrash();
-          return;
-        }
+        damagePlayerJet(16 + Math.floor(currentStage * 0.8));
       }
+      continue;
     }
 
-    if (e.y > canvas.height + 40) entities.splice(i, 1);
+    if (ent.y > canvas.height + 40) {
+      entities.splice(i, 1);
+    }
   }
 
+  // Draw player jet
+  ctx.save();
+  ctx.translate(jetX, jetY);
+  if (playerInvulnFrames > 0 && Math.floor(playerInvulnFrames / 4) % 2 === 0) {
+    ctx.globalAlpha = 0.5;
+  }
+  ctx.fillStyle = "#2563eb";
+  ctx.strokeStyle = "#93c5fd";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, -24);
+  ctx.lineTo(20, 14);
+  ctx.lineTo(0, 8);
+  ctx.lineTo(-20, 14);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  if (shieldActive) {
+    ctx.strokeStyle = "#10b981";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, -2, 30, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Particles & floating texts
   for (let i = particles.length - 1; i >= 0; i--) {
-    let p = particles[i];
+    const p = particles[i];
     p.x += p.vx;
     p.y += p.vy;
-    p.life -= 0.035;
-    ctx.fillStyle = p.color;
+    p.life -= 0.03;
+    if (p.life <= 0) {
+      particles.splice(i, 1);
+      continue;
+    }
     ctx.globalAlpha = Math.max(0, p.life);
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
-    if (p.life <= 0) particles.splice(i, 1);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x, p.y, p.size, p.size);
   }
   ctx.globalAlpha = 1.0;
 
-  drawFighterJet(jetX, jetY);
-
   for (let i = floatingTexts.length - 1; i >= 0; i--) {
-    let ft = floatingTexts[i];
-    ft.y -= 1.2;
-    ft.alpha -= 0.025;
-    ctx.save();
-    ctx.globalAlpha = Math.max(0, ft.alpha);
-    ctx.fillStyle = '#f59e0b';
-    ctx.font = 'bold 10px monospace';
-    ctx.textAlign = 'center';
-    ctx.shadowBlur = 6;
-    ctx.shadowColor = '#f59e0b';
-    ctx.fillText(ft.text, ft.x, ft.y);
-    ctx.restore();
+    const ft = floatingTexts[i];
+    ft.y -= 0.9;
+    ft.alpha -= 0.02;
     if (ft.alpha <= 0) {
       floatingTexts.splice(i, 1);
+      continue;
     }
+    ctx.globalAlpha = Math.max(0, ft.alpha);
+    ctx.fillStyle = "#fbbf24";
+    ctx.font = "bold 10px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(ft.text, ft.x, ft.y);
   }
+  ctx.globalAlpha = 1.0;
 
   if (stageBanner.alpha > 0) {
-    stageBanner.yOffset -= 0.5;
-    stageBanner.alpha -= 0.015;
+    stageBanner.yOffset -= 0.45;
+    stageBanner.alpha -= 0.014;
     ctx.save();
     ctx.globalAlpha = Math.max(0, stageBanner.alpha);
-    ctx.fillStyle = '#f59e0b';
-    ctx.font = 'bold 16px monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.shadowBlur = 15;
-    ctx.shadowColor = 'rgba(245, 158, 11, 0.7)';
+    ctx.fillStyle = "#f59e0b";
+    ctx.font = "bold 14px monospace";
+    ctx.textAlign = "center";
     ctx.fillText(stageBanner.text, canvas.width / 2, stageBanner.yOffset);
     ctx.restore();
   }
@@ -949,651 +1323,193 @@ function runCanvasGameLoop() {
     gameLoopId = requestAnimationFrame(runCanvasGameLoop);
   }
 }
-function createParticleExplosion(x, y, color, count = 16) {
-  for (let i = 0; i < count; i++) {
-    let angle = Math.random() * Math.PI * 2;
-    let speed = Math.random() * 4 + 1;
-    particles.push({
-      x: x, y: y,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed,
-      size: Math.random() * 2.5 + 1,
-      color: color,
-      life: 1.0
-    });
-  }
-}
 
 function toggleFintechSheet() {
-  const sheet = document.getElementById('bottom-fintech-sheet');
-  const handleText = document.getElementById('sheet-handle-text');
+  const sheet = document.getElementById("bottom-fintech-sheet");
+  const handleText = document.getElementById("sheet-handle-text");
   sheetExpanded = !sheetExpanded;
-  if (sheetExpanded) {
-    sheet.classList.remove('collapsed');
-    sheet.classList.add('expanded');
-    if (handleText) handleText.innerText = '▼ TAP TO CLOSE LEDGER & FINTECH HUB ▼';
-  } else {
-    sheet.classList.remove('expanded');
-    sheet.classList.add('collapsed');
-    if (handleText) handleText.innerText = '▲ TAP TO UNFOLD LEDGER & FINTECH HUB ▲';
+  if (sheet) {
+    sheet.classList.toggle("collapsed", !sheetExpanded);
+    sheet.classList.toggle("expanded", sheetExpanded);
+  }
+  if (handleText) {
+    handleText.innerText = sheetExpanded
+      ? "▼ TAP TO CLOSE STARKNET & POOL HUB ▼"
+      : "▲ TAP TO UNFOLD STARKNET & POOL HUB ▲";
   }
 }
 
-function drawFighterJet(x, y) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.fillStyle = '#f59e0b';
-  ctx.beginPath();
-  ctx.moveTo(-6, 16);
-  ctx.lineTo(0, 26 + Math.random() * 8);
-  ctx.lineTo(6, 16);
-  ctx.fill();
-
-  ctx.fillStyle = '#2563eb';
-  ctx.strokeStyle = '#60a5fa';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(0, -28);
-  ctx.lineTo(10, -10);
-  ctx.lineTo(24, 14);
-  ctx.lineTo(10, 10);
-  ctx.lineTo(0, 18);
-  ctx.lineTo(-10, 10);
-  ctx.lineTo(-24, 14);
-  ctx.lineTo(-10, -10);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  if (shieldActive) {
-    ctx.strokeStyle = '#10b981';
-    ctx.lineWidth = 3;
-    ctx.setLineDash([6, 4]);
-    ctx.beginPath();
-    ctx.arc(0, -2, 32, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-  ctx.restore();
-}
-
-function triggerJetCrash() {
-  gameActive = false;
-  if (liveScore > highScore) {
-    highScore = liveScore;
-    localStorage.setItem('cd_jet_highscore', highScore.toString());
-  }
-  const overlay = document.getElementById("flight-status-overlay");
-  const title = document.getElementById("flight-status-title");
-  const payoutText = document.getElementById("flight-status-payout");
-  const actionBtn = document.getElementById("flight-status-action-btn");
-
-  if (title) {
-    title.innerText = "HULL BREACH DETECTED!";
-    title.className = "text-xl font-black font-mono tracking-widest text-red-500 drop-shadow-lg animate-pulse";
-  }
-  if (payoutText) {
-    payoutText.innerHTML = 'Mission Defused at Score: <b class="text-amber-400">' + liveScore + '</b><br>' +
-      '<span class="text-emerald-400 text-[9px] uppercase font-mono font-black tracking-wider mt-1 block">⚡ INCENTIVIZED RECOVERY PIPELINE ACTIVE ⚡</span>';
-  }
-  if (actionBtn) {
-    actionBtn.innerText = "TAP TO WATCH AD & REVIVE JET";
-    actionBtn.className = "text-[8px] font-mono text-emerald-400 bg-emerald-500/10 px-4 py-2 min-h-[28px] rounded-full border border-emerald-500/40 animate-pulse uppercase font-black";
-  }
-  if (overlay) {
-    overlay.style.opacity = "1";
-    overlay.classList.remove("pointer-events-none");
-  }
-}
-
-async function handleFlightStatusAction() {
-  const titleNode = document.getElementById("flight-status-title");
-  if (titleNode && titleNode.innerText === "HULL BREACH DETECTED!") {
-    if (window.CDEngine && typeof window.CDEngine.handleAdLoop === 'function') {
-      alert("Initializing Rewarded Video telemetry to process hull matrix regeneration...");
-      await window.CDEngine.handleAdLoop(false);
-    } else {
-      alert("Offline ad simulation protocol executed. Preserving core data structures.");
-    }
-    gameActive = true;
-    gamePaused = false;
-    bullets = [];
-    entities = [];
-    particles = [];
-    floatingTexts = [];
-    shieldActive = true;
-    const overlay = document.getElementById("flight-status-overlay");
-    if (overlay) {
-      overlay.style.opacity = "0";
-      overlay.classList.add("pointer-events-none");
-    }
-    runCanvasGameLoop();
-  } else {
-    startJetGame();
-  }
-}
-
-async function claimLotteryAdTicket(isSundayGrand) {
-  if (!isSundayGrand && remainingDailyTickets <= 0) {
-    alert("Daily Regional Ad Ticket Limit (5/5) Reached! Resets tomorrow at 00:00 UTC.");
+async function claimDailyPoolAd() {
+  if (!window.CDEngine.user.id) {
+    alert("Telegram Mini App pilot session not synced yet.");
     return;
   }
-  if (window.CDEngine && typeof window.CDEngine.handleAdLoop === 'function') {
-    await window.CDEngine.handleAdLoop(isSundayGrand);
-    if (!isSundayGrand) {
-      remainingDailyTickets = Math.max(0, remainingDailyTickets - 1);
-      userRegionalTickets += 1;
-    } else {
-      userNationalTickets += 1;
-    }
-    updateTicketHUDDisplay();
-  }
-}
-
-function updateTicketHUDDisplay() {
-  const regHud = document.getElementById('hud-regional-tickets');
-  const natHud = document.getElementById('hud-national-tickets');
-  const badge = document.getElementById('ad-limit-badge');
-  if (regHud) regHud.innerText = userRegionalTickets + ' Held';
-  if (natHud) natHud.innerText = userNationalTickets + ' Held';
-  if (badge) badge.innerText = remainingDailyTickets + '/5 TICKETS LEFT';
-}
-
-function triggerLiveNubanVerificationPipeline() {
-  const accInput = document.getElementById("nuban-account-number");
-  const acc = accInput ? accInput.value.trim() : "";
-  const status = document.getElementById("nuban-verification-status");
-  if (!status) return;
-  if (acc.length < 5) {
-    status.innerText = "INVALID EXTRACTION VECTOR TARGET";
-    status.className = "text-[5px] text-red-400 text-center uppercase py-0.5 bg-black/40 rounded border border-red-500/20";
+  const res = await window.CDEngine.dispatchVerifiedAdReward(false, false);
+  if (!res.ok) {
+    alert("Ad pool credit failed: " + res.error);
     return;
   }
-  status.innerText = "BOUND: VERIFIED EXTRACTION TARGET";
-  status.className = "text-[5px] text-emerald-400 font-bold text-center uppercase py-0.5 bg-emerald-500/10 rounded border border-emerald-500/20";
+  alert(
+    `Verified pool ad credited for ${window.CDEngine.geo.stateName} (${window.CDEngine.getRegionId()}).`,
+  );
 }
 
-async function claimNubanWithdrawal() {
-  const accInput = document.getElementById("nuban-account-number");
-  const bankSelect = document.getElementById("nuban-bank-code");
-  const acc = accInput ? accInput.value.trim() : "";
-  const bank = bankSelect ? bankSelect.value : "";
-  if (window.CDEngine && typeof window.CDEngine.dispatchWithdrawal === 'function') {
-    await window.CDEngine.dispatchWithdrawal(acc, bank);
-  }
-}
-
-async function triggerWeb3CryptoExtractionSequence() {
-  if (window.CDEngine.user.realMoneyWallet < 1.00) {
-    alert("Extraction Aborted: Minimum Web3 extraction threshold is $1.00 USD (1.00 STRK/USDC).");
+async function claimSundayWeeklyAd() {
+  if (!window.CDEngine.user.id) {
+    alert("Telegram Mini App pilot session not synced yet.");
     return;
   }
-  const confirmation = confirm(`Deploy on-chain contract transfer parameters to dispatch balance to wallet address:\n${userStarknetWalletAddress}?\n(60-Second Replay Protection Active)`);
-  if (!confirmation) return;
+  const res = await window.CDEngine.dispatchVerifiedAdReward(true, false);
+  if (!res.ok) {
+    alert("Weekly pool ad credit failed: " + res.error);
+    return;
+  }
+  alert("Weekly Community Pool ad credited!");
+}
 
-  const endpoint = `${window.CDEngine.backendUrl}/api/v1/finance/withdraw`;
-  const currentTimestamp = String(Date.now());
+async function bindStarknetWalletFromUi() {
+  const input = document.getElementById("starknet-wallet-input");
+  const addr = input ? input.value.trim() : "";
   try {
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Client-Timestamp': currentTimestamp,
-        'X-Telegram-Init-Data': window.Telegram?.WebApp?.initData || ""
-      },
-      body: JSON.stringify({
-        user_id: window.CDEngine.user.id,
-        amount: window.CDEngine.user.realMoneyWallet,
-        platform_origin: "WEB3_STARKNET",
-        starknet_address: userStarknetWalletAddress
-      })
-    });
-    const result = await response.json();
-    if (!response.ok || result.error) throw new Error(result.error || "On-chain contract dispatcher execution fault.");
-
-    window.CDEngine.user.realMoneyWallet = result.remaining_balance || 0;
-    window.CDEngine.updateHUDDisplay();
-    const walletHud = document.getElementById("hud-settlement-balance");
-    if (walletHud) walletHud.innerText = `STRK ${window.CDEngine.user.realMoneyWallet.toFixed(4)}`;
-    alert(`🎯 REVENUE EXTRACTION DISPATCHED SEAMLESSLY!\nTransaction Hash locked on-chain:\n${result.reference}`);
+    const res = await window.CDEngine.bindStarknetWallet(addr);
+    alert(res.message || "Starknet wallet bound.");
   } catch (err) {
-    alert(`Web3 Contract Extraction Error: ${err.message}`);
+    alert("Wallet bind error: " + err.message);
   }
 }
+
+async function claimStarknetSettlement() {
+  const amtInput = document.getElementById("starknet-withdraw-amount");
+  const tokenSel = document.getElementById("starknet-withdraw-token");
+  const walletInput = document.getElementById("starknet-wallet-input");
+
+  const amount = Number(amtInput?.value || MIN_WITHDRAWAL_USD);
+  const tokenSymbol = tokenSel?.value === "STRK" ? "STRK" : "USDC";
+  const walletAddr = walletInput?.value?.trim() || window.CDEngine.user.starknetWalletAddress;
+
+  try {
+    const res = await window.CDEngine.dispatchStarknetWithdrawal(amount, tokenSymbol, walletAddr);
+    alert(
+      `Starknet Mainnet (${tokenSymbol}) settlement dispatched!\nTx Ref: ${res.tx_reference}`,
+    );
+  } catch (err) {
+    alert("Settlement error: " + err.message);
+  }
+}
+
 async function executeTelegramSilentAuthentication() {
-  try {
-    const initDataRaw = window.Telegram.WebApp.initData;
-    const endpoint = `${window.CDEngine?.backendUrl || 'https://cd-flight-core.nnayaway-creator.deno.net'}/api/v1/auth/telegram-sync`;
-    const currentTimestamp = String(Date.now());
-
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Client-Timestamp': currentTimestamp
-      },
-      body: JSON.stringify({
-        initData: initDataRaw,
-        platformOrigin: platformOrigin,
-        referred_by_token: window.Telegram.WebApp.initDataUnsafe?.start_param || null
-      })
-    });
-
-    const result = await response.json();
-    if (!response.ok || result.error) throw new Error(result.error || "Edge auth response dropped.");
-
-    window.CDEngine.user.id = result.user_id;
-    window.CDEngine.user.username = result.username;
-    window.CDEngine.user.realMoneyWallet = Number(result.real_money_wallet || 0);
-    window.CDEngine.user.jetFuel = Number(result.current_energy || 500);
-    window.CDEngine.user.dailyAdViews = Number(result.daily_ad_views || 0);
-    remainingDailyTickets = Math.max(0, window.CDEngine.MAX_DAILY_ADS - window.CDEngine.user.dailyAdViews);
-    updateTicketHUDDisplay();
-
-    arcadeCash = Number(result.cash || 0);
-    localStorage.setItem('cd_jet_arcade_cash', arcadeCash.toString());
-    const highScoreNode = document.getElementById("hud-high-score");
-    if (highScoreNode) highScoreNode.innerText = arcadeCash.toLocaleString();
-
-    userTelegramId = window.Telegram.WebApp.initDataUnsafe?.user?.id;
-    userStarknetWalletAddress = result.starknet_wallet_address;
-
-    const titleHud = document.getElementById("player-title-hud");
-    if (titleHud) titleHud.innerText = result.username.toUpperCase();
-    const zoneHud = document.getElementById("player-zone-hud");
-    if (zoneHud) zoneHud.innerText = `STARKNET NODE: ${userTelegramId || 'ACTIVE'}`;
-
-    enforceWeb3LayoutEnforcement();
-
-
-    const modal = document.getElementById("onboarding-gate-modal");
-    if (modal) modal.classList.add("hidden");
-
-    const topAd = document.getElementById("container-ad-top");
-    const tickerWrap = document.getElementById("container-ticker-wrapper");
-    const hudConsole = document.getElementById("container-hud-console");
-    const viewportDisplay = document.getElementById("central-viewport-display");
-    const bottomAd = document.getElementById("container-ad-bottom");
-
-    if (topAd) topAd.classList.remove("fallback-hidden");
-    if (tickerWrap) tickerWrap.classList.remove("fallback-hidden");
-    if (hudConsole) hudConsole.classList.remove("fallback-hidden");
-    if (viewportDisplay) viewportDisplay.classList.remove("fallback-hidden");
-    if (bottomAd) bottomAd.classList.remove("fallback-hidden");
-
-    if (window.CDEngine && typeof window.CDEngine.updateHUDDisplay === 'function') {
-      window.CDEngine.updateHUDDisplay();
-    }
-  } catch (err) {
-    console.error("🚨 TMA Authentication Terminal Lock:", err);
-    const loadingTelemetry = document.getElementById("tma-loading-telemetry");
-    if (loadingTelemetry) {
-      loadingTelemetry.innerText = "🚨 IDENTITY SYNC FAILURE. DETACHING NODE.";
-      loadingTelemetry.className = "text-[8px] font-black text-red-500 uppercase";
-    }
-    alert("Authentication Error: Failed to secure Telegram data route parameters.");
-  }
-}
-
-async function bindUserStarknetWallet() {
-const input = document.getElementById("tma-starknet-input");
-const statusBadge = document.getElementById("tma-starknet-status");
-const btn = document.getElementById("btn-bind-starknet");
-const addr = input ? input.value.trim() : "";
-
-if (!/^0x[0-9a-fA-F]{50,64}$/.test(addr)) {
-alert("Invalid Starknet address. Must start with 0x followed by 50-64 hex characters (Argent / Braavos / OKX).");
-return;
-}
-
-if (btn) {
-btn.disabled = true;
-btn.innerText = "BINDING WALLET...";
-}
-
-try {
-const response = await fetch(`${window.CDEngine.backendUrl}/api/v1/auth/bind-starknet-wallet`, {
-method: "POST",
-headers: {
-"Content-Type": "application/json",
-"X-Client-Timestamp": String(Date.now()),
-"X-Telegram-Init-Data": window.Telegram?.WebApp?.initData || ""
-},
-body: JSON.stringify({
-user_id: window.CDEngine.user.id,
-starknet_address: addr
-})
-});
-const result = await response.json();
-if (!response.ok || result.error) throw new Error(result.error || "Failed to bind wallet.");
-
-userStarknetWalletAddress = result.starknet_wallet_address;
-if (statusBadge) {
-statusBadge.innerText = "BOUND ✓";
-statusBadge.className = "text-[6px] text-emerald-400 font-bold";
-}
-alert("✅ " + result.message);
-} catch (err) {
-alert("❌ Starknet Bind Error: " + err.message);
-} finally {
-if (btn) {
-btn.disabled = false;
-btn.innerText = "BIND SELF-CUSTODIAL WALLET";
-}
-}
-}
-
-function enforceWeb3LayoutEnforcement() {
-  const walletHud = document.getElementById("hud-settlement-balance");
-  const liveBal = Number(window.CDEngine?.user?.realMoneyWallet || 0);
-  if (walletHud) walletHud.innerText = `STRK ${liveBal.toFixed(4)}`;
-
-  const currLabel = document.getElementById("detected-currency-label");
-  if (currLabel) currLabel.innerText = "STARKNET CORE NETWORKS (USDC/STRK)";
-
-  const starknetCard = document.getElementById("tma-starknet-wallet-card");
-  const input = document.getElementById("tma-starknet-input");
-  const statusBadge = document.getElementById("tma-starknet-status");
-
-  if (starknetCard) {
-    starknetCard.classList.remove("hidden");
-    if (userStarknetWalletAddress && input && statusBadge) {
-      input.value = userStarknetWalletAddress;
-      statusBadge.innerText = "BOUND ✓";
-      statusBadge.className = "text-[6px] text-emerald-400 font-bold";
-    }
-  }
-
-  const lockBtn = document.getElementById("btn-settle-claim");
-  if (lockBtn) {
-    if (userStarknetWalletAddress) {
-      lockBtn.innerText = "EXTRACT REVENUE VIA STARKNET CONTRACT";
-      lockBtn.className = "w-full py-2 min-h-[28px] bg-gradient-to-r from-amber-500 to-amber-600 text-black font-black rounded-xl text-[8px] tracking-wider uppercase border border-amber-500/20 shadow-lg cursor-pointer";
-      lockBtn.removeAttribute("disabled");
-      lockBtn.disabled = false;
-      lockBtn.onclick = function() { triggerWeb3CryptoExtractionSequence(); };
-    } else {
-      lockBtn.innerText = "BIND STARKNET WALLET TO WITHDRAW";
-      lockBtn.className = "w-full py-2 min-h-[28px] bg-gray-800 text-gray-400 font-black rounded-xl text-[8px] tracking-wider uppercase border border-gray-700 cursor-not-allowed";
-      lockBtn.disabled = true;
-      lockBtn.onclick = null;
-    }
-  }
-
-  const linkCard = document.getElementById("tma-web2-link-card");
-  if (linkCard) linkCard.classList.remove("hidden");
-}
-
-
-
-async function linkTelegramProfileToWeb2() {
-  const emailInput = document.getElementById("tma-link-email");
-  const passInput = document.getElementById("tma-link-password");
-  const statusBadge = document.getElementById("tma-web2-link-status");
-  const btn = document.getElementById("btn-link-web2-account");
-
-  const email = emailInput ? emailInput.value.trim() : "";
-  const password = passInput ? passInput.value.trim() : "";
-
-  if (!email || !password) {
-    alert("Please enter both an email address and a 6+ character passcode.");
-    return;
-  }
-  if (password.length < 6) {
-    alert("Passcode must be at least 6 characters long.");
-    return;
-  }
-  if (!window.CDEngine?.user?.id || !userTelegramId) {
-    alert("Telegram session not verified yet. Please reload the Mini App.");
-    return;
-  }
-
-  if (btn) {
-    btn.disabled = true;
-    btn.innerText = "LINKING WEB2 ACCESS...";
-  }
+  const initData = window.Telegram?.WebApp?.initData || "";
+  if (!initData) return;
 
   try {
-    const response = await fetch(`${window.CDEngine.backendUrl}/api/v1/auth/link-web2`, {
+    const urlParams = new URLSearchParams(window.location.search);
+    const refParam = urlParams.get("ref") || null;
+
+    const resp = await fetch(`${window.CDEngine.backendUrl}/api/v1/auth/telegram-sync`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "X-Client-Timestamp": String(Date.now()),
-        "X-Telegram-Init-Data": window.Telegram?.WebApp?.initData || ""
+        "X-Telegram-Init-Data": initData,
       },
       body: JSON.stringify({
-        user_id: window.CDEngine.user.id,
-        telegram_id: userTelegramId,
-        email: email,
-        password: password
-      })
-    });
-    const result = await response.json();
-    if (!response.ok || result.error) {
-      throw new Error(result.error || "Failed to link Web2 credentials.");
-    }
-    if (statusBadge) {
-      statusBadge.innerText = "LINKED ✓";
-      statusBadge.className = "text-[6px] text-emerald-400 font-bold";
-    }
-    if (passInput) passInput.value = "";
-    alert("✅ " + result.message);
-  } catch (err) {
-    alert("❌ Web2 Link Error: " + err.message);
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.innerText = "LINK EMAIL & PASSCODE FOR WEB2";
-    }
-  }
-}
-
-CDFlightEngine.prototype.dispatchVerifiedAdReward = async function(isSundayGrand) {
-  const payload = {
-    user_id: this.user.id,
-    ad_type: isSundayGrand ? 'SUNDAY_GRAND' : 'DAILY_REGIONAL',
-    country_code: this.geo.countryCode,
-    region_name: this.geo.regionName,
-    exchange_rate: isTelegramMiniApp ? 1.0 : this.geo.exchangeRate,
-    timestamp: Date.now()
-  };
-
-  try {
-    const sessionRes = this.supabase ? await this.supabase.auth.getSession() : { data: { session: null } };
-    const accessToken = sessionRes.data?.session?.access_token || "";
-    const telegramInitData = window.Telegram?.WebApp?.initData || "";
-
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 6000);
-    const response = await fetch(`${this.backendUrl}/api/v1/ads/verify-view`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': accessToken ? `Bearer ${accessToken}` : '',
-        'X-Telegram-Init-Data': telegramInitData,
-        'X-Client-Timestamp': String(Date.now())
-      },
-      body: JSON.stringify(payload),
-      signal: controller.signal
-    });
-    clearTimeout(timeoutId);
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "Ad validation server rejection");
-
-    if (!isSundayGrand) {
-      this.user.dailyAdViews++;
-      const badge = document.getElementById("ad-limit-badge");
-      if (badge) badge.innerText = `${Math.max(0, this.MAX_DAILY_ADS - this.user.dailyAdViews)}/5 TICKETS LEFT`;
-      const playerShareLocal = Number(result.amount_credited || (0.001 * (isTelegramMiniApp ? 1.0 : (this.geo.exchangeRate || 1.0))));
-      this.user.realMoneyWallet += playerShareLocal;
-      this.updateHUDDisplay();
-      const unitLabel = isTelegramMiniApp ? "STRK " : this.geo.currencySymbol;
-      alert(`Tap-To-Earn View Credited!\n+${unitLabel}${playerShareLocal.toFixed(4)} added to your Real Money Wallet.`);
-    } else {
-      alert("Sunday Grand Sweepstakes Ticket Voucher registered successfully under the 70% player jackpot pool!");
-    }
-    this.hydrateLivePoolMetrics();
-  } catch (err) {
-    console.warn("Offline or unverified ad telemetry blocked from wallet credit:", err);
-    alert("📡 Offline Mode: Jet hull revived locally, but an active internet connection is required to credit real-money wallet rewards or sweepstakes tickets.");
-  }
-};
-
-CDFlightEngine.prototype.dispatchWithdrawal = async function(accountNumber, bankCode) {
-  const minThresholdLocal = 1.00 * (this.geo.exchangeRate || 1.00);
-  if (this.user.realMoneyWallet < minThresholdLocal) {
-    alert(`Minimum extraction threshold is $1.00 USD equivalent\n(${this.geo.currencySymbol}${minThresholdLocal.toFixed(2)})!`);
-    return;
-  }
-
-  try {
-    const sessionRes = this.supabase ? await this.supabase.auth.getSession() : { data: { session: null } };
-    const accessToken = sessionRes.data?.session?.access_token || "";
-    if (!accessToken) {
-      alert("🔒 Security Error: Active pilot session token could not be verified. Please re-authenticate.");
-      return;
-    }
-
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 8000);
-    const response = await fetch(`${this.backendUrl}/api/v1/finance/withdraw`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${accessToken}`,
-        'X-Client-Timestamp': String(Date.now())
-      },
-      body: JSON.stringify({
-        user_id: this.user.id,
-        account_number: accountNumber,
-        bank_code: bankCode,
-        amount: this.user.realMoneyWallet,
-        exchange_rate: this.geo.exchangeRate
+        initData,
+        referred_by_token: refParam,
+        country_code: window.CDEngine.geo.countryCode,
+        state_code: window.CDEngine.geo.stateCode,
+        state_name: window.CDEngine.geo.stateName,
       }),
-      signal: controller.signal
     });
-    clearTimeout(timeoutId);
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "Withdrawal failed execution query.");
 
-    this.user.realMoneyWallet = result.remaining_balance || 0;
-    this.updateHUDDisplay();
-    alert(`Extraction dispatched successfully via ${result.gateway_routed}!\nRemaining balance: ${this.geo.currencySymbol}${this.user.realMoneyWallet.toFixed(4)}`);
+    const data = await resp.json();
+    if (resp.ok && data.success) {
+      window.CDEngine.user.id = data.user_id;
+      window.CDEngine.user.telegramId = data.telegram_id;
+      userTelegramId = data.telegram_id;
+      window.CDEngine.user.username = data.username || "TMA_Pilot";
+      window.CDEngine.user.realMoneyWallet = Number(data.real_money_wallet || 0);
+      window.CDEngine.user.dailyAdViews = Number(data.daily_ad_views || 0);
+      remainingDailyTickets = Math.max(
+        0,
+        DAILY_POOL_TICKET_CAP - window.CDEngine.user.dailyAdViews,
+      );
+      userNationalTickets = Number(data.weekly_pool_vouchers || 0);
+
+      if (data.starknet_wallet_address) {
+        window.CDEngine.user.starknetWalletAddress = data.starknet_wallet_address;
+        userStarknetWalletAddress = data.starknet_wallet_address;
+      }
+      if (data.country_code) {
+        window.CDEngine.geo.countryCode = data.country_code;
+        window.CDEngine.geo.countryName =
+          data.country_name ||
+          NATION_STATE_CATALOG[data.country_code]?.countryName ||
+          data.country_code;
+      }
+      if (data.state_code) {
+        window.CDEngine.geo.stateCode = data.state_code;
+        window.CDEngine.geo.stateName = data.state_name || data.state_code;
+      }
+      window.CDEngine.geo.regionId = window.CDEngine.getRegionId();
+
+      await window.CDEngine.syncLocationCatalog(window.CDEngine.geo.countryCode);
+      syncWalletAndPoolHud();
+    }
   } catch (err) {
-    alert(`Extraction dispatch failed: ${err.message}`);
-  }
-};
-
-CDFlightEngine.prototype.handleAdLoop = async function(isSundayGrand) {
-  if (!isSundayGrand && this.user.dailyAdViews >= this.MAX_DAILY_ADS) {
-    this.user.jetFuel = Math.min(500, this.user.jetFuel + 50);
-    alert("Daily regional ad limit (5/5) reached! Recharged +50 Jet Fuel units for infinite gameplay.");
-    return;
-  }
-
-  // TIER 3: ADSTERRA WEB BROWSER FALLBACK
-  const runTier3AdsterraWeb = async () => {
-    try {
-      if (window.adsterraSmartLinkUrl && window.adsterraSmartLinkUrl.startsWith("http")) {
-        window.open(window.adsterraSmartLinkUrl, "_blank", "noopener,noreferrer");
-      }
-    } catch (e) {
-      console.warn("Adsterra web fallback skipped:", e);
-    }
-    await this.dispatchVerifiedAdReward(isSundayGrand);
-  };
-
-  // TIER 2: ADSGRAM TELEGRAM MINI APP FALLBACK
-  const runTier2AdsgramTma = async () => {
-    if (isTelegramMiniApp && window.Adsgram && window.adsgramBlockId && window.adsgramBlockId !== "YOUR_ADSGRAM_BLOCK_ID") {
-      try {
-        const AdController = window.Adsgram.init({ blockId: window.adsgramBlockId });
-        await AdController.show();
-        await this.dispatchVerifiedAdReward(isSundayGrand);
-        return;
-      } catch (adsgramErr) {
-        console.warn("Adsgram TMA ad skipped or unavailable:", adsgramErr);
-      }
-    }
-    await runTier3AdsterraWeb();
-  };
-
-  // TIER 1: MONETAG UNIVERSAL REWARDED INTERSTITIAL (VERCEL WEB + TELEGRAM)
-  const monetagFn = window[`show_${window.monetagZoneId || 12268390
-}`] || window.show_12268390
-;
-  if (typeof monetagFn === "function") {
-    try {
-      await monetagFn();
-      await this.dispatchVerifiedAdReward(isSundayGrand);
-      return;
-    } catch (monetagErr) {
-      console.warn("Monetag ad failed or closed early, routing to Tier 2:", monetagErr);
-    }
-  }
-
-  await runTier2AdsgramTma();
-};
-
-
-class RetroAudioSynth {
-  constructor() { this.ctx = null; }
-  init() {
-    if (!this.ctx) {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      if (AudioContext) this.ctx = new AudioContext();
-    }
-    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
-  }
-  playLaser() {
-    this.init(); if (!this.ctx) return;
-    try {
-      const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
-      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(840, this.ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(140, this.ctx.currentTime + 0.1);
-      gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
-      gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.1);
-      osc.connect(gain); gain.connect(this.ctx.destination); osc.start();
-      osc.stop(this.ctx.currentTime + 0.1);
-    } catch (e) {}
-  }
-  playBlast() {
-    this.init(); if (!this.ctx) return;
-    try {
-      const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
-      osc.type = 'triangle'; osc.frequency.setValueAtTime(160, this.ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(40, this.ctx.currentTime + 0.2);
-      gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
-      gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.2);
-      osc.connect(gain); gain.connect(this.ctx.destination); osc.start();
-      osc.stop(this.ctx.currentTime + 0.2);
-    } catch (e) {}
-  }
-  playPowerup() {
-    this.init(); if (!this.ctx) return;
-    try {
-      const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
-      osc.type = 'sine'; osc.frequency.setValueAtTime(290, this.ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(880, this.ctx.currentTime + 0.18);
-      gain.gain.setValueAtTime(0.25, this.ctx.currentTime);
-      gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.18);
-      osc.connect(gain); gain.connect(this.ctx.destination); osc.start();
-      osc.stop(this.ctx.currentTime + 0.18);
-    } catch (e) {}
-  }
-  playCrash() {
-    this.init(); if (!this.ctx) return;
-    try {
-      const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
-      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(180, this.ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(20, this.ctx.currentTime + 0.5);
-      gain.gain.setValueAtTime(0.4, this.ctx.currentTime);
-      gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.5);
-      osc.connect(gain); gain.connect(this.ctx.destination); osc.start();
-      osc.stop(this.ctx.currentTime + 0.5);
-    } catch (e) {}
+    console.warn("Telegram sync notice:", err);
   }
 }
-window.audioSynth = new RetroAudioSynth();
 
+window.addEventListener("DOMContentLoaded", async () => {
+  setupCanvas();
+  syncScoreAndCashHud();
+  syncHpAndBossHud();
+
+  const savedWallet = localStorage.getItem("cd_starknet_wallet") || "";
+  if (savedWallet) {
+    window.CDEngine.user.starknetWalletAddress = savedWallet;
+    userStarknetWalletAddress = savedWallet;
+  }
+
+  try {
+    const geoResp = await fetch("https://ipapi.co/json/");
+    if (geoResp.ok) {
+      const geoData = await geoResp.json();
+      const cc = String(geoData?.country_code || "US").toUpperCase();
+      window.CDEngine.geo.countryCode = cc;
+      window.CDEngine.geo.countryName =
+        geoData?.country_name || NATION_STATE_CATALOG[cc]?.countryName || cc;
+      if (geoData?.region_code) {
+        window.CDEngine.geo.stateCode = String(geoData.region_code).toUpperCase();
+      }
+      if (geoData?.region) {
+        window.CDEngine.geo.stateName = String(geoData.region);
+      }
+    }
+  } catch (_) {}
+
+  await window.CDEngine.syncLocationCatalog(window.CDEngine.geo.countryCode);
+  syncWalletAndPoolHud();
+
+  if (isTelegramMiniApp && window.Telegram?.WebApp) {
+    try {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    } catch (_) {}
+    await executeTelegramSilentAuthentication();
+  }
+
+  if (canvas) {
+    canvas.addEventListener("pointermove", (e) => {
+      if (!gameActive || gamePaused) return;
+      const rect = canvas.getBoundingClientRect();
+      jetX = Math.max(22, Math.min(canvas.width - 22, e.clientX - rect.left));
+    });
+    canvas.addEventListener("pointerdown", (e) => {
+      if (!gameActive || gamePaused) return;
+      const rect = canvas.getBoundingClientRect();
+      jetX = Math.max(22, Math.min(canvas.width - 22, e.clientX - rect.left));
+    });
+  }
+});
 
