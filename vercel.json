@@ -1,27 +1,32 @@
 {
-"version": 2,
-  "name": "cd-flight-core-arcade",
-  "cleanUrls": true,
-  "trailingSlash": false,
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
         {
-          "key": "X-Content-Type-Options",
-          "value": "nosniff"
-        },
-        {
-          "key": "X-XSS-Protection",
-          "value": "1; mode=block"
-        },
-        {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self' https://*.supabase.co https://*.deno.net; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://telegram.org https://*.telegram.org https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.googleadservices.com https://*.doubleclick.net https://libtl.com https://*.libtl.com https://whephiwums.com https://*.whephiwums.com https://alwingulla.com https://*.monetag.com https://adsgram.ai https://*.adsgram.ai https://*.highperformanceformat.com https://*.effectivegatecpm.com; style-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://*; worker-src 'self' blob:; frame-src 'self' https://*.doubleclick.net https://*.googlesyndication.com https://libtl.com https://*.libtl.com https://whephiwums.com https://*.whephiwums.com https://alwingulla.com https://*.monetag.com https://*.adsgram.ai https://*.highperformanceformat.com https://*.effectivegatecpm.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.deno.net https://ipapi.co https://*.googlesyndication.com https://*.doubleclick.net https://libtl.com https://*.libtl.com https://whephiwums.com https://*.whephiwums.com https://alwingulla.com https://*.monetag.com https://*.adsgram.ai https://*.highperformanceformat.com https://*.effectivegatecpm.com; frame-ancestors 'self' https://telegram.org https://*.telegram.org;"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://telegram.org https://*.telegram.org https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://esm.sh https://libtl.com https://*.libtl.com https://whephiwums.com https://*.whephiwums.com https://alwingulla.com https://*.alwingulla.com https://*.monetag.com https://*.adsgram.ai https://*.highperformanceformat.com https://*.effectivegatecpm.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*; worker-src 'self' blob:; frame-src 'self' https://telegram.org https://*.telegram.org https://libtl.com https://*.libtl.com https://whephiwums.com https://*.whephiwums.com https://alwingulla.com https://*.alwingulla.com https://*.monetag.com https://*.adsgram.ai https://*.highperformanceformat.com https://*.effectivegatecpm.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.deno.net https://*.starknet.io https://*.alchemy.com https://*.infura.io https://*.blastapi.io https://*.lava.build https://ipapi.co https://libtl.com https://*.libtl.com https://whephiwums.com https://*.whephiwums.com https://alwingulla.com https://*.alwingulla.com https://*.monetag.com https://*.adsgram.ai https://*.highperformanceformat.com https://*.effectivegatecpm.com; frame-ancestors 'self' https://telegram.org https://*.telegram.org;"
         },
         {
           "key": "Cache-Control",
           "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/Hustle-Control-Vault-9284.html",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
         }
       ]
     },
@@ -40,6 +45,24 @@
     },
     {
       "source": "/manifest.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/Style.css",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/style.css",
       "headers": [
         {
           "key": "Cache-Control",
@@ -68,7 +91,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!sw\\.js|manifest\\.json|app\\.js|Hustle-Control-Vault-9284\\.html|icon-.*\\.png).*)",
+      "source": "/((?!sw\\.js|manifest\\.json|Style\\.css|style\\.css|app\\.js|Hustle-Control-Vault-9284\\.html|icon-.*\\.png).*)",
       "destination": "/index.html"
     }
   ]
