@@ -1,14 +1,18 @@
-/* ==========================================================================
-   CD FLIGHT CORE — TELEGRAM MINI APP & STARKNET MAINNET (SN_MAIN) ENGINE
-   100% Web3-Only (Telegram initData + Starknet Mainnet USDC/STRK)
-   18 Stages • 18 Bosses (Major Bosses on Stages 6, 12, 18) • Tiered HP
-   ========================================================================== */
-
+/*
+========================================================================
+    CD FLIGHT CORE — TELEGRAM MINI APP & STARKNET MAINNET (SN_MAIN) ENGINE
+    100% Web3-Only (Telegram initData + Starknet Mainnet USDC/STRK)
+    18 Stages • 18 Bosses (Major Bosses on Stages 6, 12, 18) • Tiered HP
+========================================================================
+*/
 const BACKEND_EDGE_URL = "https://cd-flight-core.nnayaway-creator.deno.net";
 const SUPABASE_URL = "https://uywlwejnkjurmwlmlkbm.supabase.co";
 const SUPABASE_ANON_KEY =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV5d2x3ZWpua2p1cm13bG1sa2JtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI3NTcxMTEsImV4cCI6MjEwODMzMzExMX0.vDNLM-MufxaMBnd7-XwmDmlV27OSBj4tdGffEU7AzZI";
-
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV5d2x3ZWpu" +
+  "a2p1cm13bG1sa2JtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI3NTcxMTEsImV4cCI6MjEwODM" +
+  "zMzExMX0.vDNLM-MufxaMBnd7-XwmDmlV27OSBj4tdGffEU7AzZI";
+const TELEGRAM_BOT_USERNAME = "YOUR_BOT_USERNAME";
+const TELEGRAM_BOT_URL = `https://t.me/${TELEGRAM_BOT_USERNAME}`;
 const STARKNET_NETWORK_ID = "SN_MAIN";
 const STARKNET_USDC_CONTRACT =
   "0x053c91253bc9682c04929ca02ed00b3e423f6710d2ee7e0d5ebb06c3cc4b7fff";
@@ -244,6 +248,20 @@ const isTelegramMiniApp = Boolean(window.Telegram?.WebApp?.initData);
 let userTelegramId = null;
 let userStarknetWalletAddress = null;
 
+function applyTelegramOnlyGate() {
+  const gate = document.getElementById("telegram-only-gate");
+  const tgLink = document.getElementById("open-in-telegram-link");
+  if (tgLink) {
+    tgLink.href = TELEGRAM_BOT_URL;
+  }
+  if (!isTelegramMiniApp) {
+    if (gate) gate.classList.remove("hidden");
+    return true;
+  }
+  if (gate) gate.classList.add("hidden");
+  return false;
+}
+
 function getUtcDateStr() {
   return new Date().toISOString().slice(0, 10);
 }
@@ -376,7 +394,8 @@ class CDFlightEngine {
         this.user.realMoneyWallet = result.real_money_wallet;
       } else if (isRevive && typeof result.player_revive_credit === "number") {
         this.user.realMoneyWallet = Number(
-          (Number(this.user.realMoneyWallet || 0) + Number(result.player_revive_credit)).toFixed(6),
+          (Number(this.user.realMoneyWallet || 0) +
+            Number(result.player_revive_credit)).toFixed(6),
         );
       }
 
@@ -482,9 +501,9 @@ class CDFlightEngine {
 
 window.CDEngine = new CDFlightEngine();
 
-// ==========================================================================
+// ========================================================================
 // GAMEPLAY STATE (HIGH SCORE SEPARATE FROM ARCADE CASH)
-// ==========================================================================
+// ========================================================================
 let canvas = null;
 let ctx = null;
 let gameLoopId = null;
@@ -744,13 +763,14 @@ async function handleNationOrStateChange() {
   syncLocationAndPoolHud();
 }
 
-// ==========================================================================
+// ========================================================================
 // 18-STAGE BOSS SPAWNING, COMBAT & REVIVE FLOW
-// ==========================================================================
+// ========================================================================
 function _spawnBossForCurrentStage(stageNum) {
   const clampedStage = Math.max(1, Math.min(18, stageNum));
   const rosterEntry =
-    STAGE_BOSS_ROSTER.find((b) => b.stage === clampedStage) || STAGE_BOSS_ROSTER[0];
+    STAGE_BOSS_ROSTER.find((b) => b.stage === clampedStage) ||
+    STAGE_BOSS_ROSTER[0];
   const ngMult = 1 + 0.25 * Math.max(0, ngPlusLoop);
   const scaledHp = Math.round(rosterEntry.hp * ngMult);
 
@@ -774,13 +794,11 @@ function handleBossDefeated(bossObj) {
   const stageKey = `${ngPlusLoop}:${bossObj.stage}`;
   bossDefeatedForStage[stageKey] = true;
 
-  // Recover 40% of missing HP when a stage boss is defeated
   const missingHp = Math.max(0, playerMaxHp - playerHp);
   if (missingHp > 0) {
     playerHp = Math.min(playerMaxHp, Math.round(playerHp + missingHp * 0.4));
   }
 
-  // Separate arcade cash reward: +250 Major Boss, +100 Normal Boss
   const baseCash = bossObj.isMajor ? 250 : 100;
   const cashEarned = earnArcadeCash(baseCash);
   addLiveScore(bossObj.isMajor ? 1200 : 600);
@@ -982,7 +1000,8 @@ function runCanvasGameLoop() {
   if (currentStage !== lastAnnouncedStage) {
     lastAnnouncedStage = currentStage;
     const bossRoster =
-      STAGE_BOSS_ROSTER.find((b) => b.stage === currentStage) || STAGE_BOSS_ROSTER[0];
+      STAGE_BOSS_ROSTER.find((b) => b.stage === currentStage) ||
+      STAGE_BOSS_ROSTER[0];
     stageBanner.text = `STAGE ${currentStage} OF 18 • ${bossRoster.name}`;
     stageBanner.alpha = 1.0;
     stageBanner.yOffset = canvas.height / 2;
@@ -1004,7 +1023,8 @@ function runCanvasGameLoop() {
   if (playerInvulnFrames > 0) playerInvulnFrames--;
 
   const profile =
-    STAGE_ENEMY_PROFILES.find((p) => p.stage === currentStage) || STAGE_ENEMY_PROFILES[0];
+    STAGE_ENEMY_PROFILES.find((p) => p.stage === currentStage) ||
+    STAGE_ENEMY_PROFILES[0];
 
   ctx.save();
   if (screenShakeFrames > 0) {
@@ -1027,7 +1047,6 @@ function runCanvasGameLoop() {
   }
   ctx.globalAlpha = 1.0;
 
-  // Player auto-fire scaled by Armory laser level
   const fireInterval = Math.max(7, 15 - Math.floor((window.CDEngine.armory.laser || 1) * 0.8));
   if (spawnFrameCounter % fireInterval === 0) {
     const dmg = 14 + ((window.CDEngine.armory.laser || 1) - 1) * 5;
@@ -1043,7 +1062,6 @@ function runCanvasGameLoop() {
     }
   }
 
-  // Spawn stage enemies & powerup crates
   const spawnInterval = Math.max(10, 28 - currentStage);
   if (spawnFrameCounter % spawnInterval === 0) {
     const isPowerup = Math.random() > 0.88;
@@ -1073,7 +1091,6 @@ function runCanvasGameLoop() {
     });
   }
 
-  // Update player bullets
   for (let i = bullets.length - 1; i >= 0; i--) {
     const b = bullets[i];
     b.x += b.vx;
@@ -1130,7 +1147,6 @@ function runCanvasGameLoop() {
     if (hitConsumed) bullets.splice(i, 1);
   }
 
-  // Update active stage boss
   if (activeBoss && activeBoss.hp > 0) {
     activeBoss.x += activeBoss.vx;
     if (activeBoss.x < activeBoss.r + 16 || activeBoss.x > canvas.width - activeBoss.r - 16) {
@@ -1168,7 +1184,6 @@ function runCanvasGameLoop() {
     }
   }
 
-  // Update enemy bullets
   for (let i = enemyBullets.length - 1; i >= 0; i--) {
     const eb = enemyBullets[i];
     eb.x += eb.vx;
@@ -1188,7 +1203,6 @@ function runCanvasGameLoop() {
     }
   }
 
-  // Update stage enemies & powerups
   for (let i = entities.length - 1; i >= 0; i--) {
     const ent = entities[i];
     ent.x += ent.vx;
@@ -1246,7 +1260,6 @@ function runCanvasGameLoop() {
     }
   }
 
-  // Draw player jet
   ctx.save();
   ctx.translate(jetX, jetY);
   if (playerInvulnFrames > 0 && Math.floor(playerInvulnFrames / 4) % 2 === 0) {
@@ -1273,7 +1286,6 @@ function runCanvasGameLoop() {
   }
   ctx.restore();
 
-  // Particles & floating texts
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
     p.x += p.vx;
@@ -1460,6 +1472,10 @@ async function executeTelegramSilentAuthentication() {
 }
 
 window.addEventListener("DOMContentLoaded", async () => {
+  if (applyTelegramOnlyGate()) {
+    return;
+  }
+
   setupCanvas();
   syncScoreAndCashHud();
   syncHpAndBossHud();
@@ -1511,4 +1527,3 @@ window.addEventListener("DOMContentLoaded", async () => {
     });
   }
 });
-
