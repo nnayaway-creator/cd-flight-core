@@ -1,8 +1,9 @@
 {
-  "name": "Collective Disruptive Flight Core",
+  "name": "CD Flight Core",
   "short_name": "CD Flight Core",
-  "description": "Global Space Fighter Arcade & Real-Money Extraction Engine Console Network",
+  "description": "Web3 Space Fighter Arcade & Nation/State Community Pool Telegram Mini App on Starknet Mainnet (SN_MAIN)",
   "start_url": "/index.html",
+  "scope": "/",
   "display": "fullscreen",
   "display_override": [
     "fullscreen",
@@ -38,12 +39,6 @@
     {
       "src": "/icon-192-maskable.png",
       "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "/icon-512-maskable.png",
-      "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     }
