@@ -17,6 +17,31 @@
   <script src="//libtl.com/sdk.js" data-zone="12268390" data-sdk="show_12268390"></script>
 </head>
 <body class="bg-[#030305] text-slate-100 font-mono select-none overflow-hidden h-screen w-screen flex flex-col">
+  <!-- BROWSER-ONLY TELEGRAM LAUNCH GATE (SHOWN OUTSIDE TELEGRAM) -->
+  <div
+    id="telegram-only-gate"
+    class="hidden fixed inset-0 z-50 bg-[#030305] flex items-center justify-center p-4 text-center"
+  >
+    <div class="max-w-xs w-full bg-[#0a0c14] border border-amber-500/35 rounded-2xl p-5 space-y-3 shadow-2xl">
+      <div class="text-[9px] uppercase tracking-widest text-amber-400 font-black">
+        STARKNET MAINNET • TELEGRAM MINI APP
+      </div>
+      <h1 class="text-base font-black text-white uppercase tracking-wider">
+        CD FLIGHT CORE
+      </h1>
+      <p class="text-[9px] text-slate-400 leading-relaxed">
+        This game runs inside Telegram. Tap below to open the bot and launch the Mini App.
+      </p>
+      <a
+        id="open-in-telegram-link"
+        href="https://t.me/YOUR_BOT_USERNAME"
+        class="block w-full py-2.5 rounded-xl bg-amber-500 text-black font-black text-[10px] uppercase tracking-wider active:scale-95 transition"
+      >
+        OPEN IN TELEGRAM
+      </a>
+    </div>
+  </div>
+
   <!-- TOP TELEMETRY & HUD BAR -->
   <header class="w-full px-2.5 pt-2 pb-1.5 bg-black/90 border-b border-slate-800/80 z-20 space-y-1.5">
     <div class="flex items-center justify-between gap-1 text-[9px]">
@@ -36,12 +61,6 @@
         >
           PAUSE
         </button>
-        <a
-          href="Hustle-Control-Vault-9284.html"
-          class="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[8px] font-black uppercase text-amber-400"
-        >
-          VAULT
-        </a>
       </div>
     </div>
 
@@ -290,4 +309,3 @@
   <script src="app.js"></script>
 </body>
 </html>
-
