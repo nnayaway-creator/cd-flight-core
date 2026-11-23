@@ -1,540 +1,293 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Collective Disruptive (CD) Flight Core - Space Fighter Arcade System</title>
-<link rel="manifest" href="/manifest.json">
-<link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#f59e0b">
-
-<script src=\"https://telegram.org/js/telegram-web-app.js\"></script>
-        <script src=\"https://cdn.tailwindcss.com\"></script>
-<script src=\"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js\"></script>
-
-<!-- UNIFIED GLOBAL AD STACK -->
-<meta name="monetag" content="3c206b05b8ac89a01d9a4b285071ceb1">
-<script src="https://libtl.com/sdk.js" data-zone="12268390" data-sdk="show_12268390"></script>
-<script src="https://sad.adsgram.ai/js/sad.min.js" async></script>
-<script>
-  window.monetagZoneId = “12268390”;
-  window.adsgramBlockId = "59836"; // Paste Adsgram Block ID (e.g. "int-1234")
-  window.adsterraSmartLinkUrl = "https://araplhn.org/4/fa3866421633244cf00e2f853cedf158"; // Paste Adsterra Direct Link URL
-  window.adsenseClientId = "ca-pub-5872826506902035"; // Paste Google AdSense Publisher ID
-  window.adsenseTopSlotId = "YOUR_TOP_AD_SLOT_ID"; // Paste Google AdSense Top Banner Slot ID
-  window.adsenseBottomSlotId = "YOUR_BOTTOM_AD_SLOT_ID"; // Paste Google AdSense Bottom Banner Slot ID
-
-  // Load Google AdSense ONLY on standard Web browsers (never inside Telegram WebView)
-  if (!window.Telegram?.WebApp?.initData && window.adsenseClientId.startsWith("ca-pub-") && !window.adsenseClientId.includes("XXXX")) {
-    const adsenseScript = document.createElement("script");
-    adsenseScript.async = true;
-    adsenseScript.crossOrigin = "anonymous";
-    adsenseScript.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${window.adsenseClientId}`;
-    document.head.appendChild(adsenseScript);
-  }
-</script>
-
-
-
-<style>
-* {
-  box-sizing: border-box !important;
-  -webkit-tap-highlight-color: transparent;
-}
-html, body {
-  background-color: #030305 !important;
-  font-family: system-ui, -apple-system, sans-serif !important;
-  color: #e2e8f0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  width: 100vw !important;
-  height: 100dvh !important;
-  overflow: hidden !important;
-  touch-action: none;
-  overscroll-behavior: none;
-}
-#viewport-canvas {
-  width: 100vw;
-  height: 100dvh;
-  overflow: hidden;
-  background-color: #08090d;
-  display: flex;
-  flex-direction: column;
-  position: relative;
-  z-index: 10;
-}
-.fallback-hidden, .hidden {
-  display: none !important;
-}
-#onboarding-gate-modal {
-  background-color: #08090d !important;
-  position: absolute !important;
-  inset: 0 !important;
-  z-index: 50 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
-  padding: 24px !important;
-}
-.w-full { width: 100% !important; }
-.max-w-\[280px\] { max-width: 280px !important; }
-.block { display: block !important; }
-.relative { position: relative !important; }
-.absolute { position: absolute !important; }
-.right-2 { right: 8px !important; }
-.flex { display: flex !important; }
-.flex-1 { flex: 1 1 0% !important; }
-.grid { display: grid !important; }
-.space-y-4 > * + * { margin-top: 16px !important; }
-.space-y-3 > * + * { margin-top: 12px !important; }
-.space-y-2 > * + * { margin-top: 8px !important; }
-.space-y-1 > * + * { margin-top: 4px !important; }
-.mt-1 { margin-top: 4px !important; }
-.mt-2 { margin-top: 8px !important; }
-.p-1 { padding: 4px !important; }
-.p-2 { padding: 8px !important; }
-.pr-8 { padding-right: 32px !important; }
-.text-center { text-align: center !important; }
-.text-left { text-align: left !important; }
-.text-right { text-align: right !important; }
-.font-mono { font-family: monospace !important; }
-.font-black { font-weight: 900 !important; }
-.font-bold { font-weight: 700 !important; }
-.uppercase { text-transform: uppercase !important; }
-.tracking-wider { letter-spacing: 0.05em !important; }
-.tracking-\[0\.25em\] { letter-spacing: 0.25em !important; }
-.tracking-widest { letter-spacing: 0.1em !important; }
-.text-5xl { font-size: 3rem !important; }
-.text-xs { font-size: 12px !important; }
-.text-\[7px\] { font-size: 7px !important; }
-.text-\[8px\] { font-size: 8px !important; }
-.text-\[9px\] { font-size: 9px !important; }
-.text-amber-500 { color: #f59e0b !important; }
-.text-amber-400 { color: #fbbf24 !important; }
-.text-gray-400 { color: #94a3b8 !important; }
-.text-gray-500 { color: #64748b !important; }
-.text-white { color: #ffffff !important; }
-.text-black { color: #000000 !important; }
-.leading-relaxed { line-height: 1.625 !important; }
-.bg-black { background-color: #000000 !important; }
-.bg-black\/80 { background-color: rgba(0, 0, 0, 0.8) !important; }
-.border { border-style: solid !important; }
-.border-gray-800 { border-color: #1f2937 !important; border-width: 1px !important; }
-.border-gray-900 { border-color: #111827 !important; border-width: 1px !important; }
-.rounded-xl { border-radius: 12px !important; }
-.rounded-lg { border-radius: 8px !important; }
-.rounded { border-radius: 4px !important; }
-button { cursor: pointer !important; border: none !important; background: none; font-family: inherit; }
-.py-2 { padding-top: 8px !important; padding-bottom: 8px !important; }
-.py-3 { padding-top: 12px !important; padding-bottom: 12px !important; }
-.px-1 { padding-left: 4px !important; padding-right: 4px !important; }
-.min-h-\[28px\] { min-height: 28px !important; }
-.bg-amber-500 { background-color: #f59e0b !important; color: #000000 !important; }
-.shadow { box-shadow: 0 1px 3px rgba(0,0,0,0.5) !important; }
-.shadow-lg { box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3) !important; }
-.bg-gradient-to-r { background-image: linear-gradient(to right, #f59e0b, #d97706) !important; }
-.secure-input {
-  background-color: #000000 !important;
-  border: 1px solid #1f2937 !important;
-  color: #ffffff !important;
-  padding: 8px 12px !important;
-  font-size: 11px !important;
-  width: 100% !important;
-  border-radius: 6px !important;
-  font-family: monospace !important;
-  display: block !important;
-}
-input[type="text"].secure-input { color: #fbbf24 !important; }
-.secure-input:focus { border-color: #f59e0b !important; outline: none !important; }
-.hover\:text-white:hover { color: #ffffff !important; }
-.hover\:text-amber-400:hover { color: #fbbf24 !important; }
-.active\:scale-95:active { transform: scale(0.95) !important; }
-.transition-all { transition: all 0.2s ease-in-out !important; }
-@keyframes ticker { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
-.animate-ticker { animation: ticker 24s linear infinite; }
-@keyframes neonPulse { 0%, 100% { text-shadow: 0 0 10px rgba(245,158,11,0.6); } 50% { text-shadow: 0 0 20px rgba(245,158,11,0.9); } }
-.neon-glow { animation: neonPulse 2s infinite ease-in-out; }
-@keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-.animate-bounce { animation: bounce 2s infinite; }
-#bottom-fintech-sheet { transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
-#bottom-fintech-sheet.collapsed { transform: translateY(calc(100% - 36px)); }
-#bottom-fintech-sheet.expanded { transform: translateY(0); }
-</style>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#030305" />
+  <title>CD Flight Core — Telegram Mini App &amp; Starknet Mainnet</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="Style.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+  <script src="//libtl.com/sdk.js" data-zone="12268390" data-sdk="show_12268390"></script>
 </head>
-<body class="flex justify-center items-center w-full h-[100dvh] no-select relative bg-[#030305] overscroll-none touch-none">
-<div id="viewport-canvas">
-  <div id="onboarding-gate-modal" class="absolute inset-0 bg-[#08090d]/98 z-50 flex flex-col items-center justify-center p-6 text-center backdrop-blur-lg transition-all duration-300">
-    <div class="w-full max-w-[280px] space-y-4 font-mono">
-      <div class="text-5xl animate-bounce neon-glow">🚀</div>
-      <h2 class="text-xs font-black text-amber-500 uppercase tracking-[0.25em] neon-glow">CD SPACE FIGHTER HANGAR</h2>
-      <p class="text-[9px] text-gray-400 leading-relaxed">
-        Global Space Fighter Arcade & economic subsidy micro-income telemetry system. Register or login to authenticate data paths across localized nodes.
-      </p>
-     <div id="auth-main-form-wrapper" class="space-y-3">
-        <div class="flex bg-black/80 p-1 rounded-xl border border-gray-800 text-[8px] font-black">
-          <button id="tab-login-btn" type="button" onclick="switchAuthMode('login')" class="flex-1 py-2 min-h-[28px] rounded-lg bg-amber-500 text-black shadow">LOGIN</button>
-          <button id="tab-reg-btn" type="button" onclick="switchAuthMode('register')" class="flex-1 py-2 min-h-[28px] rounded-lg text-gray-400 hover:text-white">REGISTER</button>
-        </div>
-
-        <div class="space-y-2 text-left">
-          <div id="reg-username-wrapper" class="fallback-hidden hidden">
-            <label class="block text-[7px] text-gray-500 uppercase font-bold tracking-wider mb-1">Pilot Callsign:</label>
-            <input type="text" id="reg-username" placeholder="e.g. AcePilot_01" class="secure-input w-full p-2 min-h-[28px] bg-black border border-gray-800 rounded text-[9px] text-amber-400 focus:outline-none focus:border-amber-500">
-          </div>
-
-          <div>
-            <label class="block text-[7px] text-gray-500 uppercase font-bold tracking-wider mb-1">Secure Email:</label>
-            <input type="email" id="reg-email" placeholder="pilot@cdflightcore.com" class="secure-input w-full p-2 min-h-[28px] bg-black border border-gray-800 rounded text-[9px] text-white focus:outline-none focus:border-amber-500">
-          </div>
-
-          <div class="relative">
-            <label class="block text-[7px] text-gray-500 uppercase font-bold tracking-wider mb-1">Access Passcode:</label>
-            <div class="relative flex items-center">
-              <input type="password" id="reg-password" placeholder="••••••" class="secure-input w-full p-2 pr-8 min-h-[28px] bg-black border border-gray-800 rounded text-[9px] text-white focus:outline-none focus:border-amber-500">
-              <button type="button" onclick="togglePasswordVisibility('reg-password', this)" class="absolute right-2 text-gray-400 hover:text-amber-400 text-xs px-1 min-h-[28px] flex items-center">👁</button>
-            </div>
-          </div>
-
-          <div id="reg-referral-wrapper" class="fallback-hidden hidden">
-            <label class="block text-[7px] text-gray-500 uppercase font-bold tracking-wider mb-1">Referral Token ID (Optional):</label>
-            <input type="text" id="reg-referral-token" placeholder="e.g. UUID Referral ID" class="secure-input w-full p-2 min-h-[28px] bg-black border border-gray-800 rounded text-[9px] text-amber-400 focus:outline-none focus:border-amber-500">
-          </div>
-
-          <div class="text-right mt-1">
-            <button type="button" onclick="switchAuthView('recovery')" class="text-[7px] text-gray-400 hover:text-amber-400 transition-colors uppercase font-bold min-h-[28px] px-1">Forgot Password?</button>
-          </div>
-        </div>
-
-        <button id="auth-submit-btn" type="button" onclick="executeSecurePlayerAuthentication()" class="w-full py-3 min-h-[28px] bg-gradient-to-r from-amber-500 to-amber-600 text-black font-black font-mono text-[9px] tracking-wider uppercase rounded-xl active:scale-95 transition-all shadow-lg shadow-amber-500/25 cursor-pointer">
-          AUTHENTICATE HANGAR DECK
-        </button>
+<body class="bg-[#030305] text-slate-100 font-mono select-none overflow-hidden h-screen w-screen flex flex-col">
+  <!-- TOP TELEMETRY & HUD BAR -->
+  <header class="w-full px-2.5 pt-2 pb-1.5 bg-black/90 border-b border-slate-800/80 z-20 space-y-1.5">
+    <div class="flex items-center justify-between gap-1 text-[9px]">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span id="hud-stage-name" class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 font-black whitespace-nowrap">
+          STAGE 1 / 18
+        </span>
+        <span id="hud-live-score" class="text-white font-black truncate">Score: 0</span>
       </div>
-
-      <div id="recovery-request-view" class="fallback-hidden hidden space-y-3 text-left">
-        <div class="text-[8px] font-black text-amber-500 uppercase tracking-widest border-b border-gray-900 pb-1">PASSCODE RECOVERY PROTOCOL</div>
-        <p class="text-[7px] text-gray-400 leading-relaxed">Enter your registered pilot email to receive a secure recovery code link.</p>
-        <div>
-          <label class="block text-[7px] text-gray-500 uppercase font-bold tracking-wider mb-1">Registered Pilot Email:</label>
-          <input type="email" id="recovery-email" placeholder="pilot@cdflightcore.com" class="secure-input w-full p-2 min-h-[28px] bg-black border border-gray-800 rounded text-[9px] text-white focus:outline-none focus:border-amber-500">
-        </div>
-        <button id="btn-send-recovery" type="button" onclick="executePasswordRecoveryRequest()" class="w-full py-3 min-h-[28px] bg-gradient-to-r from-amber-500 to-amber-600 text-black font-black font-mono text-[9px] tracking-wider uppercase rounded-xl active:scale-95 transition-all shadow-lg shadow-amber-500/25 cursor-pointer">
-          SEND RECOVERY TELEMETRY
-        </button>
-        <div class="text-center mt-2">
-          <button type="button" onclick="switchAuthView('login')" class="text-[7px] text-gray-400 hover:text-amber-400 transition-colors uppercase font-bold min-h-[28px] px-1">Back to Login</button>
-        </div>
-      </div>
-
-      <div id="forced-password-reset-view" class="fallback-hidden hidden space-y-3 text-left">
-        <div class="text-[8px] font-black text-amber-500 uppercase tracking-widest border-b border-gray-900 pb-1">OVERRIDE ACCESS PASSCODE</div>
-        <p class="text-[7px] text-gray-400 leading-relaxed">Authenticate your new secure deck passcode below.</p>
-        <div class="relative">
-          <label class="block text-[7px] text-gray-500 uppercase font-bold tracking-wider mb-1">New Access Passcode:</label>
-          <div class="relative flex items-center">
-            <input type="password" id="new-reset-password" placeholder="••••••" class="secure-input w-full p-2 pr-8 min-h-[28px] bg-black border border-gray-800 rounded text-[9px] text-white focus:outline-none focus:border-amber-500">
-            <button type="button" onclick="togglePasswordVisibility('new-reset-password', this)" class="absolute right-2 text-gray-400 hover:text-amber-400 text-xs px-1 min-h-[28px] flex items-center">👁</button>
-          </div>
-        </div>
-        <div class="relative">
-          <label class="block text-[7px] text-gray-500 uppercase font-bold tracking-wider mb-1">Confirm New Passcode:</label>
-          <div class="relative flex items-center">
-            <input type="password" id="confirm-reset-password" placeholder="••••••" class="secure-input w-full p-2 pr-8 min-h-[28px] bg-black border border-gray-800 rounded text-[9px] text-white focus:outline-none focus:border-amber-500">
-            <button type="button" onclick="togglePasswordVisibility('confirm-reset-password', this)" class="absolute right-2 text-gray-400 hover:text-amber-400 text-xs px-1 min-h-[28px] flex items-center">👁</button>
-          </div>
-        </div>
-        <button id="btn-execute-reset" type="button" onclick="executePasswordResetOverride()" class="w-full py-3 min-h-[28px] bg-gradient-to-r from-amber-500 to-amber-600 text-black font-black font-mono text-[9px] tracking-wider uppercase rounded-xl active:scale-95 transition-all shadow-lg shadow-amber-500/25 cursor-pointer">
-          OVERRIDE JET DECK PASSCODE
-        </button>
-        <div class="text-center mt-2">
-          <button type="button" onclick="switchAuthView('login')" class="text-[7px] text-gray-400 hover:text-amber-400 transition-colors uppercase font-bold min-h-[28px] px-1">Back to Login</button>
-        </div>
-      </div>
-    </div>
-  </div>
- <div id="container-ad-top" class="fallback-hidden shrink-0 bg-amber-500/10 border-b border-gray-900 h-[26px] flex items-center justify-center overflow-hidden text-[7px] font-mono font-bold tracking-widest text-amber-400 z-30">
-    GOOGLE ADSENSE & YANDEX MEDIATION ACTIVE
-  </div>
-
-  <div id="container-ticker-wrapper" class="fallback-hidden shrink-0 bg-amber-500 border-b border-amber-600 py-0.5 overflow-hidden whitespace-nowrap z-30">
-    <div id="news-ticker-stream" class="inline-block animate-ticker text-[7px] font-black text-black uppercase tracking-wider">
-      [COLLECTIVE DISRUPTIVE SPACE FIGHTER]: DYNAMIC GEO-LOCATOR NODE ACTIVE • COMMUNITY MICRO-INCOME ALLOCATION TRANSFER… LOCK JET HULL INTEGRITY & ION WEAPON UPGRADES ACTIVE
-    </div>
-  </div>
-
-  <div id="container-hud-console" class="fallback-hidden shrink-0 px-2 py-1 grid grid-cols-3 gap-1.5 bg-black/90 border-b border-gray-900 items-center z-30 font-mono">
-    <div class="px-1.5 py-1 bg-black/80 rounded-lg border border-gray-900 text-center flex items-center gap-1">
-      <span id="player-avatar-hud" class="text-xs">🛸</span>
-      <div class="truncate text-left leading-tight">
-        <span id="player-title-hud" class="text-[7px] text-amber-500 uppercase block font-bold truncate">CD Ace Pilot</span>
-        <span id="player-zone-hud" class="text-[5px] text-amber-400 block truncate">Loc: Loading Node...</span>
-      </div>
-    </div>
-    <div class="p-1 bg-black/80 rounded-lg border border-gray-900 col-span-2 flex justify-around items-center">
-      <div class="text-center">
-        <span class="text-[6px] text-gray-500 font-bold uppercase block tracking-wider">ARCADE CASH</span>
-        <span id="hud-high-score" class="font-black text-[10px] text-amber-400 block">0</span>
-      </div>
-      <div class="h-4 w-[1px] bg-gray-800"></div>
-      <div class="text-center">
-        <span class="text-[6px] text-gray-500 font-bold uppercase block tracking-wider">REAL WALLET</span>
-        <span id="hud-settlement-balance" class="font-black text-[10px] text-emerald-400 block">...</span>
-      </div>
-    </div>
-  </div>
-
-  <div id="central-viewport-display" class="fallback-hidden flex-1 relative bg-black flex flex-col overflow-hidden">
-    <canvas id="game-canvas" class="w-full h-full absolute inset-0 z-10"></canvas>
-
-    <div class="absolute top-2 left-2 right-2 flex justify-between items-center z-20 font-mono pointer-events-none">
-      <div class="bg-black/80 border border-amber-500/40 px-2 py-1 rounded-xl shadow-lg pointer-events-auto">
-        <span class="text-[5px] text-gray-400 block uppercase font-bold" id="hud-stage-name">STAGE 1: ALPHA</span>
-        <span id="hud-live-score" class="text-[9px] font-black text-amber-400">Score: 0</span>
-      </div>
-      <div class="flex items-center gap-1 pointer-events-auto">
-        <div id="hud-weapon-badge" class="bg-amber-500/20 border border-amber-500 px-2 py-1 rounded-xl text-center backdrop-blur-md shadow-lg">
-          <span id="hud-weapon-type" class="text-[7px] font-black text-amber-400">PLASMA</span>
-        </div>
-        <button type="button" onclick="toggleGamePause()" class="bg-amber-500/20 hover:bg-amber-500/40 border border-amber-500 px-2.5 py-1 min-h-[28px] rounded-xl text-[7px] font-black text-amber-400 active:scale-95 transition-all">
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="text-sky-300 font-bold">BEST: <strong id="hud-high-score">0</strong></span>
+        <span class="text-emerald-400 font-bold">CASH: <strong id="hud-arcade-cash">0</strong></span>
+        <button
+          type="button"
+          onclick="toggleGamePause()"
+          class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-[8px] font-black uppercase text-amber-300 active:scale-95"
+        >
           PAUSE
         </button>
+        <a
+          href="Hustle-Control-Vault-9284.html"
+          class="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[8px] font-black uppercase text-amber-400"
+        >
+          VAULT
+        </a>
       </div>
     </div>
 
-    <div id="pause-menu-overlay" class="absolute inset-0 z-40 bg-black/90 backdrop-blur-md hidden flex flex-col items-center justify-center p-4 text-center font-mono">
-      <h2 class="text-lg font-black text-amber-400 mb-2 neon-glow tracking-widest">GAME PAUSED</h2>
-      <p class="text-[8px] text-gray-400 mb-4">Flight telemetry on hold. Take a breather, pilot.</p>
-      <div class="space-y-2 w-48">
-        <button type="button" onclick="toggleGamePause()" class="w-full py-2.5 min-h-[28px] bg-amber-500 text-black font-black uppercase text-[8px] rounded-xl shadow active:scale-95">RESUME FLIGHT</button>
-        <button type="button" onclick="restartGameSession()" class="w-full py-2.5 min-h-[28px] bg-gray-800 text-amber-400 border border-amber-500/30 font-bold uppercase text-[8px] rounded-xl active:scale-95">RESTART MISSION</button>
-      </div>
-    </div>
-
-    <div id="flight-status-overlay" type="button" onclick="handleFlightStatusAction()" class="absolute inset-0 z-40 flex flex-col items-center justify-center bg-black/85 backdrop-blur-md cursor-pointer transition-opacity duration-200 text-center p-4">
-      <span id="flight-status-title" class="text-xl font-black font-mono tracking-widest text-amber-400 drop-shadow-lg neon-glow">TAP TO LAUNCH FIGHTER</span>
-      <span id="flight-status-payout" class="text-xs font-mono font-bold text-white mt-2 leading-relaxed px-2">DRAG / TOUCH TO STEER CONTINUOUS AUTO FIRE</span>
-      <span id="flight-status-action-btn" class="text-[8px] font-mono text-amber-400 uppercase tracking-widest mt-4 bg-amber-500/15 px-4 py-2 min-h-[28px] rounded-full border border-amber-500/40 animate-pulse">TAP ANYWHERE TO PLAY</span>
-    </div>
-  </div>
- <div id="bottom-fintech-sheet" class="collapsed absolute bottom-[28px] left-0 right-0 z-40 bg-[#08090d] border-t border-amber-500/40 rounded-t-2xl shadow-2xl flex flex-col font-mono max-h-[78vh]">
-    <div id="sheet-handle-bar" onclick="toggleFintechSheet()" class="w-full py-2.5 min-h-[28px] bg-[#0b0c12] rounded-t-2xl border-b border-gray-900 flex flex-col items-center justify-center cursor-pointer active:bg-gray-800 transition-colors z-50">
-      <div class="w-10 h-1 bg-amber-500/60 rounded-full mb-1"></div>
-      <span id="sheet-handle-text" class="text-[7px] font-bold text-amber-400 uppercase tracking-widest">▲ TAP TO UNFOLD LEDGER & FINTECH HUB ▲</span>
-    </div>
-
-    <div class="p-3 overflow-y-auto space-y-2 text-[7px]">
-      <div id="app-install-hud-container" class="hidden"></div>
-
-      <div class="bg-black/80 border border-amber-500/30 p-2.5 rounded-xl space-y-2">
-        <div class="text-[7px] font-black text-amber-500 uppercase tracking-widest flex justify-between items-center border-b border-gray-900 pb-1">
-          <span class="flex items-center gap-1">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            AUTOMATIC GEO-JURISDICTION LOCK (READ-ONLY)
-          </span>
-          <span id="display-locked-zone" class="text-[6px] bg-amber-500/10 px-1.5 py-0.5 rounded text-amber-400 border border-amber-500/30 font-bold uppercase">DETECTING...</span>
+    <!-- PLAYER HP & VISIBLE NATION/STATE POOL BAR -->
+    <div class="grid grid-cols-2 gap-2 items-center text-[8px]">
+      <div>
+        <div class="flex justify-between text-[7px] text-slate-300 font-bold mb-0.5">
+          <span id="hud-hp-label">HP 325 / 325</span>
+          <span id="hud-daily-tickets-left" class="text-amber-400">5/5 DAILY POOL TICKETS</span>
         </div>
-
-        <div class="grid grid-cols-2 gap-1.5">
-          <div class="p-1.5 bg-[#0b0c12] border border-gray-800 rounded-lg text-center">
-            <span class="text-[5px] text-gray-400 uppercase font-bold tracking-wider block">STATE DISBURSEMENT BALANCE</span>
-            <span id="pool-regional-amount" class="text-[9px] font-mono font-black text-amber-400 block mt-0.5">...</span>
-            <span class="text-[4.5px] text-emerald-400 uppercase tracking-tight block mt-0.5">4 Daily State Winners</span>
-          </div>
-          <div class="p-1.5 bg-[#0b0c12] border border-gray-800 rounded-lg text-center">
-            <span class="text-[5px] text-gray-400 uppercase font-bold tracking-wider block">NATIONAL DISBURSEMENT</span>
-            <span id="pool-national-amount" class="text-[9px] font-mono font-black text-amber-400 block mt-0.5">...</span>
-            <span class="text-[4.5px] text-amber-300 uppercase tracking-tight block mt-0.5">7 Sunday Winners</span>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-1 pt-1 font-mono">
-          <div class="bg-black/60 p-1.5 border border-gray-900 rounded">
-            <span class="text-[5px] text-gray-500 uppercase block font-bold">LOCKED COUNTRY</span>
-            <span id="text-locked-country" class="text-[7px] text-amber-400 font-bold">...</span>
-          </div>
-          <div class="bg-black/60 p-1.5 border border-gray-900 rounded">
-            <span class="text-[5px] text-gray-500 uppercase block font-bold">LOCKED REGION</span>
-            <span id="text-locked-region" class="text-[7px] text-amber-400 font-bold">...</span>
-          </div>
+        <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+          <div id="hud-hp-fill" class="h-full bg-emerald-400 transition-all duration-150" style="width: 100%;"></div>
         </div>
       </div>
 
-      <div class="p-2.5 bg-[#0b0c12] border border-gray-800 rounded-xl text-center space-y-1.5">
-        <div class="text-[7px] font-black text-amber-500 uppercase tracking-widest flex justify-between items-center border-b border-gray-900 pb-1">
-          <span>COMMUNITY DISTRIBUTION HUB</span>
-          <span id="ad-limit-badge" class="text-[6px] bg-amber-500/10 px-1.5 py-0.5 rounded text-amber-400 border border-amber-500/20 font-bold">5/5 TICKETS LEFT</span>
-        </div>
+      <div class="text-right truncate">
+        <span id="hud-location-region" class="text-cyan-300 font-bold block truncate">
+          United States • National Corridor (US:GLOBAL)
+        </span>
+        <span class="text-[7px] text-slate-400">
+          State/Region: <strong id="hud-regional-tickets" class="text-emerald-300">0 Held</strong> •
+          Weekly: <strong id="hud-national-tickets" class="text-amber-300">0 Held</strong>
+        </span>
+      </div>
+    </div>
 
-        <div class="flex justify-around items-center bg-black/60 p-1.5 rounded-lg border border-gray-900">
-          <div>
-            <span class="text-[5px] text-gray-400 uppercase font-bold block">STATE TICKETS HELD</span>
-            <span id="hud-regional-tickets" class="text-[9px] font-black text-emerald-400">0 Held</span>
-          </div>
-          <div class="h-4 w-[1px] bg-gray-800"></div>
-          <div>
-            <span class="text-[5px] text-gray-400 uppercase font-bold block">SUNDAY TICKETS HELD</span>
-            <span id="hud-national-tickets" class="text-[9px] font-black text-amber-400">0 Held</span>
-          </div>
-        </div>
+    <!-- ACTIVE STAGE / MAJOR BOSS HEALTH BAR -->
+    <div id="boss-hud-bar" class="hidden pt-0.5">
+      <div class="flex justify-between text-[7px] font-black uppercase text-rose-400 mb-0.5">
+        <span id="boss-hud-name">BOSS</span>
+        <span>HOSTILE CORE</span>
+      </div>
+      <div class="w-full h-1.5 bg-rose-950 rounded-full overflow-hidden border border-rose-700/50">
+        <div id="boss-hud-fill" class="h-full bg-rose-500 transition-all duration-150" style="width: 100%;"></div>
+      </div>
+    </div>
+  </header>
 
-        <div class="grid grid-cols-2 gap-1 pt-0.5">
-          <button type="button" onclick="claimLotteryAdTicket(false)" class="py-1.5 min-h-[28px] bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 text-white font-bold rounded-lg shadow uppercase active:scale-95 transition-all">CLAIM REGIONAL TICKET</button>
-          <button type="button" onclick="claimLotteryAdTicket(true)" class="py-1.5 min-h-[28px] bg-gradient-to-r from-amber-500 to-amber-600 text-black font-black rounded-lg shadow uppercase active:scale-95 transition-all">CLAIM SUNDAY TICKET</button>
-        </div>
+  <!-- MAIN CANVAS VIEWPORT -->
+  <main class="relative flex-1 w-full overflow-hidden bg-[#030305]">
+    <canvas id="game-canvas" class="block w-full h-full touch-none"></canvas>
 
-        <button id="tma-invite-btn" type="button" onclick="shareTmaReferralLink()" class="w-full py-2 min-h-[28px] rounded-lg text-white font-bold uppercase shadow active:scale-95 transition-all" style="background: linear-gradient(135deg, #d4af37, #9a7b1c); margin-top: 6px;">
-          🤝 INVITE FELLOW PILOTS (EARN $0.002)
+    <!-- LAUNCH / GAME-OVER OVERLAY -->
+    <div
+      id="flight-status-overlay"
+      class="absolute inset-0 bg-black/75 backdrop-blur-xs flex flex-col items-center justify-center p-4 text-center z-10 transition-opacity duration-200"
+    >
+      <div class="max-w-xs w-full bg-[#0a0c14] border border-amber-500/30 rounded-2xl p-4 space-y-3 shadow-2xl">
+        <div class="text-[9px] uppercase tracking-widest text-amber-400 font-black">
+          STARKNET MAINNET • TELEGRAM MINI APP
+        </div>
+        <h1 class="text-base font-black text-white uppercase tracking-wider">CD FLIGHT CORE</h1>
+        <p class="text-[9px] text-slate-400 leading-relaxed">
+          18 Stages • 18 Bosses (Major Bosses on Stages 6, 12 &amp; 18) • State/Region &amp; Weekly Pools • $1.00 Min USDC/STRK Settlement.
+        </p>
+
+        <button
+          type="button"
+          onclick="startJetGame()"
+          class="w-full py-2.5 rounded-xl bg-amber-500 text-black font-black text-[10px] uppercase tracking-wider active:scale-95 transition"
+        >
+          LAUNCH FLIGHT SORTIE
+        </button>
+
+        <button
+          id="btn-revive-ad"
+          type="button"
+          onclick="watchAdToReviveJet()"
+          class="w-full py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-black text-[9px] uppercase tracking-wider active:scale-95 transition"
+        >
+          WATCH AD TO REVIVE (70% PILOT / 30% HOUSE)
         </button>
       </div>
+    </div>
 
-<div id="tma-starknet-wallet-card" class="hidden p-2 bg-black/80 border border-emerald-500/30 rounded-xl space-y-1.5">
-  <div class="text-[7px] font-black text-emerald-400 uppercase tracking-wider flex justify-between items-center">
-    <span>STARKNET PAYOUT WALLET (ARGENT / BRAAVOS)</span>
-    <span id="tma-starknet-status" class="text-[6px] text-amber-400 font-bold">UNBOUND</span>
-  </div>
-  <input type="text" id="tma-starknet-input" placeholder="Paste Starknet Address (0x04...)" class="w-full p-1.5 min-h-[28px] bg-black border border-gray-800 rounded text-[7px] text-amber-400 font-mono focus:outline-none focus:border-emerald-500">
-  <button id="btn-bind-starknet" type="button" onclick="bindUserStarknetWallet()" class="w-full py-1.5 min-h-[28px] bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 font-black uppercase text-[6px] rounded-lg active:scale-95 transition-all">
-    BIND STARKNET WALLET ADDRESS
-  </button>
-</div>
-
-
-      <div id="tma-web2-link-card" class="hidden p-2 bg-black/80 border border-amber-500/30 rounded-xl space-y-1.5">
-        <div class="text-[7px] font-black text-amber-400 uppercase tracking-wider flex justify-between items-center">
-          <span>LINK WEB2 BROWSER LOGIN</span>
-          <span id="tma-web2-link-status" class="text-[6px] text-gray-400 font-bold">UNLINKED</span>
-        </div>
-        <div class="grid grid-cols-2 gap-1">
-          <input type="email" id="tma-link-email" placeholder="Your Email" class="p-1.5 min-h-[28px] bg-black border border-gray-800 rounded text-[7px] text-white focus:outline-none focus:border-amber-500">
-          <input type="password" id="tma-link-password" placeholder="Set Passcode (6+)" class="p-1.5 min-h-[28px] bg-black border border-gray-800 rounded text-[7px] text-white focus:outline-none focus:border-amber-500">
-        </div>
-        <button id="btn-link-web2-account" type="button" onclick="linkTelegramProfileToWeb2()" class="w-full py-1.5 min-h-[28px] bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30 font-black uppercase text-[6px] rounded-lg active:scale-95 transition-all">
-          LINK EMAIL & PASSCODE FOR WEB2
+    <!-- PAUSE MENU OVERLAY -->
+    <div
+      id="pause-menu-overlay"
+      class="hidden absolute inset-0 bg-black/80 backdrop-blur-xs flex flex-col items-center justify-center p-4 z-20"
+    >
+      <div class="max-w-xs w-full bg-[#0a0c14] border border-slate-700 rounded-2xl p-4 space-y-2.5 text-center">
+        <div class="text-xs font-black text-amber-400 uppercase tracking-widest">FLIGHT PAUSED</div>
+        <button
+          type="button"
+          onclick="toggleGamePause()"
+          class="w-full py-2 rounded-xl bg-emerald-500 text-black font-black text-[9px] uppercase"
+        >
+          RESUME SORTIE
+        </button>
+        <button
+          type="button"
+          onclick="restartGameSession()"
+          class="w-full py-2 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 font-black text-[9px] uppercase"
+        >
+          RESTART RUN
         </button>
       </div>
+    </div>
+  </main>
 
-      <div class="p-2 bg-black/60 border border-gray-900 rounded-xl space-y-1">
-        <div class="text-[7px] font-black text-amber-500 uppercase tracking-wider flex justify-between">
-          <span>FINTECH MICRO-DISBURSEMENT LEDGER</span>
-          <span id="detected-currency-label" class="text-[6px] text-emerald-400 font-bold">... Baseline (...)</span>
+  <!-- BOTTOM COLLAPSIBLE STARKNET, NATION/STATE POOL & ARMORY HUB -->
+  <section
+    id="bottom-fintech-sheet"
+    class="collapsed fixed bottom-0 left-0 right-0 z-30 bg-[#080a10] border-t border-amber-500/30 rounded-t-2xl transition-all duration-200 max-h-[78vh] flex flex-col"
+  >
+    <button
+      type="button"
+      onclick="toggleFintechSheet()"
+      class="w-full py-2 px-3 bg-slate-950/95 border-b border-slate-800/80 rounded-t-2xl flex items-center justify-between text-[9px] font-black text-amber-400 uppercase tracking-wider"
+    >
+      <span id="sheet-handle-text">▲ TAP TO UNFOLD STARKNET &amp; POOL HUB ▲</span>
+      <span id="hud-settlement-balance" class="text-emerald-400">$0.0000 USD</span>
+    </button>
+
+    <div class="p-3 overflow-y-auto space-y-3 text-[8px]">
+      <!-- NATION & STATE / REGION POOL SELECTOR -->
+      <div class="p-2.5 rounded-xl bg-black/70 border border-slate-800 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-cyan-400 font-black uppercase">Nation &amp; State/Region Pool</span>
+          <span class="text-[7px] text-slate-400">70% Community / 30% House</span>
         </div>
-        <div class="grid grid-cols-3 gap-1">
-          <select id="nuban-bank-code" class="col-span-1 p-1 min-h-[28px] bg-black border border-gray-800 rounded text-[7px] text-amber-400 focus:outline-none"></select>
-          <input type="text" id="nuban-account-number" placeholder="Mobile Money or Account Number" class="col-span-2 p-1 min-h-[28px] bg-black border border-gray-800 rounded text-[7px] text-white focus:outline-none text-center">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[7px] text-slate-400 mb-0.5 uppercase">Nation</label>
+            <select
+              id="pilot-country-select"
+              onchange="handleNationOrStateChange()"
+              class="w-full p-1.5 rounded bg-slate-900 border border-slate-700 text-white text-[8px]"
+            >
+              <option value="NG">Nigeria (NG)</option>
+              <option value="US">United States (US)</option>
+              <option value="GH">Ghana (GH)</option>
+              <option value="KE">Kenya (KE)</option>
+              <option value="ZA">South Africa (ZA)</option>
+              <option value="GB">United Kingdom (GB)</option>
+              <option value="DE">Germany (DE)</option>
+              <option value="CA">Canada (CA)</option>
+              <option value="BR">Brazil (BR)</option>
+              <option value="IN">India (IN)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[7px] text-slate-400 mb-0.5 uppercase">State / Region</label>
+            <select
+              id="pilot-state-select"
+              onchange="handleNationOrStateChange()"
+              class="w-full p-1.5 rounded bg-slate-900 border border-slate-700 text-white text-[8px]"
+            ></select>
+          </div>
         </div>
-        <div id="nuban-verification-status" class="text-[5px] text-gray-500 text-center uppercase py-0.5 bg-black/40 rounded border border-gray-900">STATUS: UNVERIFIED TARGET</div>
-        <button type="button" onclick="triggerLiveNubanVerificationPipeline()" class="w-full py-1 min-h-[28px] bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 text-[6px] font-black uppercase rounded border border-amber-500/20 active:scale-98 transition-all">VERIFY DISBURSEMENT ACCOUNT</button>
+        <div class="grid grid-cols-2 gap-2 pt-0.5">
+          <button
+            type="button"
+            onclick="claimDailyPoolAd()"
+            class="py-1.5 px-2 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-black uppercase text-[7px]"
+          >
+            Claim State/Region Pool Ad
+          </button>
+          <button
+            type="button"
+            onclick="claimSundayWeeklyAd()"
+            class="py-1.5 px-2 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 font-black uppercase text-[7px]"
+          >
+            Claim Weekly Pool Ad
+          </button>
+        </div>
       </div>
 
-      <button id="btn-settle-claim" type="button" onclick="claimNubanWithdrawal()" class="w-full py-2 min-h-[28px] bg-gradient-to-r from-amber-500 to-amber-600 text-black font-black rounded-xl text-[8px] tracking-wider uppercase border border-amber-500/20 shadow-lg cursor-pointer transition-all">
-        INITIALIZING SECURE EXTRACTION LEDGER...
-      </button>
+      <!-- ARMORY UPGRADES (PAID WITH ARCADE CASH) -->
+      <div class="p-2.5 rounded-xl bg-black/70 border border-slate-800 space-y-1.5">
+        <div class="text-amber-400 font-black uppercase">Hangar Armory (Arcade Cash)</div>
+        <div class="grid grid-cols-3 gap-1.5 text-[7px]">
+          <button type="button" onclick="buyArmoryUpgrade('laser')" class="p-1.5 rounded bg-slate-900 border border-slate-700 text-sky-300 font-bold">
+            Laser +LVL
+          </button>
+          <button type="button" onclick="buyArmoryUpgrade('hull')" class="p-1.5 rounded bg-slate-900 border border-slate-700 text-emerald-300 font-bold">
+            Hull +50 HP
+          </button>
+          <button type="button" onclick="buyArmoryUpgrade('repair')" class="p-1.5 rounded bg-slate-900 border border-slate-700 text-amber-300 font-bold">
+            Repair Hull
+          </button>
+          <button type="button" onclick="buyArmoryUpgrade('shield')" class="p-1.5 rounded bg-slate-900 border border-slate-700 text-cyan-300 font-bold">
+            Shield +LVL
+          </button>
+          <button type="button" onclick="buyArmoryUpgrade('magnet')" class="p-1.5 rounded bg-slate-900 border border-slate-700 text-purple-300 font-bold">
+            Magnet +LVL
+          </button>
+          <button type="button" onclick="buyArmoryUpgrade('combo_tech')" class="p-1.5 rounded bg-slate-900 border border-slate-700 text-pink-300 font-bold">
+            Combo +10%
+          </button>
+        </div>
+      </div>
+
+      <!-- STARKNET MAINNET (SN_MAIN) WALLET BIND & SETTLEMENT ($1.00 MIN) -->
+      <div class="p-2.5 rounded-xl bg-black/70 border border-slate-800 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-emerald-400 font-black uppercase">Starknet Mainnet (SN_MAIN)</span>
+          <span id="starknet-bound-badge" class="text-[7px] text-amber-300 font-bold">NO STARKNET WALLET BOUND</span>
+        </div>
+
+        <div class="flex gap-1.5">
+          <input
+            id="starknet-wallet-input"
+            type="text"
+            placeholder="0x... Starknet Wallet Address"
+            class="flex-1 p-1.5 rounded bg-slate-900 border border-slate-700 text-white text-[8px]"
+          />
+          <button
+            type="button"
+            onclick="bindStarknetWalletFromUi()"
+            class="px-2.5 py-1.5 rounded bg-sky-500 text-black font-black uppercase text-[7px]"
+          >
+            Bind
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5">
+          <input
+            id="starknet-withdraw-amount"
+            type="number"
+            step="0.01"
+            min="1.00"
+            value="1.00"
+            placeholder="Min $1.00"
+            class="p-1.5 rounded bg-slate-900 border border-slate-700 text-white text-[8px]"
+          />
+          <select
+            id="starknet-withdraw-token"
+            class="p-1.5 rounded bg-slate-900 border border-slate-700 text-white text-[8px]"
+          >
+            <option value="USDC">USDC</option>
+            <option value="STRK">STRK</option>
+          </select>
+          <button
+            type="button"
+            onclick="claimStarknetSettlement()"
+            class="py-1.5 px-2 rounded bg-emerald-500 text-black font-black uppercase text-[7px]"
+          >
+            Settle ($1+)
+          </button>
+        </div>
+      </div>
     </div>
-  </div>
+  </section>
 
-  <div id="container-ad-bottom" class="fallback-hidden shrink-0 bg-amber-500/10 border-t border-gray-900 h-[28px] flex items-center justify-center overflow-hidden text-[7px] font-mono font-bold tracking-widest text-amber-400 z-30">
-    YANDEX & GOOGLE MEDIATION BANNERS READY
-  </div>
-</div>
-<script>
-let deferredPrompt = null;
-
-window.addEventListener('load', () => {
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js').then((registration) => {
-      console.log('CD Flight Core ServiceWorker registered successfully with scope: ', registration.scope);
-    }).catch((err) => {
-      console.warn('ServiceWorker registration failed: ', err);
-    });
-  }
-});
-
-window.addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault();
-  deferredPrompt = e;
-
-  const tickerStream = document.getElementById('news-ticker-stream');
-  if (tickerStream && !document.getElementById('pwa-install-badge')) {
-    tickerStream.insertAdjacentHTML('beforeend', '<span id="pwa-install-badge" style="background:#f59e0b; color:#000; padding: 2px 6px; border-radius:4px; font-weight:900; cursor:pointer; margin-left: 10px; display:inline-block; min-height:28px;">INSTALL APP (330kb) FOR FULL EXPERIENCES & ECONOMIC SUBSIDIES</span>');
-    const installBadge = document.getElementById('pwa-install-badge');
-    if (installBadge) {
-      installBadge.addEventListener('click', async () => {
-        if (deferredPrompt) {
-          deferredPrompt.prompt();
-          const { outcome } = await deferredPrompt.userChoice;
-          if (outcome === 'accepted') {
-            deferredPrompt = null;
-          }
-        }
-      });
-    }
-  }
-
-  const installHudContainer = document.getElementById('app-install-hud-container');
-  if (installHudContainer) {
-    installHudContainer.classList.remove('hidden');
-    installHudContainer.innerHTML = '<div class="p-2.5 bg-amber-500/10 border border-amber-500/40 rounded-xl text-center space-y-2"><div class="text-[7px] font-black text-amber-500 uppercase tracking-widest">INSTALL APP (330kb) FOR FULL EXPERIENCES & ECONOMIC SUBSIDIES</div><button type="button" onclick="triggerPwaInstallPrompt()" class="w-full py-2 bg-gradient-to-r from-amber-500 to-amber-600 text-black font-black uppercase text-[8px] rounded-lg shadow active:scale-95 transition-all">INSTALL SPACE FIGHTER PWA APP</button></div>';
-  }
-});
-
-async function triggerPwaInstallPrompt() {
-  if (deferredPrompt) {
-    deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    if (outcome === 'accepted') {
-      deferredPrompt = null;
-      const installHudContainer = document.getElementById('app-install-hud-container');
-      if (installHudContainer) installHudContainer.classList.add('hidden');
-    }
-  } else {
-    alert("PWA installation is already initialized or managed by your device browser.");
-  }
-}
-
-function togglePasswordVisibility(fieldId, btnElement) {
-  const passwordField = document.getElementById(fieldId);
-  if (!passwordField) return;
-  if (passwordField.type === 'password') {
-    passwordField.type = 'text';
-    btnElement.textContent = '🔒';
-  } else {
-    passwordField.type = 'password';
-    btnElement.textContent = '👁';
-  }
-}
-
-window.addEventListener('DOMContentLoaded', () => {
-  const isTma = Boolean(window.Telegram?.WebApp?.initData);
-  const topSlot = document.getElementById('container-ad-top');
-  const bottomSlot = document.getElementById('container-ad-bottom');
-
-  if (isTma) {
-    // TELEGRAM MINI APP: Render Telegram-compliant Monetag / Adsgram promo banner (Zero AdSense policy risk)
-    if (topSlot) {
-      topSlot.innerHTML = `<button type="button" onclick="if(window.CDEngine) window.CDEngine.handleAdLoop(false)" class="w-full h-full text-[7px] font-mono font-black text-amber-400 tracking-widest uppercase">⚡ TELEGRAM SPONSORED REWARD NODE ACTIVE • TAP TO EARN ⚡</button>`;
-    }
-    if (bottomSlot) {
-      bottomSlot.innerHTML = `<button type="button" onclick="if(window.CDEngine) window.CDEngine.handleAdLoop(true)" class="w-full h-full text-[7px] font-mono font-black text-emerald-400 tracking-widest uppercase">🎰 SUNDAY GRAND JACKPOT SPONSOR STREAM • CLAIM VOUCHER 🎰</button>`;
-    }
-  } else if (window.adsenseClientId && !window.adsenseClientId.includes('XXXX')) {
-    // VERCEL WEB BROWSER: Inject Google AdSense 320x50 responsive banner units
-    if (topSlot) {
-      topSlot.innerHTML = `<ins class="adsbygoogle" style="display:inline-block;width:320px;height:26px" data-ad-client="${window.adsenseClientId}" data-ad-slot="YOUR_TOP_AD_SLOT_ID"></ins>`;
-      try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
-    }
-    if (bottomSlot) {
-      bottomSlot.innerHTML = `<ins class="adsbygoogle" style="display:inline-block;width:320px;height:28px" data-ad-client="${window.adsenseClientId}" data-ad-slot="YOUR_BOTTOM_AD_SLOT_ID"></ins>`;
-      try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
-    }
-  }
-});
-
-
-</script>
-<script src="/app.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
 
