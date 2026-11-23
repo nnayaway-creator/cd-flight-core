@@ -28,8 +28,8 @@ const NATION_STATE_CATALOG = {
     countryCode: "NG",
     countryName: "Nigeria",
     regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
       { stateCode: "AN", stateName: "Anambra State" },
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
       { stateCode: "LA", stateName: "Lagos State" },
       { stateCode: "KN", stateName: "Kano State" },
       { stateCode: "FC", stateName: "Abuja FCT" },
@@ -49,72 +49,72 @@ const NATION_STATE_CATALOG = {
     countryCode: "GH",
     countryName: "Ghana",
     regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
       { stateCode: "AA", stateName: "Greater Accra" },
       { stateCode: "AH", stateName: "Ashanti Region" },
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
     ],
   },
   KE: {
     countryCode: "KE",
     countryName: "Kenya",
     regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
       { stateCode: "30", stateName: "Nairobi County" },
       { stateCode: "21", stateName: "Mombasa County" },
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
     ],
   },
   ZA: {
     countryCode: "ZA",
     countryName: "South Africa",
     regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
       { stateCode: "GP", stateName: "Gauteng" },
       { stateCode: "WC", stateName: "Western Cape" },
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
     ],
   },
   GB: {
     countryCode: "GB",
     countryName: "United Kingdom",
     regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
       { stateCode: "LND", stateName: "London Core" },
       { stateCode: "MAN", stateName: "Manchester" },
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
     ],
   },
   DE: {
     countryCode: "DE",
     countryName: "Germany",
     regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
       { stateCode: "BE", stateName: "Berlin Core" },
       { stateCode: "BY", stateName: "Bavaria" },
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
     ],
   },
   CA: {
     countryCode: "CA",
     countryName: "Canada",
     regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
       { stateCode: "ON", stateName: "Ontario" },
       { stateCode: "BC", stateName: "British Columbia" },
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
     ],
   },
   BR: {
     countryCode: "BR",
     countryName: "Brazil",
     regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
       { stateCode: "SP", stateName: "Sao Paulo" },
       { stateCode: "RJ", stateName: "Rio de Janeiro" },
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
     ],
   },
   IN: {
     countryCode: "IN",
     countryName: "India",
     regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
       { stateCode: "MH", stateName: "Maharashtra" },
       { stateCode: "DL", stateName: "Delhi Core" },
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
     ],
   },
 };
@@ -246,36 +246,9 @@ class RetroAudioSynth {
 
 window.audioSynth = new RetroAudioSynth();
 
-const isTelegramMiniApp = Boolean(window.Telegram?.WebApp?.initData);
+const hasTelegramInitData = Boolean(window.Telegram?.WebApp?.initData);
 let userTelegramId = null;
 let userStarknetWalletAddress = null;
-
-function applyTelegramOnlyGate() {
-  const gate =
-    document.getElementById("telegram-only-gate") ||
-    document.getElementById("browser-gate") ||
-    document.querySelector("[data-telegram-gate]");
-  const tgLink =
-    document.getElementById("open-in-telegram-link") || gate?.querySelector("a");
-
-  if (tgLink) {
-    tgLink.href = TELEGRAM_MINI_APP_URL;
-  }
-
-  if (isTelegramMiniApp) {
-    if (gate) {
-      gate.classList.add("hidden");
-      gate.style.display = "none";
-    }
-    return false;
-  }
-
-  if (gate) {
-    gate.classList.remove("hidden");
-    gate.style.display = "flex";
-  }
-  return true;
-}
 
 function getUtcDateStr() {
   return new Date().toISOString().slice(0, 10);
@@ -326,11 +299,11 @@ class CDFlightEngine {
       currentEnergy: 500,
     };
     this.geo = {
-      countryCode: "US",
-      countryName: "United States",
-      stateCode: "GLOBAL",
-      stateName: "National Corridor",
-      regionId: "US:GLOBAL",
+      countryCode: "NG",
+      countryName: "Nigeria",
+      stateCode: "AN",
+      stateName: "Anambra State",
+      regionId: "NG:AN",
     };
     this.armory = {
       laser: 1,
@@ -342,13 +315,13 @@ class CDFlightEngine {
   }
 
   getRegionId() {
-    const cc = (this.geo.countryCode || "US").toUpperCase();
+    const cc = (this.geo.countryCode || "NG").toUpperCase();
     const sc = (this.geo.stateCode || "GLOBAL").toUpperCase();
     return sc === "GLOBAL" ? `${cc}:GLOBAL` : `${cc}:${sc}`;
   }
 
   async syncLocationCatalog(countryCode) {
-    const cc = (countryCode || this.geo.countryCode || "US").toUpperCase();
+    const cc = (countryCode || this.geo.countryCode || "NG").toUpperCase();
     try {
       const resp = await fetch(
         `${this.backendUrl}/api/v1/meta/location-data?country=${encodeURIComponent(cc)}`,
@@ -363,7 +336,7 @@ class CDFlightEngine {
         }
       }
     } catch (_) {}
-    const fallback = NATION_STATE_CATALOG[cc] || NATION_STATE_CATALOG.US;
+    const fallback = NATION_STATE_CATALOG[cc] || NATION_STATE_CATALOG.NG;
     populateStateRegionSelector(fallback.countryCode, fallback.regions);
   }
 
@@ -380,7 +353,7 @@ class CDFlightEngine {
       user_id: this.user.id,
       ad_type: adType,
       is_revive: Boolean(isRevive),
-      ad_network: isTelegramMiniApp ? "ADSGRAM" : "MONETAG",
+      ad_network: hasTelegramInitData ? "ADSGRAM" : "MONETAG",
       country_code: this.geo.countryCode,
       country_name: this.geo.countryName,
       state_code: this.geo.stateCode,
@@ -736,7 +709,7 @@ function populateStateRegionSelector(countryCode, regionsList) {
   const list =
     Array.isArray(regionsList) && regionsList.length > 0
       ? regionsList
-      : (NATION_STATE_CATALOG[countryCode] || NATION_STATE_CATALOG.US).regions;
+      : (NATION_STATE_CATALOG[countryCode] || NATION_STATE_CATALOG.NG).regions;
 
   stateSel.innerHTML = "";
   list.forEach((r) => {
@@ -760,8 +733,8 @@ function populateStateRegionSelector(countryCode, regionsList) {
 async function handleNationOrStateChange() {
   const countrySel = document.getElementById("pilot-country-select");
   const stateSel = document.getElementById("pilot-state-select");
-  const cc = (countrySel?.value || "US").toUpperCase();
-  const catalogEntry = NATION_STATE_CATALOG[cc] || NATION_STATE_CATALOG.US;
+  const cc = (countrySel?.value || "NG").toUpperCase();
+  const catalogEntry = NATION_STATE_CATALOG[cc] || NATION_STATE_CATALOG.NG;
 
   if (cc !== window.CDEngine.geo.countryCode) {
     window.CDEngine.geo.countryCode = cc;
@@ -1487,10 +1460,6 @@ async function executeTelegramSilentAuthentication() {
 }
 
 window.addEventListener("DOMContentLoaded", async () => {
-  if (applyTelegramOnlyGate()) {
-    return;
-  }
-
   setupCanvas();
   syncScoreAndCashHud();
   syncHpAndBossHud();
@@ -1505,7 +1474,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     const geoResp = await fetch("https://ipapi.co/json/");
     if (geoResp.ok) {
       const geoData = await geoResp.json();
-      const cc = String(geoData?.country_code || "US").toUpperCase();
+      const cc = String(geoData?.country_code || "NG").toUpperCase();
       window.CDEngine.geo.countryCode = cc;
       window.CDEngine.geo.countryName =
         geoData?.country_name || NATION_STATE_CATALOG[cc]?.countryName || cc;
@@ -1521,7 +1490,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   await window.CDEngine.syncLocationCatalog(window.CDEngine.geo.countryCode);
   syncWalletAndPoolHud();
 
-  if (isTelegramMiniApp && window.Telegram?.WebApp) {
+  if (window.Telegram?.WebApp) {
     try {
       window.Telegram.WebApp.ready();
       window.Telegram.WebApp.expand();
