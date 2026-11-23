@@ -1,6 +1,6 @@
 /*
 ========================================================================
-    CD FLIGHT CORE — TELEGRAM MINI APP & STARKNET MAINNET (SN_MAIN) ENGINE
+    CD FLIGHT CORE — COLLECTIVE DISRUPTIVE • TELEGRAM MINI APP ENGINE
     100% Web3-Only (Telegram initData + Starknet Mainnet USDC/STRK)
     18 Stages • 18 Bosses (Major Bosses on Stages 6, 12, 18) • Tiered HP
 ========================================================================
@@ -11,7 +11,9 @@ const SUPABASE_ANON_KEY =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV5d2x3ZWpu" +
   "a2p1cm13bG1sa2JtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI3NTcxMTEsImV4cCI6MjEwODM" +
   "zMzExMX0.vDNLM-MufxaMBnd7-XwmDmlV27OSBj4tdGffEU7AzZI";
-const TELEGRAM_BOT_USERNAME = "YOUR_BOT_USERNAME";
+const TELEGRAM_BOT_USERNAME = "cd_space_fighter_bot";
+const TELEGRAM_MINI_APP_SLUG = "app";
+const TELEGRAM_MINI_APP_URL = `https://t.me/${TELEGRAM_BOT_USERNAME}/${TELEGRAM_MINI_APP_SLUG}`;
 const TELEGRAM_BOT_URL = `https://t.me/${TELEGRAM_BOT_USERNAME}`;
 const STARKNET_NETWORK_ID = "SN_MAIN";
 const STARKNET_USDC_CONTRACT =
@@ -249,17 +251,30 @@ let userTelegramId = null;
 let userStarknetWalletAddress = null;
 
 function applyTelegramOnlyGate() {
-  const gate = document.getElementById("telegram-only-gate");
-  const tgLink = document.getElementById("open-in-telegram-link");
+  const gate =
+    document.getElementById("telegram-only-gate") ||
+    document.getElementById("browser-gate") ||
+    document.querySelector("[data-telegram-gate]");
+  const tgLink =
+    document.getElementById("open-in-telegram-link") || gate?.querySelector("a");
+
   if (tgLink) {
-    tgLink.href = TELEGRAM_BOT_URL;
+    tgLink.href = TELEGRAM_MINI_APP_URL;
   }
-  if (!isTelegramMiniApp) {
-    if (gate) gate.classList.remove("hidden");
-    return true;
+
+  if (isTelegramMiniApp) {
+    if (gate) {
+      gate.classList.add("hidden");
+      gate.style.display = "none";
+    }
+    return false;
   }
-  if (gate) gate.classList.add("hidden");
-  return false;
+
+  if (gate) {
+    gate.classList.remove("hidden");
+    gate.style.display = "flex";
+  }
+  return true;
 }
 
 function getUtcDateStr() {
