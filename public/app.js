@@ -1,394 +1,115 @@
 /*
- * ========================================================================
- * CD FLIGHT CORE - COLLECTIVE DISRUPTIVE
- * Telegram Mini App Engine (SN_MAIN / Community Pool / Revive)
- * 300 Campaign Stages (30,000 Pts/Stage, Defeat Boss to Advance) + Endless Loop
- * 30 Base Enemy & 30 Base Boss Profiles Cycling Every 30 Stages (MK-I.. MK-X)
- * ========================================================================
- */
-
+========================================================================
+    CD FLIGHT CORE TELEGRAM MINI APP & STARKNET MAINNET (SN_MAIN) ENGINE
+    300 Stages (30,000 Pts/Stage) + Endless Mode Beyond Stage 300
+    Defeat-the-Boss Gate • Satellites & Twin Thrusters • 3-Stage Ad Flow
+========================================================================
+*/
 const BACKEND_EDGE_URL = "https://cd-flight-core.nnayaway-creator.deno.net";
 const SUPABASE_URL = "https://uywlwejnkjurmwlmlkbm.supabase.co";
-const SUPABASE_ANON_KEY =
-  "eyJhbGciOiJIUzI1NilsInR5cCl6lkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJIZil6InV5d2x3ZWpu" +
-  "a2p1cm13bG1sa2Jtliwicm9sZSI6lmFub24iLCJpYXQiOjE3OTI3NTcxMTEsImV4cCI6MjEwODM" +
-  "zMzExMX0.vDNLM-MufxaMBnd7-XwmDmlV27OSBj4tdGffEU7AzZI";
-const TELEGRAM_BOT_URL = "https://t.me/cd_space_fighter_bot";
-const TELEGRAM_WEB_APP_URL = "https://t.me/cd_space_fighter_bot/app";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV5d2x3ZWpua2p1cm13bG1sa2JtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI3NTcxMTEsImV4cCI6MjEwODMzMzExMX0.vDNLM-MufxaMBnd7-XwmDmlV27OSBj4tdGffEU7AzZI";
+const TELEGRAM_BOT_URL = "";
 const STARKNET_NETWORK_ID = "SN_MAIN";
-const STARKNET_USDC_CONTRACT =
-  "0x053c91253bc9682c04929ca02ed00b3e423f6710d2ee7e0d5ebb06c3cc4b7fff";
-const STARKNET_STRK_CONTRACT =
-  "0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d";
+const STARKNET_USDC_CONTRACT = "0x053c91253bc9682c04929ca02ed00b3e423f6710d2ee7e0d5ebb06c3cc4b7fff";
+const STARKNET_STRK_CONTRACT = "0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d";
 const MIN_WITHDRAWAL_USD = 1.0;
 const DAILY_POOL_TICKET_CAP = 5;
 const STAGE_CYCLE_POINTS = 30000;
 const TOTAL_CAMPAIGN_STAGES = 300;
-const ADSGRAM_BLOCK_ID = "59836";
-const ROMAN_NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+const BASE_ROSTER_COUNT = 30;
 
 const NATION_STATE_CATALOG = {
-  NG: {
-    countryCode: "NG",
-    countryName: "Nigeria",
-    regions: [
-      { stateCode: "AN", stateName: "Anambra State" },
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "FC", stateName: "Abuja FCT" },
-      { stateCode: "AB", stateName: "Abia State" },
-      { stateCode: "AD", stateName: "Adamawa State" },
-      { stateCode: "AK", stateName: "Akwa Ibom State" },
-      { stateCode: "BA", stateName: "Bauchi State" },
-      { stateCode: "BY", stateName: "Bayelsa State" },
-      { stateCode: "BE", stateName: "Benue State" },
-      { stateCode: "BO", stateName: "Borno State" },
-      { stateCode: "CR", stateName: "Cross River State" },
-      { stateCode: "DE", stateName: "Delta State" },
-      { stateCode: "EB", stateName: "Ebonyi State" },
-      { stateCode: "ED", stateName: "Edo State" },
-      { stateCode: "EK", stateName: "Ekiti State" },
-      { stateCode: "EN", stateName: "Enugu State" },
-      { stateCode: "GM", stateName: "Gombe State" },
-      { stateCode: "IM", stateName: "Imo State" },
-      { stateCode: "JG", stateName: "Jigawa State" },
-      { stateCode: "KD", stateName: "Kaduna State" },
-      { stateCode: "KN", stateName: "Kano State" },
-      { stateCode: "KT", stateName: "Katsina State" },
-      { stateCode: "KE", stateName: "Kebbi State" },
-      { stateCode: "KG", stateName: "Kogi State" },
-      { stateCode: "KW", stateName: "Kwara State" },
-      { stateCode: "LA", stateName: "Lagos State" },
-      { stateCode: "NA", stateName: "Nasarawa State" },
-      { stateCode: "NI", stateName: "Niger State" },
-      { stateCode: "OG", stateName: "Ogun State" },
-      { stateCode: "ON", stateName: "Ondo State" },
-      { stateCode: "OS", stateName: "Osun State" },
-      { stateCode: "OY", stateName: "Oyo State" },
-      { stateCode: "PL", stateName: "Plateau State" },
-      { stateCode: "RV", stateName: "Rivers State" },
-      { stateCode: "SO", stateName: "Sokoto State" },
-      { stateCode: "TA", stateName: "Taraba State" },
-      { stateCode: "YO", stateName: "Yobe State" },
-      { stateCode: "ZA", stateName: "Zamfara State" },
-    ],
-  },
   US: {
     countryCode: "US",
     countryName: "United States",
     regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "GLOBAL", stateName: "Global / General" },
       { stateCode: "CA", stateName: "California" },
       { stateCode: "NY", stateName: "New York" },
       { stateCode: "TX", stateName: "Texas" },
-      { stateCode: "FL", stateName: "Florida" },
-      { stateCode: "IL", stateName: "Illinois" },
-      { stateCode: "GA", stateName: "Georgia" },
-      { stateCode: "WA", stateName: "Washington" },
-      { stateCode: "PA", stateName: "Pennsylvania" },
-      { stateCode: "OH", stateName: "Ohio" },
-      { stateCode: "NC", stateName: "North Carolina" },
-      { stateCode: "NJ", stateName: "New Jersey" },
-      { stateCode: "MA", stateName: "Massachusetts" },
-      { stateCode: "AZ", stateName: "Arizona" },
-      { stateCode: "CO", stateName: "Colorado" },
-      { stateCode: "MD", stateName: "Maryland" },
-      { stateCode: "MN", stateName: "Minnesota" },
-      { stateCode: "VA", stateName: "Virginia" },
+    ],
+  },
+  NG: {
+    countryCode: "NG",
+    countryName: "Nigeria",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "LA", stateName: "Lagos State" },
+      { stateCode: "AN", stateName: "Anambra State" },
+      { stateCode: "KN", stateName: "Kano State" },
+      { stateCode: "FC", stateName: "Abuja FCT" },
     ],
   },
   GH: {
     countryCode: "GH",
     countryName: "Ghana",
     regions: [
-      { stateCode: "AA", stateName: "Greater Accra Region" },
-      { stateCode: "AH", stateName: "Ashanti Region" },
       { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "WP", stateName: "Western Region" },
-      { stateCode: "WNR", stateName: "Western North Region" },
-      { stateCode: "CP", stateName: "Central Region" },
-      { stateCode: "ER", stateName: "Eastern Region" },
-      { stateCode: "VR", stateName: "Volta Region" },
-      { stateCode: "OR", stateName: "Oti Region" },
-      { stateCode: "BR", stateName: "Bono Region" },
-      { stateCode: "BE", stateName: "Bono East Region" },
-      { stateCode: "AF", stateName: "Ahafo Region" },
-      { stateCode: "NR", stateName: "Northern Region" },
-      { stateCode: "SR", stateName: "Savannah Region" },
-      { stateCode: "NER", stateName: "North East Region" },
-      { stateCode: "UE", stateName: "Upper East Region" },
-      { stateCode: "UW", stateName: "Upper West Region" },
+      { stateCode: "AA", stateName: "Greater Accra" },
+      { stateCode: "AH", stateName: "Ashanti Region" },
     ],
   },
   KE: {
     countryCode: "KE",
     countryName: "Kenya",
     regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
       { stateCode: "30", stateName: "Nairobi County" },
       { stateCode: "21", stateName: "Mombasa County" },
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "32", stateName: "Nakuru County" },
-      { stateCode: "42", stateName: "Kisumu County" },
-      { stateCode: "07", stateName: "Kiambu County" },
-      { stateCode: "27", stateName: "Uasin Gishu County" },
-      { stateCode: "19", stateName: "Nyeri County" },
-      { stateCode: "16", stateName: "Machakos County" },
-      { stateCode: "03", stateName: "Kilifi County" },
     ],
   },
   ZA: {
     countryCode: "ZA",
     countryName: "South Africa",
     regions: [
-      { stateCode: "GP", stateName: "Gauteng Province" },
-      { stateCode: "WC", stateName: "Western Cape Province" },
       { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "KZN", stateName: "KwaZulu-Natal Province" },
-      { stateCode: "EC", stateName: "Eastern Cape Province" },
-      { stateCode: "FS", stateName: "Free State Province" },
-      { stateCode: "LP", stateName: "Limpopo Province" },
-      { stateCode: "MP", stateName: "Mpumalanga Province" },
-      { stateCode: "NW", stateName: "North West Province" },
-      { stateCode: "NC", stateName: "Northern Cape Province" },
+      { stateCode: "GP", stateName: "Gauteng" },
+      { stateCode: "WC", stateName: "Western Cape" },
     ],
   },
   GB: {
     countryCode: "GB",
     countryName: "United Kingdom",
     regions: [
-      { stateCode: "LND", stateName: "London Core" },
-      { stateCode: "MAN", stateName: "Greater Manchester" },
       { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "BHM", stateName: "Birmingham & West Midlands" },
-      { stateCode: "LIV", stateName: "Liverpool & Merseyside" },
-      { stateCode: "LDS", stateName: "Leeds & West Yorkshire" },
-      { stateCode: "BRS", stateName: "Bristol & South West" },
-      { stateCode: "SCT", stateName: "Scotland (Edinburgh & Glasgow)" },
-      { stateCode: "WLS", stateName: "Wales (Cardiff)" },
-      { stateCode: "NIR", stateName: "Northern Ireland (Belfast)" },
+      { stateCode: "LND", stateName: "London Core" },
+      { stateCode: "MAN", stateName: "Manchester" },
     ],
   },
   DE: {
     countryCode: "DE",
     countryName: "Germany",
     regions: [
-      { stateCode: "BE", stateName: "Berlin" },
-      { stateCode: "BY", stateName: "Bavaria" },
       { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "HH", stateName: "Hamburg" },
-      { stateCode: "NW", stateName: "North Rhine-Westphalia" },
-      { stateCode: "BW", stateName: "Baden-Wurttemberg" },
-      { stateCode: "HE", stateName: "Hesse" },
-      { stateCode: "NI", stateName: "Lower Saxony" },
-      { stateCode: "SN", stateName: "Saxony" },
+      { stateCode: "BE", stateName: "Berlin Core" },
+      { stateCode: "BY", stateName: "Bavaria" },
     ],
   },
   CA: {
     countryCode: "CA",
     countryName: "Canada",
     regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
       { stateCode: "ON", stateName: "Ontario" },
       { stateCode: "BC", stateName: "British Columbia" },
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "QC", stateName: "Quebec" },
-      { stateCode: "AB", stateName: "Alberta" },
-      { stateCode: "MB", stateName: "Manitoba" },
-      { stateCode: "SK", stateName: "Saskatchewan" },
-      { stateCode: "NS", stateName: "Nova Scotia" },
-      { stateCode: "NB", stateName: "New Brunswick" },
     ],
   },
   BR: {
     countryCode: "BR",
     countryName: "Brazil",
     regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
       { stateCode: "SP", stateName: "Sao Paulo" },
       { stateCode: "RJ", stateName: "Rio de Janeiro" },
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "MG", stateName: "Minas Gerais" },
-      { stateCode: "BA", stateName: "Bahia" },
-      { stateCode: "PR", stateName: "Parana" },
-      { stateCode: "RS", stateName: "Rio Grande do Sul" },
-      { stateCode: "PE", stateName: "Pernambuco" },
-      { stateCode: "DF", stateName: "Distrito Federal (Brasilia)" },
     ],
   },
   IN: {
     countryCode: "IN",
     countryName: "India",
     regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
       { stateCode: "MH", stateName: "Maharashtra" },
       { stateCode: "DL", stateName: "Delhi Core" },
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "KA", stateName: "Karnataka" },
-      { stateCode: "TN", stateName: "Tamil Nadu" },
-      { stateCode: "TS", stateName: "Telangana" },
-      { stateCode: "GJ", stateName: "Gujarat" },
-      { stateCode: "UP", stateName: "Uttar Pradesh" },
-      { stateCode: "WB", stateName: "West Bengal" },
-      { stateCode: "RJ", stateName: "Rajasthan" },
-    ],
-  },
-  RW: {
-    countryCode: "RW",
-    countryName: "Rwanda",
-    regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "KGL", stateName: "Kigali City" },
-      { stateCode: "EAST", stateName: "Eastern Province" },
-      { stateCode: "WEST", stateName: "Western Province" },
-      { stateCode: "NORTH", stateName: "Northern Province" },
-      { stateCode: "SOUTH", stateName: "Southern Province" },
-    ],
-  },
-  TZ: {
-    countryCode: "TZ",
-    countryName: "Tanzania",
-    regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "DAR", stateName: "Dar es Salaam Region" },
-      { stateCode: "ARU", stateName: "Arusha Region" },
-      { stateCode: "MWZ", stateName: "Mwanza Region" },
-      { stateCode: "DOD", stateName: "Dodoma Region" },
-      { stateCode: "KLM", stateName: "Kilimanjaro Region" },
-      { stateCode: "ZNZ", stateName: "Zanzibar Region" },
-    ],
-  },
-  UG: {
-    countryCode: "UG",
-    countryName: "Uganda",
-    regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "KLA", stateName: "Kampala District" },
-      { stateCode: "ENT", stateName: "Wakiso / Entebbe" },
-      { stateCode: "GUL", stateName: "Northern Region (Gulu)" },
-      { stateCode: "MBR", stateName: "Western Region (Mbarara)" },
-      { stateCode: "JIN", stateName: "Eastern Region (Jinja)" },
-    ],
-  },
-  EG: {
-    countryCode: "EG",
-    countryName: "Egypt",
-    regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "CAI", stateName: "Cairo Governorate" },
-      { stateCode: "ALX", stateName: "Alexandria Governorate" },
-      { stateCode: "GZA", stateName: "Giza Governorate" },
-      { stateCode: "DKH", stateName: "Dakahlia Governorate" },
-      { stateCode: "LUX", stateName: "Luxor Governorate" },
-    ],
-  },
-  MA: {
-    countryCode: "MA",
-    countryName: "Morocco",
-    regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "CAS", stateName: "Casablanca-Settat" },
-      { stateCode: "RAB", stateName: "Rabat-Sale-Kenitra" },
-      { stateCode: "MAR", stateName: "Marrakech-Safi" },
-      { stateCode: "FES", stateName: "Fes-Meknes" },
-      { stateCode: "TNG", stateName: "Tanger-Tetouan-Al Hoceima" },
-    ],
-  },
-  FR: {
-    countryCode: "FR",
-    countryName: "France",
-    regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "IDF", stateName: "Ile-de-France" },
-      { stateCode: "ARA", stateName: "Auvergne-Rhone-Alpes" },
-      { stateCode: "PAC", stateName: "Provence-Alpes-Cote d'Azur" },
-      { stateCode: "NAQ", stateName: "Nouvelle-Aquitaine" },
-      { stateCode: "OCC", stateName: "Occitanie" },
-      { stateCode: "BRE", stateName: "Brittany" },
-    ],
-  },
-  ES: {
-    countryCode: "ES",
-    countryName: "Spain",
-    regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "MD", stateName: "Community of Madrid" },
-      { stateCode: "CT", stateName: "Catalonia" },
-      { stateCode: "AN", stateName: "Andalusia" },
-      { stateCode: "VC", stateName: "Valencian Community" },
-      { stateCode: "PV", stateName: "Basque Country" },
-      { stateCode: "GA", stateName: "Galicia" },
-    ],
-  },
-  IT: {
-    countryCode: "IT",
-    countryName: "Italy",
-    regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "LOM", stateName: "Lombardy" },
-      { stateCode: "LAZ", stateName: "Lazio" },
-      { stateCode: "CAM", stateName: "Campania" },
-      { stateCode: "PIE", stateName: "Piedmont" },
-      { stateCode: "VEN", stateName: "Veneto" },
-      { stateCode: "SIC", stateName: "Sicily" },
-    ],
-  },
-  AE: {
-    countryCode: "AE",
-    countryName: "United Arab Emirates",
-    regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "DXB", stateName: "Dubai Emirate" },
-      { stateCode: "AUH", stateName: "Abu Dhabi Emirate" },
-      { stateCode: "SHJ", stateName: "Sharjah Emirate" },
-      { stateCode: "AJM", stateName: "Ajman Emirate" },
-      { stateCode: "RAK", stateName: "Ras Al Khaimah" },
-    ],
-  },
-  JP: {
-    countryCode: "JP",
-    countryName: "Japan",
-    regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "TYO", stateName: "Tokyo Metropolis" },
-      { stateCode: "OSA", stateName: "Osaka Prefecture" },
-      { stateCode: "AIC", stateName: "Aichi Prefecture" },
-      { stateCode: "KNG", stateName: "Kanagawa Prefecture" },
-      { stateCode: "HKD", stateName: "Hokkaido Prefecture" },
-      { stateCode: "FUK", stateName: "Fukuoka Prefecture" },
-    ],
-  },
-  KR: {
-    countryCode: "KR",
-    countryName: "South Korea",
-    regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "SEL", stateName: "Seoul Special City" },
-      { stateCode: "BUS", stateName: "Busan Metropolitan City" },
-      { stateCode: "ICN", stateName: "Incheon Metropolitan City" },
-      { stateCode: "GGD", stateName: "Gyeonggi Province" },
-      { stateCode: "DG", stateName: "Daegu Metropolitan City" },
-    ],
-  },
-  AU: {
-    countryCode: "AU",
-    countryName: "Australia",
-    regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "NSW", stateName: "New South Wales" },
-      { stateCode: "VIC", stateName: "Victoria" },
-      { stateCode: "QLD", stateName: "Queensland" },
-      { stateCode: "WA", stateName: "Western Australia" },
-      { stateCode: "SA", stateName: "South Australia" },
-      { stateCode: "ACT", stateName: "Australian Capital Territory" },
-    ],
-  },
-  MX: {
-    countryCode: "MX",
-    countryName: "Mexico",
-    regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "CMX", stateName: "Ciudad de Mexico" },
-      { stateCode: "JAL", stateName: "Jalisco" },
-      { stateCode: "NLE", stateName: "Nuevo Leon" },
-      { stateCode: "MEX", stateName: "Estado de Mexico" },
-      { stateCode: "YUC", stateName: "Yucatan" },
-      { stateCode: "ROO", stateName: "Quintana Roo" },
     ],
   },
   AR: {
@@ -396,136 +117,475 @@ const NATION_STATE_CATALOG = {
     countryName: "Argentina",
     regions: [
       { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "BUE", stateName: "Buenos Aires" },
-      { stateCode: "CBA", stateName: "Cordoba" },
-      { stateCode: "SF", stateName: "Santa Fe" },
-      { stateCode: "MZA", stateName: "Mendoza" },
-      { stateCode: "SAL", stateName: "Salta" },
+      { stateCode: "C", stateName: "Buenos Aires Capital" },
+      { stateCode: "B", stateName: "Buenos Aires Province" },
+    ],
+  },
+  AU: {
+    countryCode: "AU",
+    countryName: "Australia",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "ACT", stateName: "Australian Capital Territory" },
+      { stateCode: "NSW", stateName: "New South Wales" },
+      { stateCode: "VIC", stateName: "Victoria" },
+    ],
+  },
+  AT: {
+    countryCode: "AT",
+    countryName: "Austria",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "9", stateName: "Vienna Capital" },
+      { stateCode: "8", stateName: "Vorarlberg" },
+    ],
+  },
+  BE: {
+    countryCode: "BE",
+    countryName: "Belgium",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "BRU", stateName: "Brussels Capital" },
+      { stateCode: "VLG", stateName: "Flanders" },
+      { stateCode: "WAL", stateName: "Wallonia" },
+    ],
+  },
+  BO: {
+    countryCode: "BO",
+    countryName: "Bolivia",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "L", stateName: "La Paz" },
+      { stateCode: "S", stateName: "Santa Cruz" },
+    ],
+  },
+  CL: {
+    countryCode: "CL",
+    countryName: "Chile",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "RM", stateName: "Santiago Metropolitan" },
+      { stateCode: "VS", stateName: "Valparaiso" },
+    ],
+  },
+  CN: {
+    countryCode: "CN",
+    countryName: "China",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "BJ", stateName: "Beijing Capital" },
+      { stateCode: "SH", stateName: "Shanghai" },
+      { stateCode: "GD", stateName: "Guangdong" },
+    ],
+  },
+  CO: {
+    countryCode: "CO",
+    countryName: "Colombia",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "DC", stateName: "Bogota Capital District" },
+      { stateCode: "ANT", stateName: "Antioquia" },
+    ],
+  },
+  CR: {
+    countryCode: "CR",
+    countryName: "Costa Rica",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "SJ", stateName: "San Jose Capital" },
+      { stateCode: "A", stateName: "Alajuela" },
+    ],
+  },
+  CZ: {
+    countryCode: "CZ",
+    countryName: "Czechia",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "10", stateName: "Prague Capital" },
+      { stateCode: "20", stateName: "Central Bohemian" },
+    ],
+  },
+  DK: {
+    countryCode: "DK",
+    countryName: "Denmark",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "84", stateName: "Capital Region (Copenhagen)" },
+      { stateCode: "82", stateName: "Central Denmark" },
+    ],
+  },
+  EC: {
+    countryCode: "EC",
+    countryName: "Ecuador",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "P", stateName: "Pichincha (Quito)" },
+      { stateCode: "G", stateName: "Guayas" },
+    ],
+  },
+  EG: {
+    countryCode: "EG",
+    countryName: "Egypt",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "C", stateName: "Cairo Capital" },
+      { stateCode: "GZ", stateName: "Giza" },
+    ],
+  },
+  FI: {
+    countryCode: "FI",
+    countryName: "Finland",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "18", stateName: "Uusimaa (Helsinki)" },
+      { stateCode: "11", stateName: "Pirkanmaa" },
+    ],
+  },
+  FR: {
+    countryCode: "FR",
+    countryName: "France",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "IDF", stateName: "Ile-de-France (Paris)" },
+      { stateCode: "ARA", stateName: "Auvergne-Rhone-Alpes" },
+    ],
+  },
+  GR: {
+    countryCode: "GR",
+    countryName: "Greece",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "I", stateName: "Attica (Athens)" },
+      { stateCode: "B", stateName: "Central Macedonia" },
+    ],
+  },
+  HU: {
+    countryCode: "HU",
+    countryName: "Hungary",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "BU", stateName: "Budapest Capital" },
+      { stateCode: "PE", stateName: "Pest" },
+    ],
+  },
+  ID: {
+    countryCode: "ID",
+    countryName: "Indonesia",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "JK", stateName: "Jakarta Capital" },
+      { stateCode: "JB", stateName: "West Java" },
+    ],
+  },
+  IE: {
+    countryCode: "IE",
+    countryName: "Ireland",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "D", stateName: "Dublin Capital" },
+      { stateCode: "C", stateName: "Cork" },
+    ],
+  },
+  IT: {
+    countryCode: "IT",
+    countryName: "Italy",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "LAZ", stateName: "Lazio (Rome)" },
+      { stateCode: "LOM", stateName: "Lombardy" },
+    ],
+  },
+  JP: {
+    countryCode: "JP",
+    countryName: "Japan",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "13", stateName: "Tokyo Capital" },
+      { stateCode: "27", stateName: "Osaka" },
+    ],
+  },
+  KR: {
+    countryCode: "KR",
+    countryName: "South Korea",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "11", stateName: "Seoul Capital" },
+      { stateCode: "26", stateName: "Busan" },
+    ],
+  },
+  MY: {
+    countryCode: "MY",
+    countryName: "Malaysia",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "14", stateName: "Kuala Lumpur Federal Territory" },
+      { stateCode: "10", stateName: "Selangor" },
+    ],
+  },
+  MX: {
+    countryCode: "MX",
+    countryName: "Mexico",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "CMX", stateName: "Mexico City Capital" },
+      { stateCode: "JAL", stateName: "Jalisco" },
+    ],
+  },
+  MA: {
+    countryCode: "MA",
+    countryName: "Morocco",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "04", stateName: "Rabat-Sale-Kenitra (Rabat)" },
+      { stateCode: "06", stateName: "Casablanca-Settat" },
+    ],
+  },
+  NL: {
+    countryCode: "NL",
+    countryName: "Netherlands",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "NH", stateName: "North Holland (Amsterdam)" },
+      { stateCode: "ZH", stateName: "South Holland" },
+    ],
+  },
+  NZ: {
+    countryCode: "NZ",
+    countryName: "New Zealand",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "WGN", stateName: "Wellington Capital" },
+      { stateCode: "AUK", stateName: "Auckland" },
+    ],
+  },
+  NO: {
+    countryCode: "NO",
+    countryName: "Norway",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "03", stateName: "Oslo Capital" },
+      { stateCode: "11", stateName: "Rogaland" },
+    ],
+  },
+  PE: {
+    countryCode: "PE",
+    countryName: "Peru",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "LIM", stateName: "Lima Capital" },
+      { stateCode: "CUS", stateName: "Cusco" },
+    ],
+  },
+  PH: {
+    countryCode: "PH",
+    countryName: "Philippines",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "00", stateName: "Metro Manila Capital" },
+      { stateCode: "07", stateName: "Central Visayas" },
+    ],
+  },
+  PL: {
+    countryCode: "PL",
+    countryName: "Poland",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "14", stateName: "Masovian (Warsaw)" },
+      { stateCode: "12", stateName: "Lesser Poland" },
+    ],
+  },
+  PT: {
+    countryCode: "PT",
+    countryName: "Portugal",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "11", stateName: "Lisbon Capital" },
+      { stateCode: "13", stateName: "Porto" },
+    ],
+  },
+  RO: {
+    countryCode: "RO",
+    countryName: "Romania",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "B", stateName: "Bucharest Capital" },
+      { stateCode: "CJ", stateName: "Cluj" },
+    ],
+  },
+  SA: {
+    countryCode: "SA",
+    countryName: "Saudi Arabia",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "01", stateName: "Riyadh Capital" },
+      { stateCode: "02", stateName: "Makkah" },
+    ],
+  },
+  SG: {
+    countryCode: "SG",
+    countryName: "Singapore",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "01", stateName: "Central Singapore" },
+    ],
+  },
+  ES: {
+    countryCode: "ES",
+    countryName: "Spain",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "MD", stateName: "Madrid Capital" },
+      { stateCode: "CT", stateName: "Catalonia" },
+    ],
+  },
+  SE: {
+    countryCode: "SE",
+    countryName: "Sweden",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "AB", stateName: "Stockholm Capital" },
+      { stateCode: "O", stateName: "Vastra Gotaland" },
+    ],
+  },
+  CH: {
+    countryCode: "CH",
+    countryName: "Switzerland",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "BE", stateName: "Bern Capital" },
+      { stateCode: "ZH", stateName: "Zurich" },
+    ],
+  },
+  TH: {
+    countryCode: "TH",
+    countryName: "Thailand",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "10", stateName: "Bangkok Capital" },
+      { stateCode: "50", stateName: "Chiang Mai" },
+    ],
+  },
+  AE: {
+    countryCode: "AE",
+    countryName: "United Arab Emirates",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "AZ", stateName: "Abu Dhabi Capital" },
+      { stateCode: "DU", stateName: "Dubai" },
     ],
   },
 };
 
-const BASE_ENEMY_PROFILES = [
-  { slot: 1, escortName: "Ion Dart", vanguardName: "Relay Skiff", color: "#38bdf8", escortHull: "DART", vanguardHull: "SKIFF", fireMode: "SINGLE" },
-  { slot: 2, escortName: "Slag Striker", vanguardName: "Cinder Pod", color: "#22d3ee", escortHull: "WEDGE", vanguardHull: "POD", fireMode: "SINGLE" },
-  { slot: 3, escortName: "Gyre Interceptor", vanguardName: "Drift Spinner", color: "#818cf8", escortHull: "DART", vanguardHull: "SPINNER", fireMode: "AIM" },
-  { slot: 4, escortName: "Helios Seeker", vanguardName: "Flare Drone", color: "#f59e0b", escortHull: "WEDGE", vanguardHull: "POD", fireMode: "TWIN" },
-  { slot: 5, escortName: "Miasma Raider", vanguardName: "Rift Stalker", color: "#fb7185", escortHull: "DART", vanguardHull: "SPINNER", fireMode: "AIM" },
-  { slot: 6, escortName: "Citadel Sentinel", vanguardName: "Aegis Probe", color: "#ef4444", escortHull: "WEDGE", vanguardHull: "SKIFF", fireMode: "TWIN" },
-  { slot: 7, escortName: "Cryo Lancer", vanguardName: "Rime Wasp", color: "#34d399", escortHull: "DART", vanguardHull: "POD", fireMode: "SINGLE" },
-  { slot: 8, escortName: "Shroud Wraith", vanguardName: "Mirage Node", color: "#a78bfa", escortHull: "DART", vanguardHull: "SPINNER", fireMode: "AIM" },
-  { slot: 9, escortName: "Magma Crusher", vanguardName: "Pyro Hopper", color: "#f97316", escortHull: "WEDGE", vanguardHull: "POD", fireMode: "TWIN" },
-  { slot: 10, escortName: "Umbra Reaver", vanguardName: "Corona Drone", color: "#ec4899", escortHull: "DART", vanguardHull: "SPINNER", fireMode: "TWIN" },
-  { slot: 11, escortName: "Nether Corsair", vanguardName: "Abyss Skiff", color: "#14b8a6", escortHull: "WEDGE", vanguardHull: "SKIFF", fireMode: "AIM" },
-  { slot: 12, escortName: "Cipher Enforcer", vanguardName: "ZK Seeker", color: "#dc2626", escortHull: "DART", vanguardHull: "SPINNER", fireMode: "TWIN" },
-  { slot: 13, escortName: "Aether Strider", vanguardName: "Flux Wasp", color: "#60a5fa", escortHull: "DART", vanguardHull: "POD", fireMode: "AIM" },
-  { slot: 14, escortName: "Astral Vindicator", vanguardName: "Starlight Core", color: "#c084fc", escortHull: "WEDGE", vanguardHull: "SPINNER", fireMode: "TWIN" },
-  { slot: 15, escortName: "Titan Vanguard", vanguardName: "Forge Drone", color: "#facc15", escortHull: "WEDGE", vanguardHull: "SKIFF", fireMode: "TWIN" },
-  { slot: 16, escortName: "Singularity Hawk", vanguardName: "Eventide Orb", color: "#fb923c", escortHull: "DART", vanguardHull: "SPINNER", fireMode: "AIM" },
-  { slot: 17, escortName: "Omega Praetorian", vanguardName: "Apex Skiff", color: "#f43f5e", escortHull: "WEDGE", vanguardHull: "SKIFF", fireMode: "TWIN" },
-  { slot: 18, escortName: "Sovereign Guard", vanguardName: "Imperial Drone", color: "#e11d48", escortHull: "WEDGE", vanguardHull: "SPINNER", fireMode: "TWIN" },
-  { slot: 19, escortName: "Pulse Ravager", vanguardName: "Arc Hopper", color: "#0ea5e9", escortHull: "DART", vanguardHull: "SKIFF", fireMode: "AIM" },
-  { slot: 20, escortName: "Quasar Stalker", vanguardName: "Nova Pod", color: "#06b6d4", escortHull: "WEDGE", vanguardHull: "POD", fireMode: "TWIN" },
-  { slot: 21, escortName: "Prism Phantom", vanguardName: "Vector Spinner", color: "#6366f1", escortHull: "DART", vanguardHull: "SPINNER", fireMode: "AIM" },
-  { slot: 22, escortName: "Solaris Lancer", vanguardName: "Cinder Wasp", color: "#d97706", escortHull: "WEDGE", vanguardHull: "POD", fireMode: "TWIN" },
-  { slot: 23, escortName: "Valkyrie Corsair", vanguardName: "Helix Skiff", color: "#e879f9", escortHull: "DART", vanguardHull: "SKIFF", fireMode: "AIM" },
-  { slot: 24, escortName: "Obsidian Warden", vanguardName: "Monolith Node", color: "#f43f5e", escortHull: "WEDGE", vanguardHull: "SPINNER", fireMode: "TWIN" },
-  { slot: 25, escortName: "Tempest Striker", vanguardName: "Gale Drone", color: "#10b981", escortHull: "DART", vanguardHull: "POD", fireMode: "AIM" },
-  { slot: 26, escortName: "Eon Sentinel", vanguardName: "Chrono Skiff", color: "#8b5cf6", escortHull: "WEDGE", vanguardHull: "SKIFF", fireMode: "TWIN" },
-  { slot: 27, escortName: "Inferno Reaver", vanguardName: "Blaze Spinner", color: "#ea580c", escortHull: "DART", vanguardHull: "SPINNER", fireMode: "TWIN" },
-  { slot: 28, escortName: "Zenith Raider", vanguardName: "Apex Pod", color: "#ec4899", escortHull: "WEDGE", vanguardHull: "POD", fireMode: "AIM" },
-  { slot: 29, escortName: "Catalyst Enforcer", vanguardName: "Surge Skiff", color: "#3b82f6", escortHull: "WEDGE", vanguardHull: "SKIFF", fireMode: "TWIN" },
-  { slot: 30, escortName: "Dominion Dread", vanguardName: "Overlord Core", color: "#be123c", escortHull: "WEDGE", vanguardHull: "SPINNER", fireMode: "TWIN" },
+const BASE_30_ENEMY_PROFILES = [
+  { escortName: "Ion Dart", vanguardName: "Relay Skiff", rgb: [56, 189, 248], escortHull: "DART", vanguardHull: "SKIFF", fireMode: "SINGLE" },
+  { escortName: "Slag Striker", vanguardName: "Cinder Pod", rgb: [34, 211, 238], escortHull: "WEDGE", vanguardHull: "POD", fireMode: "SINGLE" },
+  { escortName: "Gyre Interceptor", vanguardName: "Drift Spinner", rgb: [129, 140, 248], escortHull: "DART", vanguardHull: "SPINNER", fireMode: "AIM" },
+  { escortName: "Helios Seeker", vanguardName: "Flare Drone", rgb: [245, 158, 11], escortHull: "WEDGE", vanguardHull: "POD", fireMode: "TWIN" },
+  { escortName: "Miasma Raider", vanguardName: "Rift Stalker", rgb: [251, 113, 133], escortHull: "DART", vanguardHull: "SPINNER", fireMode: "AIM" },
+  { escortName: "Citadel Sentinel", vanguardName: "Aegis Probe", rgb: [239, 68, 68], escortHull: "WEDGE", vanguardHull: "SKIFF", fireMode: "TWIN" },
+  { escortName: "Cryo Lancer", vanguardName: "Rime Wasp", rgb: [52, 211, 153], escortHull: "DART", vanguardHull: "POD", fireMode: "SINGLE" },
+  { escortName: "Shroud Wraith", vanguardName: "Mirage Node", rgb: [167, 139, 250], escortHull: "DART", vanguardHull: "SPINNER", fireMode: "AIM" },
+  { escortName: "Magma Crusher", vanguardName: "Pyro Hopper", rgb: [249, 115, 22], escortHull: "WEDGE", vanguardHull: "POD", fireMode: "TWIN" },
+  { escortName: "Umbra Reaver", vanguardName: "Corona Drone", rgb: [236, 72, 153], escortHull: "DART", vanguardHull: "SPINNER", fireMode: "TWIN" },
+  { escortName: "Nether Corsair", vanguardName: "Abyss Skiff", rgb: [20, 184, 166], escortHull: "WEDGE", vanguardHull: "SKIFF", fireMode: "AIM" },
+  { escortName: "Cipher Enforcer", vanguardName: "ZK Seeker", rgb: [220, 38, 38], escortHull: "DART", vanguardHull: "SPINNER", fireMode: "TWIN" },
+  { escortName: "Aether Strider", vanguardName: "Flux Wasp", rgb: [96, 165, 250], escortHull: "DART", vanguardHull: "POD", fireMode: "AIM" },
+  { escortName: "Astral Vindicator", vanguardName: "Starlight Core", rgb: [192, 132, 252], escortHull: "WEDGE", vanguardHull: "SPINNER", fireMode: "TWIN" },
+  { escortName: "Titan Vanguard", vanguardName: "Forge Drone", rgb: [250, 204, 21], escortHull: "WEDGE", vanguardHull: "SKIFF", fireMode: "TWIN" },
+  { escortName: "Singularity Hawk", vanguardName: "Eventide Orb", rgb: [251, 146, 60], escortHull: "DART", vanguardHull: "SPINNER", fireMode: "AIM" },
+  { escortName: "Omega Praetorian", vanguardName: "Apex Skiff", rgb: [244, 63, 94], escortHull: "WEDGE", vanguardHull: "SKIFF", fireMode: "TWIN" },
+  { escortName: "Sovereign Guard", vanguardName: "Imperial Drone", rgb: [185, 28, 28], escortHull: "WEDGE", vanguardHull: "SPINNER", fireMode: "TWIN" },
+  { escortName: "Pulse Strider", vanguardName: "Arc Skiff", rgb: [14, 165, 233], escortHull: "DART", vanguardHull: "SKIFF", fireMode: "AIM" },
+  { escortName: "Cinder Warden", vanguardName: "Ember Pod", rgb: [234, 88, 12], escortHull: "WEDGE", vanguardHull: "POD", fireMode: "TWIN" },
+  { escortName: "Vector Phantom", vanguardName: "Phase Spinner", rgb: [139, 92, 246], escortHull: "DART", vanguardHull: "SPINNER", fireMode: "AIM" },
+  { escortName: "Solaris Hunter", vanguardName: "Prism Drone", rgb: [234, 179, 8], escortHull: "WEDGE", vanguardHull: "POD", fireMode: "TWIN" },
+  { escortName: "Obsidian Stalker", vanguardName: "Basalt Skiff", rgb: [100, 116, 139], escortHull: "DART", vanguardHull: "SKIFF", fireMode: "AIM" },
+  { escortName: "Valence Enforcer", vanguardName: "Node Sentinel", rgb: [16, 185, 129], escortHull: "WEDGE", vanguardHull: "SPINNER", fireMode: "TWIN" },
+  { escortName: "Quasar Striker", vanguardName: "Beam Wasp", rgb: [59, 130, 246], escortHull: "DART", vanguardHull: "POD", fireMode: "AIM" },
+  { escortName: "Nebula Corsair", vanguardName: "Dust Skiff", rgb: [217, 70, 239], escortHull: "WEDGE", vanguardHull: "SKIFF", fireMode: "TWIN" },
+  { escortName: "Boreal Lancer", vanguardName: "Glacier Drone", rgb: [45, 212, 191], escortHull: "DART", vanguardHull: "SPINNER", fireMode: "AIM" },
+  { escortName: "Tectonic Breaker", vanguardName: "Rift Crusher", rgb: [225, 29, 72], escortHull: "WEDGE", vanguardHull: "POD", fireMode: "TWIN" },
+  { escortName: "Horizon Seeker", vanguardName: "Rim Spinner", rgb: [245, 158, 11], escortHull: "DART", vanguardHull: "SPINNER", fireMode: "AIM" },
+  { escortName: "Apex Sovereign", vanguardName: "Crown Dreadnought", rgb: [220, 38, 38], escortHull: "WEDGE", vanguardHull: "SKIFF", fireMode: "TWIN" },
 ];
 
-const BASE_BOSS_ROSTER = [
-  { slot: 1, name: "ORBITAL SCOUT", isMajor: false, hp: 230, color: "#38bdf8" },
-  { slot: 2, name: "ASTEROID WARDEN", isMajor: false, hp: 310, color: "#22d3ee" },
-  { slot: 3, name: "VORTEX INTERCEPTOR", isMajor: false, hp: 400, color: "#818cf8" },
-  { slot: 4, name: "SOLAR CORVETTE", isMajor: false, hp: 500, color: "#f59e0b" },
-  { slot: 5, name: "NEBULA DREADNOUGHT", isMajor: false, hp: 620, color: "#fb7185" },
-  { slot: 6, name: "STARK CITADEL", isMajor: true, hp: 1180, color: "#ef4444" },
-  { slot: 7, name: "KRYPTON FRIGATE", isMajor: false, hp: 740, color: "#34d399" },
-  { slot: 8, name: "PHANTOM CARRIER", isMajor: false, hp: 860, color: "#a78bfa" },
-  { slot: 9, name: "PLASMA BASTION", isMajor: false, hp: 980, color: "#f97316" },
-  { slot: 10, name: "ECLIPSE DESTROYER", isMajor: false, hp: 1120, color: "#ec4899" },
-  { slot: 11, name: "VOID HARBINGER", isMajor: false, hp: 1280, color: "#14b8a6" },
-  { slot: 12, name: "ZERO-KNOWLEDGE LEVIATHAN", isMajor: true, hp: 2100, color: "#dc2626" },
-  { slot: 13, name: "CHRONO VALKYRIE", isMajor: false, hp: 1450, color: "#60a5fa" },
-  { slot: 14, name: "ASTRAL JUGGERNAUT", isMajor: false, hp: 1620, color: "#c084fc" },
-  { slot: 15, name: "HYPERION COLOSSUS", isMajor: false, hp: 1800, color: "#facc15" },
-  { slot: 16, name: "SINGULARITY SERAPH", isMajor: false, hp: 2000, color: "#fb923c" },
-  { slot: 17, name: "OMEGA ARCHON", isMajor: false, hp: 2220, color: "#f43f5e" },
-  { slot: 18, name: "SOVEREIGN OVERLORD", isMajor: true, hp: 3250, color: "#e11d48" },
-  { slot: 19, name: "PULSE CRUSHER", isMajor: false, hp: 2480, color: "#0ea5e9" },
-  { slot: 20, name: "QUASAR TITAN", isMajor: false, hp: 2740, color: "#06b6d4" },
-  { slot: 21, name: "PRISM MONARCH", isMajor: false, hp: 3020, color: "#6366f1" },
-  { slot: 22, name: "SOLARIS BEHEMOTH", isMajor: false, hp: 3320, color: "#d97706" },
-  { slot: 23, name: "VALKYRIE SENTINEL", isMajor: false, hp: 3640, color: "#e879f9" },
-  { slot: 24, name: "OBSIDIAN FORTRESS", isMajor: true, hp: 4650, color: "#f43f5e" },
-  { slot: 25, name: "TEMPEST SOVEREIGN", isMajor: false, hp: 4000, color: "#10b981" },
-  { slot: 26, name: "EON IMPERATOR", isMajor: false, hp: 4380, color: "#8b5cf6" },
-  { slot: 27, name: "INFERNO COLOSSUS", isMajor: false, hp: 4780, color: "#ea580c" },
-  { slot: 28, name: "ZENITH DREADNOUGHT", isMajor: false, hp: 5200, color: "#ec4899" },
-  { slot: 29, name: "CATALYST APEX", isMajor: false, hp: 5650, color: "#3b82f6" },
-  { slot: 30, name: "CD CORE PRIME CITADEL", isMajor: true, hp: 7200, color: "#be123c" },
+const BASE_30_BOSS_PROFILES = [
+  { name: "ORBITAL SCOUT", isMajor: false, baseHp: 240, rgb: [56, 189, 248] },
+  { name: "ASTEROID WARDEN", isMajor: false, baseHp: 310, rgb: [34, 211, 238] },
+  { name: "VORTEX INTERCEPTOR", isMajor: false, baseHp: 390, rgb: [129, 140, 248] },
+  { name: "SOLAR CORVETTE", isMajor: false, baseHp: 480, rgb: [245, 158, 11] },
+  { name: "NEBULA DREADNOUGHT", isMajor: false, baseHp: 580, rgb: [251, 113, 133] },
+  { name: "MAJOR BOSS: STARK CITADEL", isMajor: true, baseHp: 1120, rgb: [239, 68, 68] },
+  { name: "KRYPTON FRIGATE", isMajor: false, baseHp: 690, rgb: [52, 211, 153] },
+  { name: "PHANTOM CARRIER", isMajor: false, baseHp: 800, rgb: [167, 139, 250] },
+  { name: "PLASMA BASTION", isMajor: false, baseHp: 920, rgb: [249, 115, 22] },
+  { name: "ECLIPSE DESTROYER", isMajor: false, baseHp: 1050, rgb: [236, 72, 153] },
+  { name: "VOID HARBINGER", isMajor: false, baseHp: 1190, rgb: [20, 184, 166] },
+  { name: "MAJOR BOSS: ZERO-KNOWLEDGE LEVIATHAN", isMajor: true, baseHp: 2050, rgb: [220, 38, 38] },
+  { name: "CHRONO VALKYRIE", isMajor: false, baseHp: 1340, rgb: [96, 165, 250] },
+  { name: "ASTRAL JUGGERNAUT", isMajor: false, baseHp: 1500, rgb: [192, 132, 252] },
+  { name: "HYPERION COLOSSUS", isMajor: false, baseHp: 1670, rgb: [250, 204, 21] },
+  { name: "SINGULARITY SERAPH", isMajor: false, baseHp: 1850, rgb: [251, 146, 60] },
+  { name: "OMEGA ARCHON", isMajor: false, baseHp: 2040, rgb: [244, 63, 94] },
+  { name: "MAJOR BOSS: SOVEREIGN OVERLORD", isMajor: true, baseHp: 3100, rgb: [185, 28, 28] },
+  { name: "PULSAR COMMANDER", isMajor: false, baseHp: 2240, rgb: [14, 165, 233] },
+  { name: "PYROCLAST TITAN", isMajor: false, baseHp: 2450, rgb: [234, 88, 12] },
+  { name: "PHASE SPECTER", isMajor: false, baseHp: 2670, rgb: [139, 92, 246] },
+  { name: "HELIOS MONOLITH", isMajor: false, baseHp: 2900, rgb: [234, 179, 8] },
+  { name: "BASALT BEHEMOTH", isMajor: false, baseHp: 3140, rgb: [100, 116, 139] },
+  { name: "MAJOR BOSS: STARKNET CORE GUARDIAN", isMajor: true, baseHp: 4400, rgb: [16, 185, 129] },
+  { name: "QUASAR ARBITER", isMajor: false, baseHp: 3390, rgb: [59, 130, 246] },
+  { name: "NEBULA REAPER", isMajor: false, baseHp: 3650, rgb: [217, 70, 239] },
+  { name: "BOREAL WARDEN", isMajor: false, baseHp: 3920, rgb: [45, 212, 191] },
+  { name: "TECTONIC COLOSSUS", isMajor: false, baseHp: 4200, rgb: [225, 29, 72] },
+  { name: "HORIZON PARAGON", isMajor: false, baseHp: 4490, rgb: [245, 158, 11] },
+  { name: "MAJOR BOSS: COLLECTIVE APEX", isMajor: true, baseHp: 6200, rgb: [220, 38, 38] },
 ];
 
-function getTierEditionLabel(cycleIndex) {
-  const idx = Math.max(0, cycleIndex);
-  if (idx < ROMAN_NUMERALS.length) {
-    return `MK-${ROMAN_NUMERALS[idx]}`;
-  }
-  return `MK-${idx + 1}`;
+function darkenRgbString(rgbArr, cycleIndex) {
+  const shadeFactor = Math.max(0.45, 1 - Math.min(cycleIndex, 9) * 0.055);
+  const r = Math.max(20, Math.round(rgbArr[0] * shadeFactor));
+  const g = Math.max(20, Math.round(rgbArr[1] * shadeFactor));
+  const b = Math.max(20, Math.round(rgbArr[2] * shadeFactor));
+  return `rgb(${r}, ${g}, ${b})`;
 }
 
-function darkenHexColor(hexColor, factor = 1) {
-  const clean = String(hexColor || "#38bdf8").replace("#", "");
-  if (clean.length !== 6) return "#38bdf8";
-  const r = parseInt(clean.slice(0, 2), 16);
-  const g = parseInt(clean.slice(2, 4), 16);
-  const b = parseInt(clean.slice(4, 6), 16);
-  const mult = Math.max(0.45, 1 - Math.max(0, factor) * 0.085);
-  const nr = Math.max(24, Math.min(255, Math.round(r * mult)));
-  const ng = Math.max(24, Math.min(255, Math.round(g * mult)));
-  const nb = Math.max(24, Math.min(255, Math.round(b * mult)));
-  return `#${nr.toString(16).padStart(2, "0")}${ng.toString(16).padStart(2, "0")}${nb.toString(16).padStart(2, "0")}`;
-}
+function buildStageProfile(stageNum) {
+  const s = Math.max(1, stageNum);
+  const cycleIndex = Math.floor((s - 1) / BASE_ROSTER_COUNT);
+  const slotIndex = (s - 1) % BASE_ROSTER_COUNT;
+  const baseEnemy = BASE_30_ENEMY_PROFILES[slotIndex];
+  const baseBoss = BASE_30_BOSS_PROFILES[slotIndex];
+  const tierSuffix = cycleIndex === 0 ? "" : ` T${cycleIndex + 1}`;
+  const isMajor = Boolean(baseBoss.isMajor || s % 6 === 0);
+  const hpScale = 1 + (s - 1) * 0.14 + cycleIndex * 0.35;
 
-function getStageDescriptor(stageNum) {
-  const s = Math.max(1, Number(stageNum) || 1);
-  const endlessLoop = Math.floor((s - 1) / TOTAL_CAMPAIGN_STAGES);
-  const inCampaignStage = ((s - 1) % TOTAL_CAMPAIGN_STAGES) + 1;
-  const cycleIndex = Math.floor((inCampaignStage - 1) / 30);
-  const slot = ((inCampaignStage - 1) % 30) + 1;
-  const edition = getTierEditionLabel(cycleIndex + endlessLoop * 10);
-  const shadeDepth = cycleIndex + endlessLoop * 4;
-  const baseEnemy = BASE_ENEMY_PROFILES.find((e) => e.slot === slot) || BASE_ENEMY_PROFILES[0];
-  const baseBoss = BASE_BOSS_ROSTER.find((b) => b.slot === slot) || BASE_BOSS_ROSTER[0];
-  const isMajorBoss = Boolean(baseBoss.isMajor || slot % 6 === 0);
-  const enemyColor = darkenHexColor(baseEnemy.color, shadeDepth);
-  const bossColor = darkenHexColor(baseBoss.color, shadeDepth);
-  const suffix = cycleIndex > 0 ? ` ${edition}` : "";
   return {
-    stageNum: s,
-    inCampaignStage,
-    endlessLoop,
+    stage: s,
     cycleIndex,
-    slot,
-    edition,
-    isMajorBoss,
-    enemy: {
-      ...baseEnemy,
-      escortName: `${baseEnemy.escortName}${suffix}`,
-      vanguardName: `${baseEnemy.vanguardName}${suffix}`,
-      color: enemyColor,
-    },
-    boss: {
-      ...baseBoss,
-      name: `${isMajorBoss ? "MAJOR BOSS: " : ""}${baseBoss.name} ${edition}`,
-      color: bossColor,
-    },
+    escortName: `${baseEnemy.escortName}${tierSuffix}`,
+    vanguardName: `${baseEnemy.vanguardName}${tierSuffix}`,
+    color: darkenRgbString(baseEnemy.rgb, cycleIndex),
+    escortHull: baseEnemy.escortHull,
+    vanguardHull: baseEnemy.vanguardHull,
+    fireMode: baseEnemy.fireMode,
+    bossName: `${baseBoss.name}${tierSuffix}`,
+    isMajor,
+    bossHp: Math.round(baseBoss.baseHp * hpScale),
+    bossColor: darkenRgbString(baseBoss.rgb, cycleIndex),
   };
+}
+
+const STAGE_300_PROFILES = Array.from({ length: TOTAL_CAMPAIGN_STAGES }, (_, idx) =>
+  buildStageProfile(idx + 1),
+);
+
+function getProfileForStage(stageNum) {
+  const s = Math.max(1, stageNum);
+  if (s <= TOTAL_CAMPAIGN_STAGES) {
+    return STAGE_300_PROFILES[s - 1];
+  }
+  return buildStageProfile(s);
 }
 
 class RetroAudioSynth {
@@ -550,7 +610,7 @@ class RetroAudioSynth {
       osc.type = "sawtooth";
       osc.frequency.setValueAtTime(840, this.ctx.currentTime);
       osc.frequency.exponentialRampToValueAtTime(140, this.ctx.currentTime + 0.09);
-      gain.gain.setValueAtTime(0.14, this.ctx.currentTime);
+      gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
       gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.09);
       osc.connect(gain);
       gain.connect(this.ctx.destination);
@@ -567,7 +627,7 @@ class RetroAudioSynth {
       osc.type = "triangle";
       osc.frequency.setValueAtTime(170, this.ctx.currentTime);
       osc.frequency.exponentialRampToValueAtTime(42, this.ctx.currentTime + 0.18);
-      gain.gain.setValueAtTime(0.22, this.ctx.currentTime);
+      gain.gain.setValueAtTime(0.24, this.ctx.currentTime);
       gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.18);
       osc.connect(gain);
       gain.connect(this.ctx.destination);
@@ -601,7 +661,7 @@ class RetroAudioSynth {
       osc.type = "sawtooth";
       osc.frequency.setValueAtTime(190, this.ctx.currentTime);
       osc.frequency.exponentialRampToValueAtTime(24, this.ctx.currentTime + 0.45);
-      gain.gain.setValueAtTime(0.32, this.ctx.currentTime);
+      gain.gain.setValueAtTime(0.34, this.ctx.currentTime);
       gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.45);
       osc.connect(gain);
       gain.connect(this.ctx.destination);
@@ -613,97 +673,30 @@ class RetroAudioSynth {
 
 window.audioSynth = new RetroAudioSynth();
 
-const hasTelegramInitData = Boolean(window.Telegram?.WebApp?.initData);
+const isTelegramMiniApp = Boolean(window.Telegram?.WebApp?.initData);
 let userTelegramId = null;
 let userStarknetWalletAddress = null;
-let adsgramControllerInstance = null;
-
-function isValidUuid(val) {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-    String(val || "").trim(),
-  );
-}
-
-function generateFallbackUuid() {
-  if (window.crypto && typeof window.crypto.randomUUID === "function") {
-    return window.crypto.randomUUID();
-  }
-  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0;
-    const v = c === "x" ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
-  });
-}
 
 function getUtcDateStr() {
   return new Date().toISOString().slice(0, 10);
 }
 
 function getStageThresholdScore(stageNum) {
-  return Math.max(1, Number(stageNum) || 1) * STAGE_CYCLE_POINTS;
+  return Math.max(1, stageNum) * STAGE_CYCLE_POINTS;
 }
 
 function getBasePlayerHpForStage(stageNum) {
-  const s = Math.max(1, Number(stageNum) || 1);
-  const loopIndex = Math.floor((s - 1) / TOTAL_CAMPAIGN_STAGES);
-  const inCampaign = ((s - 1) % TOTAL_CAMPAIGN_STAGES) + 1;
-  if (inCampaign <= 2) {
-    return 135 + inCampaign * 10 + loopIndex * 325;
-  }
-  if (inCampaign <= 18) {
-    return 135 + inCampaign * 10 + loopIndex * 325;
-  }
-  if (inCampaign <= 30) {
-    return 325 + (inCampaign - 19) * 15 + loopIndex * 325;
-  }
-  const tierBlocksAbove30 = Math.floor((inCampaign - 1) / 30);
-  return 490 + (inCampaign - 30) * 12 + tierBlocksAbove30 * 110 + loopIndex * 325;
+  const s = Math.max(1, stageNum);
+  const cappedStage = Math.min(s, TOTAL_CAMPAIGN_STAGES);
+  const extraBeyond300 = Math.max(0, s - TOTAL_CAMPAIGN_STAGES);
+  return 210 + (cappedStage - 1) * 14 + extraBeyond300 * 300;
 }
 
 function getMaxPlayerHp(stageNum, hullLevel = 1) {
-  return (
-    getBasePlayerHpForStage(stageNum) +
-    Math.max(0, Number(hullLevel || 1) - 1) * 35
-  );
-}
-
-function getEnemyHpMultiplier(stageNum) {
-  const s = Math.max(1, Number(stageNum) || 1);
-  const loopIndex = Math.floor((s - 1) / TOTAL_CAMPAIGN_STAGES);
-  const inCampaign = ((s - 1) % TOTAL_CAMPAIGN_STAGES) + 1;
-  const ramp19To30 = inCampaign >= 19 ? (Math.min(inCampaign, 30) - 18) * 0.22 : 0;
-  const upperRamp = inCampaign > 30 ? (inCampaign - 30) * 0.28 : 0;
-  return 1 + (inCampaign - 1) * 0.16 + ramp19To30 + upperRamp + loopIndex * 45;
-}
-
-function getBossHpMultiplier(stageNum) {
-  const s = Math.max(1, Number(stageNum) || 1);
-  const loopIndex = Math.floor((s - 1) / TOTAL_CAMPAIGN_STAGES);
-  const inCampaign = ((s - 1) % TOTAL_CAMPAIGN_STAGES) + 1;
-  const ramp19To30 = inCampaign >= 19 ? (Math.min(inCampaign, 30) - 18) * 0.24 : 0;
-  const upperRamp = inCampaign > 30 ? (inCampaign - 30) * 0.30 : 0;
-  return 1 + (inCampaign - 1) * 0.15 + ramp19To30 + upperRamp + loopIndex * 50;
-}
-
-function getIncomingDamageMultiplier(stageNum) {
-  const s = Math.max(1, Number(stageNum) || 1);
-  const loopIndex = Math.floor((s - 1) / TOTAL_CAMPAIGN_STAGES);
-  const inCampaign = ((s - 1) % TOTAL_CAMPAIGN_STAGES) + 1;
-  const earlyPush = Math.min(inCampaign, 18) * 0.045;
-  const ramp19To30 = inCampaign >= 19 ? (Math.min(inCampaign, 30) - 18) * 0.075 : 0;
-  const upperRamp = inCampaign > 30 ? (inCampaign - 30) * 0.085 : 0;
-  return 1 + earlyPush + ramp19To30 + upperRamp + loopIndex * 12;
-}
-
-function getPilotReferralShareUrl() {
-  const base = TELEGRAM_WEB_APP_URL || TELEGRAM_BOT_URL;
-  const refId = window.CDEngine?.user?.id || "";
-  if (!base) return "";
-  return refId ? `${base}?startapp=ref_${encodeURIComponent(refId)}` : base;
+  return getBasePlayerHpForStage(stageNum) + Math.max(0, hullLevel - 1) * 50;
 }
 
 function syncTelegramPilotWelcome() {
-  if (!window.CDEngine || !window.CDEngine.user) return;
   const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
   if (tgUser?.id) {
     window.CDEngine.user.telegramId = tgUser.id;
@@ -711,84 +704,69 @@ function syncTelegramPilotWelcome() {
     const fullName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ").trim();
     const handle = tgUser.username ? `@${tgUser.username}` : "";
     window.CDEngine.user.username = handle || fullName || `Pilot_${tgUser.id}`;
-    window.CDEngine.user.displayLabel =
-      fullName && handle
-        ? `${fullName} (${handle})`
-        : handle || fullName || `Pilot #${tgUser.id}`;
+    window.CDEngine.user.displayLabel = fullName && handle
+      ? `${fullName} (${handle})`
+      : handle || fullName || `Pilot #${tgUser.id}`;
+    if (!window.CDEngine.user.id) {
+      window.CDEngine.user.id = `tg_${tgUser.id}`;
+    }
   } else if (!window.CDEngine.user.displayLabel) {
     window.CDEngine.user.displayLabel = window.CDEngine.user.username || "Pilot";
   }
+
   const welcomeEl = document.getElementById("pilot-welcome-tag");
   if (welcomeEl) {
-    const label = window.CDEngine.user.displayLabel || "PILOT";
-    const tgTag = window.CDEngine.user.telegramId ? ` • TG #${window.CDEngine.user.telegramId}` : "";
-    welcomeEl.innerText = `WELCOME BACK, ${label}${tgTag}`;
+    welcomeEl.innerText = `WELCOME BACK, ${window.CDEngine.user.displayLabel}`;
   }
 }
 
 function ensurePilotSessionId() {
-  if (!window.CDEngine || !window.CDEngine.user) return generateFallbackUuid();
   syncTelegramPilotWelcome();
-  if (!isValidUuid(window.CDEngine.user.id)) {
-    let savedUuid = localStorage.getItem("cd_pilot_session_uuid") || "";
-    if (!isValidUuid(savedUuid)) {
-      savedUuid = generateFallbackUuid();
-      localStorage.setItem("cd_pilot_session_uuid", savedUuid);
+  if (!window.CDEngine.user.id) {
+    let localPilot = localStorage.getItem("cd_pilot_session_id");
+    if (!localPilot) {
+      localPilot = `pilot_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+      localStorage.setItem("cd_pilot_session_id", localPilot);
     }
-    window.CDEngine.user.id = savedUuid;
+    window.CDEngine.user.id = localPilot;
   }
   return window.CDEngine.user.id;
 }
 
-async function triggerAdSdkBeforeContinue(isRevive = false, eventId = "") {
-  const pilotId = ensurePilotSessionId();
-  const monetagFn = window.show_12268390;
-
-  if (typeof monetagFn === "function") {
+async function triggerAdSdkForStage(stageKey) {
+  if (typeof window.show_12268390 === "function") {
     try {
-      const maybePromise = monetagFn({
-        ymid: pilotId,
-        requestVar: eventId || (isRevive ? "revive" : "pool"),
-      });
-      if (maybePromise && typeof maybePromise.then === "function") {
-        await Promise.race([
-          maybePromise,
-          new Promise((_, reject) =>
-            setTimeout(() => reject(new Error("Monetag timeout")), 8000),
-          ),
-        ]);
-      }
-      return { shown: true, network: isRevive ? "MONETAG_REVIVE" : "MONETAG" };
+      await window.show_12268390();
+      return { shown: true, network: "MONETAG", stage: stageKey };
     } catch (_) {}
   }
 
   if (window.Adsgram && typeof window.Adsgram.init === "function") {
     try {
-      if (!adsgramControllerInstance) {
-        adsgramControllerInstance = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
-      }
-      if (adsgramControllerInstance && typeof adsgramControllerInstance.show === "function") {
-        await Promise.race([
-          adsgramControllerInstance.show(),
-          new Promise((_, reject) =>
-            setTimeout(() => reject(new Error("AdsGram timeout")), 8000),
-          ),
-        ]);
-        return { shown: true, network: isRevive ? "ADSGRAM_REVIVE" : "ADSGRAM" };
+      const blockId = stageKey === "REVIVE"
+        ? "revive"
+        : stageKey === "WEEKLY"
+          ? "weekly"
+          : "pool";
+      const adController = window.Adsgram.init({ blockId });
+      if (adController && typeof adController.show === "function") {
+        await adController.show();
+        return { shown: true, network: "ADSGRAM", stage: stageKey };
       }
     } catch (_) {}
   }
 
-  return { shown: false, network: hasTelegramInitData ? "ADSGRAM" : "MONETAG" };
+  return {
+    shown: false,
+    network: isTelegramMiniApp ? "ADSGRAM" : "MONETAG",
+    stage: stageKey,
+  };
 }
 
 class CDFlightEngine {
   constructor() {
     this.backendUrl = BACKEND_EDGE_URL;
-    this.supabase =
-      window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) || null;
-    this.telegramBotUrl = TELEGRAM_BOT_URL;
-    this.telegramWebAppUrl = TELEGRAM_WEB_APP_URL;
+    this.supabase = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) || null;
     this.network = STARKNET_NETWORK_ID;
     this.user = {
       id: null,
@@ -802,11 +780,11 @@ class CDFlightEngine {
       currentEnergy: 500,
     };
     this.geo = {
-      countryCode: "NG",
-      countryName: "Nigeria",
-      stateCode: "AN",
-      stateName: "Anambra State",
-      regionId: "NG:AN",
+      countryCode: "US",
+      countryName: "United States",
+      stateCode: "GLOBAL",
+      stateName: "National Corridor",
+      regionId: "US:GLOBAL",
     };
     this.armory = {
       laser: 1,
@@ -818,14 +796,13 @@ class CDFlightEngine {
   }
 
   getRegionId() {
-    const cc = (this.geo.countryCode || "NG").toUpperCase();
+    const cc = (this.geo.countryCode || "US").toUpperCase();
     const sc = (this.geo.stateCode || "GLOBAL").toUpperCase();
     return sc === "GLOBAL" ? `${cc}:GLOBAL` : `${cc}:${sc}`;
   }
 
   async syncLocationCatalog(countryCode) {
-    const cc = (countryCode || this.geo.countryCode || "NG").toUpperCase();
-    const localEntry = NATION_STATE_CATALOG[cc];
+    const cc = (countryCode || this.geo.countryCode || "US").toUpperCase();
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 3000);
@@ -838,38 +815,30 @@ class CDFlightEngine {
         const data = await resp.json();
         if (data?.countryCode) {
           this.geo.countryCode = data.countryCode;
-          this.geo.countryName = localEntry?.countryName || data.countryName || data.countryCode;
-          const regions =
-            localEntry && Array.isArray(localEntry.regions) && localEntry.regions.length > 0
-              ? localEntry.regions
-              : data.regions || [];
-          populateStateRegionSelector(data.countryCode, regions);
+          this.geo.countryName = data.countryName || data.countryCode;
+          populateStateRegionSelector(data.countryCode, data.regions || []);
           return;
         }
       }
     } catch (_) {}
-    const fallback = localEntry || NATION_STATE_CATALOG.NG;
+    const fallback = NATION_STATE_CATALOG[cc] || NATION_STATE_CATALOG.US;
     populateStateRegionSelector(fallback.countryCode, fallback.regions);
   }
 
-  _applyLocalAdFallback(isSundayGrand, isRevive) {
-    const communityCredit = Number((0.002 * 0.7).toFixed(6));
-    if (isRevive) {
-      this.user.realMoneyWallet = Number(
-        (Number(this.user.realMoneyWallet || 0) + communityCredit).toFixed(6),
-      );
-    } else if (!isSundayGrand) {
+  _creditAdStageLocally(adStageKey) {
+    const pilotShare = 0.0014;
+    this.user.realMoneyWallet = Number(
+      (Number(this.user.realMoneyWallet || 0) + pilotShare).toFixed(6),
+    );
+    if (adStageKey === "POOL") {
       this.user.dailyAdViews = Math.min(
         DAILY_POOL_TICKET_CAP,
         Number(this.user.dailyAdViews || 0) + 1,
       );
-      remainingDailyTickets = Math.max(
-        0,
-        DAILY_POOL_TICKET_CAP - this.user.dailyAdViews,
-      );
+      remainingDailyTickets = Math.max(0, DAILY_POOL_TICKET_CAP - this.user.dailyAdViews);
       userRegionalTickets += 1;
       userNationalTickets += 1;
-    } else {
+    } else if (adStageKey === "WEEKLY") {
       userNationalTickets += 1;
     }
     localStorage.setItem("cd_settled_usd_wallet", String(this.user.realMoneyWallet));
@@ -878,19 +847,21 @@ class CDFlightEngine {
 
   async dispatchVerifiedAdReward(isSundayGrand = false, isRevive = false) {
     const pilotId = ensurePilotSessionId();
-    const eventId = `TMA-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-    const sdkMeta = await triggerAdSdkBeforeContinue(isRevive, eventId);
+    const adStageKey = isRevive ? "REVIVE" : isSundayGrand ? "WEEKLY" : "POOL";
+    const sdkResult = await triggerAdSdkForStage(adStageKey);
+    const eventId = `TMA-${adStageKey}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
     const adType = isRevive
       ? "RESPAWN_REVIVE"
       : isSundayGrand
-      ? "SUNDAY_WEEKLY"
-      : "DAILY_REGIONAL";
+        ? "SUNDAY_GRAND"
+        : "DAILY_REGIONAL";
+
     const payload = {
       event_id: eventId,
       user_id: pilotId,
       ad_type: adType,
       is_revive: Boolean(isRevive),
-      ad_network: sdkMeta.network,
+      ad_network: sdkResult.network,
       country_code: this.geo.countryCode,
       country_name: this.geo.countryName,
       state_code: this.geo.stateCode,
@@ -902,7 +873,7 @@ class CDFlightEngine {
 
     try {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 4500);
+      const timer = setTimeout(() => controller.abort(), 3500);
       const resp = await fetch(`${this.backendUrl}/api/v1/ads/verify-view`, {
         method: "POST",
         headers: {
@@ -914,20 +885,18 @@ class CDFlightEngine {
         signal: controller.signal,
       });
       clearTimeout(timer);
-      const result = await resp.json().catch(() => ({}));
+
+      const result = await resp.json();
       if (!resp.ok || result.error) {
-        this._applyLocalAdFallback(isSundayGrand, isRevive);
-        return { ok: true, result: { ...result, fallback: true, sdkShown: sdkMeta.shown } };
+        this._creditAdStageLocally(adStageKey);
+        return { ok: true, result: { ...result, fallback: true, sdkShown: sdkResult.shown } };
       }
 
       if (typeof result.real_money_wallet === "number") {
         this.user.realMoneyWallet = result.real_money_wallet;
       } else if (isRevive && typeof result.player_revive_credit === "number") {
         this.user.realMoneyWallet = Number(
-          (
-            Number(this.user.realMoneyWallet || 0) +
-            Number(result.player_revive_credit)
-          ).toFixed(6),
+          (Number(this.user.realMoneyWallet || 0) + Number(result.player_revive_credit)).toFixed(6),
         );
       }
 
@@ -937,10 +906,7 @@ class CDFlightEngine {
         } else {
           this.user.dailyAdViews = Number(this.user.dailyAdViews || 0) + 1;
         }
-        remainingDailyTickets = Math.max(
-          0,
-          DAILY_POOL_TICKET_CAP - this.user.dailyAdViews,
-        );
+        remainingDailyTickets = Math.max(0, DAILY_POOL_TICKET_CAP - this.user.dailyAdViews);
         userRegionalTickets += 1;
         userNationalTickets += 1;
       } else if (!isRevive && isSundayGrand) {
@@ -949,10 +915,10 @@ class CDFlightEngine {
 
       localStorage.setItem("cd_settled_usd_wallet", String(this.user.realMoneyWallet));
       syncWalletAndPoolHud();
-      return { ok: true, result: { ...result, sdkShown: sdkMeta.shown } };
+      return { ok: true, result: { ...result, sdkShown: sdkResult.shown } };
     } catch (_) {
-      this._applyLocalAdFallback(isSundayGrand, isRevive);
-      return { ok: true, result: { fallback: true, sdkShown: sdkMeta.shown } };
+      this._creditAdStageLocally(adStageKey);
+      return { ok: true, result: { fallback: true, sdkShown: sdkResult.shown } };
     }
   }
 
@@ -968,8 +934,6 @@ class CDFlightEngine {
     syncWalletAndPoolHud();
 
     try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 3500);
       const resp = await fetch(`${this.backendUrl}/api/v1/auth/bind-starknet-wallet`, {
         method: "POST",
         headers: {
@@ -981,10 +945,8 @@ class CDFlightEngine {
           user_id: pilotId,
           starknet_address: cleanAddr,
         }),
-        signal: controller.signal,
       });
-      clearTimeout(timer);
-      const data = await resp.json().catch(() => ({}));
+      const data = await resp.json();
       if (resp.ok && data?.success) {
         return data;
       }
@@ -998,12 +960,10 @@ class CDFlightEngine {
     const walletAddr = String(walletOverride || this.user.starknetWalletAddress || "")
       .trim()
       .toLowerCase();
-    const pilotId = ensurePilotSessionId();
 
+    ensurePilotSessionId();
     if (!Number.isFinite(numAmt) || numAmt < MIN_WITHDRAWAL_USD) {
-      throw new Error(
-        `Minimum Starknet Mainnet withdrawal is $${MIN_WITHDRAWAL_USD.toFixed(2)}.`,
-      );
+      throw new Error(`Minimum Starknet Mainnet withdrawal is $${MIN_WITHDRAWAL_USD.toFixed(2)}.`);
     }
     if (!/^0x[0-9a-f]{50,64}$/.test(walletAddr)) {
       throw new Error("Bind or enter a valid Starknet Mainnet wallet address first.");
@@ -1020,13 +980,13 @@ class CDFlightEngine {
         "X-Telegram-Init-Data": window.Telegram?.WebApp?.initData || "",
       },
       body: JSON.stringify({
-        user_id: pilotId,
+        user_id: this.user.id,
         amount: numAmt,
         tokenSymbol: sym,
         starknet_address: walletAddr,
       }),
     });
-    const data = await resp.json().catch(() => ({}));
+    const data = await resp.json();
     if (!resp.ok || !data.success) {
       throw new Error(data.error || "Starknet settlement failed.");
     }
@@ -1034,10 +994,7 @@ class CDFlightEngine {
     if (typeof data.remaining_balance === "number") {
       this.user.realMoneyWallet = data.remaining_balance;
     } else {
-      this.user.realMoneyWallet = Math.max(
-        0,
-        Number(this.user.realMoneyWallet || 0) - numAmt,
-      );
+      this.user.realMoneyWallet = Math.max(0, Number(this.user.realMoneyWallet || 0) - numAmt);
     }
     localStorage.setItem("cd_settled_usd_wallet", String(this.user.realMoneyWallet));
     syncWalletAndPoolHud();
@@ -1047,39 +1004,41 @@ class CDFlightEngine {
 
 window.CDEngine = new CDFlightEngine();
 
-/*
- * ========================================================================
- * GAMEPLAY STATE (30,000 PTS PER STAGE, 300 STAGES + ENDLESS LOOP BEYOND 300)
- * ========================================================================
- */
+// ========================================================================
+// GAMEPLAY STATE (30,000 PTS PER STAGE • 300 STAGES + ENDLESS BEYOND)
+// ========================================================================
 let canvas = null;
 let ctx = null;
 let gameLoopId = null;
 let ambientLoopId = null;
 let gameActive = false;
 let gamePaused = false;
-let hasDefeatedThisRun = false;
 let reviveUsedThisRun = false;
+
 let highScore = Number(localStorage.getItem("cd_jet_high_score") || "0") || 0;
 let arcadeCash = Number(localStorage.getItem("cd_jet_arcade_cash") || "0") || 0;
 let liveScore = 0;
 let comboCount = 1;
 let comboDecayTimer = 0;
+
 let currentStage = 1;
 let stageBanner = { text: "", alpha: 0, yOffset: 0 };
+
 let playerMaxHp = getMaxPlayerHp(1, 1);
 let playerHp = playerMaxHp;
 let playerInvulnFrames = 0;
 let screenShakeFrames = 0;
+
 let jetX = 180;
 let jetY = 480;
-let momentumSpeed = 3.1;
+let momentumSpeed = 2.9;
 let weaponMode = "PLASMA";
 let shieldActive = false;
 let spawnFrameCounter = 0;
 let gameSessionStartTime = 0;
 let bossSpawnedForStage = {};
 let bossDefeatedForStage = {};
+
 let bullets = [];
 let enemyBullets = [];
 let entities = [];
@@ -1087,27 +1046,11 @@ let activeBoss = null;
 let particles = [];
 let stars = [];
 let floatingTexts = [];
+
 let userRegionalTickets = 0;
 let userNationalTickets = 0;
 let remainingDailyTickets = DAILY_POOL_TICKET_CAP;
 let sheetExpanded = false;
-
-function refreshReviveButtonState() {
-  const reviveBtn = document.getElementById("btn-revive-ad");
-  if (!reviveBtn) return;
-  if (!hasDefeatedThisRun) {
-    reviveBtn.disabled = true;
-    reviveBtn.innerText = "REVIVE AVAILABLE AFTER DEFEAT";
-    return;
-  }
-  if (reviveUsedThisRun) {
-    reviveBtn.disabled = true;
-    reviveBtn.innerText = "REVIVE ALREADY USED THIS RUN";
-    return;
-  }
-  reviveBtn.disabled = false;
-  reviveBtn.innerText = "WATCH AD TO REVIVE";
-}
 
 function setupCanvas() {
   canvas = document.getElementById("game-canvas");
@@ -1115,19 +1058,17 @@ function setupCanvas() {
   ctx = canvas.getContext("2d");
   const rect = canvas.parentElement?.getBoundingClientRect();
   canvas.width = Math.max(300, Math.floor(rect?.width || window.innerWidth || 360));
-  canvas.height = Math.max(
-    420,
-    Math.floor(rect?.height || window.innerHeight * 0.72 || 560),
-  );
+  canvas.height = Math.max(420, Math.floor(rect?.height || window.innerHeight * 0.72 || 560));
   jetX = canvas.width / 2;
-  jetY = canvas.height - 95;
+  jetY = canvas.height - 92;
+
   if (stars.length === 0) {
-    for (let i = 0; i < 80; i++) {
+    for (let i = 0; i < 75; i++) {
       stars.push({
         x: Math.random() * canvas.width,
         y: Math.random() * canvas.height,
         r: Math.random() * 1.9 + 0.5,
-        speed: Math.random() * 2.1 + 0.7,
+        speed: Math.random() * 2.2 + 0.8,
         alpha: Math.random() * 0.75 + 0.25,
       });
     }
@@ -1136,19 +1077,19 @@ function setupCanvas() {
 
 function getArmoryCost(itemKey) {
   const lvl = Number(window.CDEngine.armory[itemKey] || 1);
-  if (itemKey === "laser") return 550 * lvl;
-  if (itemKey === "hull") return 700 * lvl;
-  if (itemKey === "repair") return 350 + currentStage * 60;
-  if (itemKey === "shield") return 800 * lvl;
-  if (itemKey === "magnet") return 650 * lvl;
-  if (itemKey === "combo_tech") return 750 * lvl;
-  return 550;
+  if (itemKey === "laser") return 500 * lvl;
+  if (itemKey === "hull") return 650 * lvl;
+  if (itemKey === "repair") return 300 + currentStage * 50;
+  if (itemKey === "shield") return 750 * lvl;
+  if (itemKey === "magnet") return 600 * lvl;
+  if (itemKey === "combo_tech") return 700 * lvl;
+  return 500;
 }
 
 function earnArcadeCash(baseAmount) {
   const comboTechLvl = Number(window.CDEngine.armory.combo_tech || 1);
-  const stageBonus = 1 + Math.min(currentStage, TOTAL_CAMPAIGN_STAGES) * 0.015;
-  const multiplier = (1 + Math.max(0, comboTechLvl - 1) * 0.1) * stageBonus;
+  const stageScale = 1 + Math.min(currentStage, TOTAL_CAMPAIGN_STAGES) * 0.015;
+  const multiplier = (1 + Math.max(0, comboTechLvl - 1) * 0.1) * stageScale;
   const gained = Math.max(1, Math.round(baseAmount * multiplier));
   arcadeCash = Math.round(arcadeCash + gained);
   localStorage.setItem("cd_jet_arcade_cash", String(arcadeCash));
@@ -1168,11 +1109,10 @@ function addLiveScore(points) {
 function buyArmoryUpgrade(itemKey) {
   const cost = getArmoryCost(itemKey);
   if (arcadeCash < cost) {
-    alert(
-      `Need ${cost.toLocaleString()} Arcade Cash (Current: ${arcadeCash.toLocaleString()}).`,
-    );
+    alert(`Need ${cost.toLocaleString()} Arcade Cash (Current: ${arcadeCash.toLocaleString()}).`);
     return;
   }
+
   if (itemKey === "repair") {
     if (playerHp >= playerMaxHp) {
       alert("Hull HP is already at maximum.");
@@ -1180,7 +1120,7 @@ function buyArmoryUpgrade(itemKey) {
     }
     arcadeCash -= cost;
     localStorage.setItem("cd_jet_arcade_cash", String(arcadeCash));
-    playerHp = Math.min(playerMaxHp, Math.round(playerHp + playerMaxHp * 0.3));
+    playerHp = Math.min(playerMaxHp, Math.round(playerHp + playerMaxHp * 0.35));
   } else if (window.CDEngine.armory[itemKey] !== undefined) {
     arcadeCash -= cost;
     localStorage.setItem("cd_jet_arcade_cash", String(arcadeCash));
@@ -1194,6 +1134,7 @@ function buyArmoryUpgrade(itemKey) {
       shieldActive = true;
     }
   }
+
   if (window.audioSynth) window.audioSynth.playPowerup();
   syncScoreAndCashHud();
   syncHpAndBossHud();
@@ -1202,8 +1143,10 @@ function buyArmoryUpgrade(itemKey) {
 function syncScoreAndCashHud() {
   const liveNode = document.getElementById("hud-live-score");
   if (liveNode) liveNode.innerText = `Score: ${liveScore.toLocaleString()}`;
+
   const highNode = document.getElementById("hud-high-score");
   if (highNode) highNode.innerText = highScore.toLocaleString();
+
   const cashNode = document.getElementById("hud-arcade-cash");
   if (cashNode) cashNode.innerText = arcadeCash.toLocaleString();
 }
@@ -1218,6 +1161,7 @@ function syncHpAndBossHud() {
     const pct = Math.max(0, Math.min(100, (playerHp / Math.max(1, playerMaxHp)) * 100));
     hpFill.style.width = `${pct}%`;
   }
+
   const bossBarWrap = document.getElementById("boss-hud-bar");
   const bossNameEl = document.getElementById("boss-hud-name");
   const bossHpFill = document.getElementById("boss-hud-fill");
@@ -1225,10 +1169,7 @@ function syncHpAndBossHud() {
     if (activeBoss && activeBoss.hp > 0) {
       bossBarWrap.classList.remove("hidden");
       bossNameEl.innerText = activeBoss.name;
-      const bPct = Math.max(
-        0,
-        Math.min(100, (activeBoss.hp / Math.max(1, activeBoss.maxHp)) * 100),
-      );
+      const bPct = Math.max(0, Math.min(100, (activeBoss.hp / Math.max(1, activeBoss.maxHp)) * 100));
       bossHpFill.style.width = `${bPct}%`;
     } else {
       bossBarWrap.classList.add("hidden");
@@ -1243,8 +1184,10 @@ function syncLocationAndPoolHud() {
   }
   const regNode = document.getElementById("hud-regional-tickets");
   if (regNode) regNode.innerText = `${userRegionalTickets} Held`;
+
   const natNode = document.getElementById("hud-national-tickets");
   if (natNode) natNode.innerText = `${userNationalTickets} Held`;
+
   const dailyBadge = document.getElementById("hud-daily-tickets-left");
   if (dailyBadge) {
     dailyBadge.innerText = `${remainingDailyTickets}/${DAILY_POOL_TICKET_CAP} DAILY POOL TICKETS`;
@@ -1279,10 +1222,12 @@ function populateStateRegionSelector(countryCode, regionsList) {
   }
   const stateSel = document.getElementById("pilot-state-select");
   if (!stateSel) return;
+
   const list =
     Array.isArray(regionsList) && regionsList.length > 0
       ? regionsList
-      : (NATION_STATE_CATALOG[countryCode] || NATION_STATE_CATALOG.NG).regions;
+      : (NATION_STATE_CATALOG[countryCode] || NATION_STATE_CATALOG.US).regions;
+
   stateSel.innerHTML = "";
   list.forEach((r) => {
     const opt = document.createElement("option");
@@ -1290,14 +1235,14 @@ function populateStateRegionSelector(countryCode, regionsList) {
     opt.innerText = `${r.stateName} (${r.stateCode})`;
     stateSel.appendChild(opt);
   });
+
   if (list.some((r) => r.stateCode === window.CDEngine.geo.stateCode)) {
     stateSel.value = window.CDEngine.geo.stateCode;
   } else {
     stateSel.value = list[0]?.stateCode || "GLOBAL";
+    window.CDEngine.geo.stateCode = stateSel.value;
+    window.CDEngine.geo.stateName = list[0]?.stateName || "National Corridor";
   }
-  const selectedRegion = list.find((r) => r.stateCode === stateSel.value) || list[0];
-  window.CDEngine.geo.stateCode = stateSel.value;
-  window.CDEngine.geo.stateName = selectedRegion?.stateName || "National Corridor";
   window.CDEngine.geo.regionId = window.CDEngine.getRegionId();
   syncLocationAndPoolHud();
 }
@@ -1305,13 +1250,15 @@ function populateStateRegionSelector(countryCode, regionsList) {
 async function handleNationOrStateChange() {
   const countrySel = document.getElementById("pilot-country-select");
   const stateSel = document.getElementById("pilot-state-select");
-  const cc = (countrySel?.value || "NG").toUpperCase();
-  const catalogEntry = NATION_STATE_CATALOG[cc] || NATION_STATE_CATALOG.NG;
+  const cc = (countrySel?.value || "US").toUpperCase();
+  const catalogEntry = NATION_STATE_CATALOG[cc] || NATION_STATE_CATALOG.US;
+
   if (cc !== window.CDEngine.geo.countryCode) {
     window.CDEngine.geo.countryCode = cc;
     window.CDEngine.geo.countryName = catalogEntry.countryName;
     await window.CDEngine.syncLocationCatalog(cc);
   }
+
   const sc = (stateSel?.value || "GLOBAL").toUpperCase();
   const matched =
     catalogEntry.regions.find((r) => r.stateCode === sc) || catalogEntry.regions[0];
@@ -1321,30 +1268,28 @@ async function handleNationOrStateChange() {
   syncLocationAndPoolHud();
 }
 
-/*
- * ========================================================================
- * STAGE BOSS GATE (DEFEAT BOSS AFTER HITTING 30,000 * STAGE TO ADVANCE)
- * ========================================================================
- */
-function _spawnBossForStage(stageNum) {
-  const desc = getStageDescriptor(stageNum);
-  const bossMult = getBossHpMultiplier(stageNum);
-  const scaledHp = Math.round(desc.boss.hp * bossMult);
-  const isMajor = desc.isMajorBoss;
+// ========================================================================
+// STAGE BOSS GATE (DEFEAT BOSS AFTER HITTING 30,000*STAGE TO ADVANCE)
+// ========================================================================
+function _spawnBossForCurrentStage(stageNum) {
+  const profile = getProfileForStage(stageNum);
+  const stageTag = stageNum > TOTAL_CAMPAIGN_STAGES ? `[S${stageNum}∞]` : `[S${stageNum}]`;
+
   activeBoss = {
     stage: stageNum,
-    name: `${desc.boss.name} [S${stageNum}${stageNum > TOTAL_CAMPAIGN_STAGES ? "∞" : ""}]`,
-    isMajor,
-    hp: scaledHp,
-    maxHp: scaledHp,
-    color: desc.boss.color,
+    name: `${profile.bossName} ${stageTag}`,
+    isMajor: profile.isMajor,
+    hp: profile.bossHp,
+    maxHp: profile.bossHp,
+    color: profile.bossColor,
     x: (canvas?.width || 360) / 2,
     y: 88,
-    r: isMajor ? 40 : 30,
-    vx: (isMajor ? 3.2 : 2.45) * (Math.random() > 0.5 ? 1 : -1),
-    fireCooldown: isMajor ? 28 : 40,
+    r: profile.isMajor ? 38 : 28,
+    vx: (profile.isMajor ? 2.7 : 2.0) * (Math.random() > 0.5 ? 1 : -1),
+    fireCooldown: 38,
   };
-  stageBanner.text = `STAGE ${stageNum} BOSS: ${desc.boss.name} - DEFEAT TO ADVANCE!`;
+
+  stageBanner.text = `STAGE ${stageNum} BOSS: ${profile.bossName} — DEFEAT TO ADVANCE!`;
   stageBanner.alpha = 1.0;
   stageBanner.yOffset = (canvas?.height || 500) * 0.42;
   syncHpAndBossHud();
@@ -1352,21 +1297,24 @@ function _spawnBossForStage(stageNum) {
 
 function handleBossDefeated(bossObj) {
   bossDefeatedForStage[bossObj.stage] = true;
+
   const missingHp = Math.max(0, playerMaxHp - playerHp);
   if (missingHp > 0) {
-    playerHp = Math.min(playerMaxHp, Math.round(playerHp + missingHp * 0.15));
+    playerHp = Math.min(playerMaxHp, Math.round(playerHp + missingHp * 0.2));
   }
-  const baseCash = bossObj.isMajor ? 260 : 110;
-  const stageScalingFactor = 1 + (bossObj.stage - 1) * 0.012;
-  const cashEarned = earnArcadeCash(Math.round(baseCash * stageScalingFactor));
+
+  const baseCash = bossObj.isMajor ? 280 : 120;
+  const cashEarned = earnArcadeCash(baseCash);
   addLiveScore(bossObj.isMajor ? 1500 : 750);
+
   floatingTexts.push({
     x: bossObj.x,
     y: bossObj.y,
-    text: `BOSS CLEARED! +${cashEarned} CASH & +15% HEAL`,
+    text: `BOSS DOWN! +${cashEarned} CASH & +20% MISSING HP`,
     alpha: 1.0,
     scale: 1.15,
   });
+
   if (window.audioSynth) window.audioSynth.playBlast();
   activeBoss = null;
   syncHpAndBossHud();
@@ -1376,7 +1324,7 @@ function damagePlayerJet(amount) {
   if (playerInvulnFrames > 0 || !gameActive) return;
   if (shieldActive) {
     shieldActive = false;
-    playerInvulnFrames = 28;
+    playerInvulnFrames = 32;
     floatingTexts.push({
       x: jetX,
       y: jetY - 24,
@@ -1386,12 +1334,14 @@ function damagePlayerJet(amount) {
     });
     return;
   }
+
   playerHp = Math.max(0, playerHp - amount);
-  playerInvulnFrames = 28;
-  screenShakeFrames = 13;
+  playerInvulnFrames = 30;
+  screenShakeFrames = 12;
   comboCount = 1;
   if (window.audioSynth) window.audioSynth.playCrash();
   syncHpAndBossHud();
+
   if (playerHp <= 0) {
     triggerGameOverOverlay();
   }
@@ -1399,51 +1349,58 @@ function damagePlayerJet(amount) {
 
 function triggerGameOverOverlay() {
   gameActive = false;
-  hasDefeatedThisRun = true;
   if (gameLoopId) cancelAnimationFrame(gameLoopId);
   const overlay = document.getElementById("flight-status-overlay");
   if (overlay) {
     overlay.style.opacity = "1";
     overlay.classList.remove("pointer-events-none");
   }
-  refreshReviveButtonState();
+  const reviveBtn = document.getElementById("btn-revive-ad");
+  if (reviveBtn) {
+    reviveBtn.disabled = reviveUsedThisRun;
+    reviveBtn.innerText = reviveUsedThisRun
+      ? "REVIVE ALREADY USED THIS RUN"
+      : "WATCH AD TO REVIVE (70% PILOT / 30% HOUSE)";
+  }
   startAmbientHangarLoop();
 }
 
 async function watchAdToReviveJet() {
-  if (!hasDefeatedThisRun) {
-    refreshReviveButtonState();
-    return;
-  }
   if (reviveUsedThisRun) {
-    refreshReviveButtonState();
+    alert("Revive ad already used in this run.");
     return;
   }
   const btn = document.getElementById("btn-revive-ad");
   if (btn) {
     btn.disabled = true;
-    btn.innerText = "LOADING AD TO CONTINUE...";
+    btn.innerText = "VERIFYING REVIVE AD...";
   }
+
   const res = await window.CDEngine.dispatchVerifiedAdReward(false, true);
   if (!res.ok) {
-    refreshReviveButtonState();
+    alert("Revive ad verification failed: " + res.error);
+    if (btn) {
+      btn.disabled = false;
+      btn.innerText = "WATCH AD TO REVIVE (70% PILOT / 30% HOUSE)";
+    }
     return;
   }
+
   if (ambientLoopId) cancelAnimationFrame(ambientLoopId);
   reviveUsedThisRun = true;
-  hasDefeatedThisRun = false;
   playerMaxHp = getMaxPlayerHp(currentStage, window.CDEngine.armory.hull);
-  playerHp = Math.max(65, Math.round(playerMaxHp * 0.6));
-  playerInvulnFrames = 75;
+  playerHp = Math.max(75, Math.round(playerMaxHp * 0.65));
+  playerInvulnFrames = 80;
   enemyBullets = [];
   gameActive = true;
   gamePaused = false;
+
   const overlay = document.getElementById("flight-status-overlay");
   if (overlay) {
     overlay.style.opacity = "0";
     overlay.classList.add("pointer-events-none");
   }
-  refreshReviveButtonState();
+
   syncHpAndBossHud();
   syncWalletAndPoolHud();
   runCanvasGameLoop();
@@ -1454,9 +1411,9 @@ function startJetGame() {
   setupCanvas();
   if (ambientLoopId) cancelAnimationFrame(ambientLoopId);
   if (gameLoopId) cancelAnimationFrame(gameLoopId);
+
   gameActive = true;
   gamePaused = false;
-  hasDefeatedThisRun = false;
   reviveUsedThisRun = false;
   liveScore = 0;
   comboCount = 1;
@@ -1476,10 +1433,12 @@ function startJetGame() {
   gameSessionStartTime = Date.now();
   playerMaxHp = getMaxPlayerHp(1, window.CDEngine.armory.hull);
   playerHp = playerMaxHp;
-  playerInvulnFrames = 40;
+  playerInvulnFrames = 45;
+
   stageBanner.text = `SORTIE LAUNCHED • ${window.CDEngine.user.displayLabel}`;
   stageBanner.alpha = 1.0;
   stageBanner.yOffset = canvas.height * 0.45;
+
   const overlay = document.getElementById("flight-status-overlay");
   if (overlay) {
     overlay.style.opacity = "0";
@@ -1487,7 +1446,7 @@ function startJetGame() {
   }
   const pauseMenu = document.getElementById("pause-menu-overlay");
   if (pauseMenu) pauseMenu.classList.add("hidden");
-  refreshReviveButtonState();
+
   syncScoreAndCashHud();
   syncHpAndBossHud();
   runCanvasGameLoop();
@@ -1534,6 +1493,7 @@ function drawSatelliteObstacle(ent) {
   ctx.save();
   ctx.translate(ent.x, ent.y);
   ctx.rotate(ent.spin || 0);
+
   ctx.fillStyle = "#0284c7";
   ctx.strokeStyle = "#7dd3fc";
   ctx.lineWidth = 1.5;
@@ -1541,18 +1501,22 @@ function drawSatelliteObstacle(ent) {
   ctx.strokeRect(-24, -5, 11, 10);
   ctx.fillRect(13, -5, 11, 10);
   ctx.strokeRect(13, -5, 11, 10);
+
   ctx.fillStyle = "#cbd5e1";
   ctx.fillRect(-8, -8, 16, 16);
+
   ctx.strokeStyle = "#fbbf24";
   ctx.beginPath();
   ctx.moveTo(0, -8);
   ctx.lineTo(0, -16);
   ctx.stroke();
+
   const blinkOn = Math.floor(spawnFrameCounter / 12) % 2 === 0;
   ctx.fillStyle = blinkOn ? "#f43f5e" : "#fbbf24";
   ctx.beginPath();
   ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
   ctx.fill();
+
   ctx.restore();
 }
 
@@ -1562,11 +1526,14 @@ function drawPlayerJetWithThrusters() {
   if (playerInvulnFrames > 0 && Math.floor(playerInvulnFrames / 4) % 2 === 0) {
     ctx.globalAlpha = 0.55;
   }
+
   const flicker = 9 + Math.sin(spawnFrameCounter * 0.85) * 5 + Math.random() * 4;
   const innerFlicker = flicker * 0.55;
+
   ctx.fillStyle = "#334155";
   ctx.fillRect(-11, 11, 6, 4);
   ctx.fillRect(5, 11, 6, 4);
+
   ctx.fillStyle = "#f97316";
   ctx.beginPath();
   ctx.moveTo(-11, 15);
@@ -1574,6 +1541,7 @@ function drawPlayerJetWithThrusters() {
   ctx.lineTo(-5, 15);
   ctx.closePath();
   ctx.fill();
+
   ctx.fillStyle = "#fde047";
   ctx.beginPath();
   ctx.moveTo(-9.5, 15);
@@ -1581,6 +1549,7 @@ function drawPlayerJetWithThrusters() {
   ctx.lineTo(-6.5, 15);
   ctx.closePath();
   ctx.fill();
+
   ctx.fillStyle = "#f97316";
   ctx.beginPath();
   ctx.moveTo(5, 15);
@@ -1588,6 +1557,7 @@ function drawPlayerJetWithThrusters() {
   ctx.lineTo(11, 15);
   ctx.closePath();
   ctx.fill();
+
   ctx.fillStyle = "#fde047";
   ctx.beginPath();
   ctx.moveTo(6.5, 15);
@@ -1595,17 +1565,19 @@ function drawPlayerJetWithThrusters() {
   ctx.lineTo(9.5, 15);
   ctx.closePath();
   ctx.fill();
+
   ctx.fillStyle = "#2563eb";
   ctx.strokeStyle = "#93c5fd";
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(0, -24);
-  ctx.lineTo(20, 13);
-  ctx.lineTo(0, 7);
-  ctx.lineTo(-20, 13);
+  ctx.lineTo(20, 14);
+  ctx.lineTo(0, 8);
+  ctx.lineTo(-20, 14);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
+
   ctx.fillStyle = "#38bdf8";
   ctx.beginPath();
   ctx.moveTo(0, -11);
@@ -1613,6 +1585,7 @@ function drawPlayerJetWithThrusters() {
   ctx.lineTo(-5, 1);
   ctx.closePath();
   ctx.fill();
+
   if (shieldActive) {
     ctx.strokeStyle = "#10b981";
     ctx.lineWidth = 2.5;
@@ -1632,15 +1605,18 @@ function startAmbientHangarLoop() {
     vy: 0.35,
     spin: 0.2,
   };
+
   const tickAmbient = () => {
     if (gameActive || !canvas || !ctx) return;
     spawnFrameCounter++;
     jetX =
       canvas.width / 2 +
       Math.sin(spawnFrameCounter * 0.025) * Math.min(48, canvas.width * 0.14);
-    jetY = canvas.height - 105;
+    jetY = canvas.height - 102;
+
     ctx.fillStyle = "#04060d";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+
     for (const st of stars) {
       st.y += st.speed * 0.75;
       if (st.y > canvas.height) {
@@ -1650,8 +1626,9 @@ function startAmbientHangarLoop() {
       ctx.globalAlpha = st.alpha;
       ctx.fillStyle = "#38bdf8";
       ctx.fillRect(st.x, st.y, st.r, st.r);
-      ctx.globalAlpha = 1.0;
     }
+    ctx.globalAlpha = 1.0;
+
     ambientSat.x += ambientSat.vx;
     ambientSat.y += ambientSat.vy;
     ambientSat.spin += 0.01;
@@ -1661,22 +1638,21 @@ function startAmbientHangarLoop() {
     }
     drawSatelliteObstacle(ambientSat);
     drawPlayerJetWithThrusters();
+
     ambientLoopId = requestAnimationFrame(tickAmbient);
   };
+
   ambientLoopId = requestAnimationFrame(tickAmbient);
 }
 
 function runCanvasGameLoop() {
   if (!gameActive || gamePaused || !canvas || !ctx) return;
+
   const currentThreshold = getStageThresholdScore(currentStage);
-  if (
-    liveScore >= currentThreshold &&
-    !activeBoss &&
-    !bossDefeatedForStage[currentStage]
-  ) {
+  if (liveScore >= currentThreshold && !activeBoss && !bossDefeatedForStage[currentStage]) {
     if (!bossSpawnedForStage[currentStage]) {
       bossSpawnedForStage[currentStage] = true;
-      _spawnBossForStage(currentStage);
+      _spawnBossForCurrentStage(currentStage);
     }
   } else if (
     liveScore >= currentThreshold &&
@@ -1687,26 +1663,30 @@ function runCanvasGameLoop() {
     const prevMax = playerMaxHp;
     playerMaxHp = getMaxPlayerHp(currentStage, window.CDEngine.armory.hull);
     if (playerMaxHp > prevMax) {
-      playerHp = Math.min(playerMaxHp, playerHp + Math.round((playerMaxHp - prevMax) * 0.5));
+      playerHp = Math.min(playerMaxHp, playerHp + (playerMaxHp - prevMax));
     }
-    const isEndless = currentStage > TOTAL_CAMPAIGN_STAGES;
-    const displayCycleStage = ((currentStage - 1) % TOTAL_CAMPAIGN_STAGES) + 1;
-    stageBanner.text = isEndless
-      ? `STAGE ${currentStage} (CYCLE ${displayCycleStage} / ENDLESS) ∞`
-      : `STAGE ${currentStage} OF ${TOTAL_CAMPAIGN_STAGES}`;
+    stageBanner.text =
+      currentStage > TOTAL_CAMPAIGN_STAGES
+        ? `STAGE ${currentStage} (ENDLESS LOOP)`
+        : `STAGE ${currentStage} OF ${TOTAL_CAMPAIGN_STAGES}`;
     stageBanner.alpha = 1.0;
     stageBanner.yOffset = canvas.height / 2;
     syncHpAndBossHud();
   }
 
-  const desc = getStageDescriptor(currentStage);
-  momentumSpeed = Math.min(10.5, 3.15 + Math.min(currentStage, 90) * 0.085);
+  momentumSpeed = Math.min(9.8, 2.9 + Math.min(currentStage, 60) * 0.11);
+  const sessionElapsedTime = (Date.now() - gameSessionStartTime) / 1000;
+  if (sessionElapsedTime >= 90) {
+    const timeFactor = Math.min(1.65, 1.0 + (sessionElapsedTime - 90) / 50);
+    momentumSpeed = Math.min(10.5, momentumSpeed * timeFactor);
+  }
+
   const stageNode = document.getElementById("hud-stage-name");
   if (stageNode) {
     stageNode.innerText =
       currentStage > TOTAL_CAMPAIGN_STAGES
-        ? `STAGE ${currentStage} / ∞`
-        : `STAGE ${currentStage} / ${TOTAL_CAMPAIGN_STAGES}`;
+        ? `STAGE ${currentStage}/∞`
+        : `STAGE ${currentStage}/${TOTAL_CAMPAIGN_STAGES}`;
   }
 
   spawnFrameCounter++;
@@ -1716,10 +1696,12 @@ function runCanvasGameLoop() {
   }
   if (playerInvulnFrames > 0) playerInvulnFrames--;
 
+  const profile = getProfileForStage(currentStage);
+
   ctx.save();
   if (screenShakeFrames > 0) {
     screenShakeFrames--;
-    ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
+    ctx.translate((Math.random() - 0.5) * 7, (Math.random() - 0.5) * 7);
   }
 
   ctx.fillStyle = "#04060d";
@@ -1732,15 +1714,12 @@ function runCanvasGameLoop() {
       st.x = Math.random() * canvas.width;
     }
     ctx.globalAlpha = st.alpha;
-    ctx.fillStyle = desc.enemy.color;
+    ctx.fillStyle = profile.color;
     ctx.fillRect(st.x, st.y, st.r, st.r);
-    ctx.globalAlpha = 1.0;
   }
+  ctx.globalAlpha = 1.0;
 
-  const fireInterval = Math.max(
-    8,
-    15 - Math.floor((window.CDEngine.armory.laser || 1) * 0.75),
-  );
+  const fireInterval = Math.max(8, 15 - Math.floor((window.CDEngine.armory.laser || 1) * 0.75));
   if (spawnFrameCounter % fireInterval === 0) {
     const dmg = 14 + ((window.CDEngine.armory.laser || 1) - 1) * 4;
     if (weaponMode === "LASER") {
@@ -1755,43 +1734,41 @@ function runCanvasGameLoop() {
     }
   }
 
-  const spawnInterval = Math.max(8, 22 - Math.min(currentStage, 30) * 0.45);
+  const spawnInterval = Math.max(9, 24 - Math.min(currentStage, 18));
   if (spawnFrameCounter % spawnInterval === 0) {
     const roll = Math.random();
-    const isPowerup = roll > 0.91;
-    const isSatellite = !isPowerup && roll > 0.63;
-    const isVanguard = !isPowerup && !isSatellite && roll > 0.38;
-    const slot = desc.slot;
-    const baseEnemyHp = isVanguard ? 26 + slot * 8 : 18 + slot * 6;
+    const isPowerup = roll > 0.9;
+    const isSatellite = !isPowerup && roll > 0.65;
+    const isVanguard = !isPowerup && !isSatellite && roll > 0.4;
     const hp = isPowerup
       ? 1
-      : Math.max(1, Math.round(baseEnemyHp * getEnemyHpMultiplier(currentStage)));
-    const speedDrift = 1.8 + Math.min(currentStage, 45) * 0.14;
+      : Math.round((24 + (currentStage % BASE_ROSTER_COUNT) * 9) * (1 + (currentStage - 1) * 0.12));
+
     entities.push({
       x: Math.random() * (canvas.width - 56) + 28,
       y: -36,
-      vx: (Math.random() - 0.5) * speedDrift,
-      vy: momentumSpeed * (isPowerup ? 0.88 : isSatellite ? 0.95 : 1.15),
+      vx: (Math.random() - 0.5) * (1.6 + Math.min(currentStage, 25) * 0.16),
+      vy: momentumSpeed * (isPowerup ? 0.85 : isSatellite ? 0.85 : 1.08),
       type: isPowerup ? "POWERUP" : isSatellite ? "SATELLITE" : "ENEMY",
       subType: isPowerup
         ? Math.random() > 0.5
           ? "SHIELD"
           : "OVERDRIVE_CRATE"
         : isSatellite
-        ? "SOLAR_SAT"
-        : isVanguard
-        ? desc.enemy.vanguardHull
-        : desc.enemy.escortHull,
+          ? "SOLAR_SAT"
+          : isVanguard
+            ? profile.vanguardHull
+            : profile.escortHull,
       label: isPowerup
         ? ""
         : isSatellite
-        ? "Orbital Sat"
-        : isVanguard
-        ? desc.enemy.vanguardName
-        : desc.enemy.escortName,
-      color: isPowerup ? "#10b981" : isSatellite ? "#38bdf8" : desc.enemy.color,
+          ? "Orbital Sat"
+          : isVanguard
+            ? profile.vanguardName
+            : profile.escortName,
+      color: isPowerup ? "#10b981" : isSatellite ? "#38bdf8" : profile.color,
       r: isPowerup ? 15 : isSatellite ? 18 : isVanguard ? 18 : 15,
-      spin: (Math.random() - 0.5) * 0.08,
+      spin: (Math.random() - 0.5) * 0.06,
       hp,
       maxHp: hp,
     });
@@ -1803,10 +1780,12 @@ function runCanvasGameLoop() {
     b.y += b.vy;
     ctx.fillStyle = b.color;
     ctx.fillRect(b.x - 2, b.y - 7, 4, 12);
+
     if (b.y < -20 || b.x < -20 || b.x > canvas.width + 20) {
       bullets.splice(i, 1);
       continue;
     }
+
     let hitConsumed = false;
     if (activeBoss && activeBoss.hp > 0) {
       if (Math.hypot(b.x - activeBoss.x, b.y - activeBoss.y) < activeBoss.r + 6) {
@@ -1819,6 +1798,7 @@ function runCanvasGameLoop() {
         }
       }
     }
+
     if (!hitConsumed) {
       for (let j = entities.length - 1; j >= 0; j--) {
         const ent = entities[j];
@@ -1830,13 +1810,9 @@ function runCanvasGameLoop() {
           if (ent.hp <= 0) {
             entities.splice(j, 1);
             comboCount = Math.min(25, comboCount + 1);
-            comboDecayTimer = 175;
-            addLiveScore(400 * comboCount);
-            const baseCash = ent.type === "SATELLITE" ? 12 : 8;
-            const stageCashFactor = 1 + (currentStage - 1) * 0.01;
-            const gainedCash = earnArcadeCash(
-              Math.round(baseCash * comboCount * stageCashFactor),
-            );
+            comboDecayTimer = 180;
+            addLiveScore(350 * comboCount);
+            const gainedCash = earnArcadeCash(ent.type === "SATELLITE" ? 12 * comboCount : 8 * comboCount);
             floatingTexts.push({
               x: ent.x,
               y: ent.y,
@@ -1850,6 +1826,7 @@ function runCanvasGameLoop() {
         }
       }
     }
+
     if (hitConsumed) bullets.splice(i, 1);
   }
 
@@ -1858,6 +1835,7 @@ function runCanvasGameLoop() {
     if (activeBoss.x < activeBoss.r + 16 || activeBoss.x > canvas.width - activeBoss.r - 16) {
       activeBoss.vx *= -1;
     }
+
     ctx.save();
     ctx.translate(activeBoss.x, activeBoss.y);
     ctx.fillStyle = activeBoss.color;
@@ -1876,22 +1854,21 @@ function runCanvasGameLoop() {
 
     activeBoss.fireCooldown--;
     if (activeBoss.fireCooldown <= 0) {
-      activeBoss.fireCooldown = activeBoss.isMajor ? 28 : 40;
+      activeBoss.fireCooldown = activeBoss.isMajor ? 34 : 50;
       const aimAngle = Math.atan2(jetY - activeBoss.y, jetX - activeBoss.x);
-      const speed = 5.2 + Math.min(currentStage, 60) * 0.12;
-      const dmgMult = getIncomingDamageMultiplier(currentStage);
+      const speed = 4.8 + Math.min(currentStage, 35) * 0.14;
       enemyBullets.push({
         x: activeBoss.x,
         y: activeBoss.y + activeBoss.r,
-        vx: Math.cos(aimAngle) * (speed * 0.55),
-        vy: Math.max(4.0, Math.sin(aimAngle) * speed),
-        dmg: Math.round((activeBoss.isMajor ? 34 : 24) * dmgMult),
+        vx: Math.cos(aimAngle) * (speed * 0.45),
+        vy: Math.max(3.6, Math.sin(aimAngle) * speed),
+        dmg: Math.round((activeBoss.isMajor ? 32 : 22) * (1 + Math.min(currentStage, 50) * 0.025)),
         color: activeBoss.color,
       });
     }
 
     if (Math.hypot(activeBoss.x - jetX, activeBoss.y - jetY) < activeBoss.r + 18) {
-      damagePlayerJet(Math.round(30 * getIncomingDamageMultiplier(currentStage)));
+      damagePlayerJet(Math.round(28 * (1 + Math.min(currentStage, 50) * 0.03)));
     }
   }
 
@@ -1903,6 +1880,7 @@ function runCanvasGameLoop() {
     ctx.beginPath();
     ctx.arc(eb.x, eb.y, 4.5, 0, Math.PI * 2);
     ctx.fill();
+
     if (eb.y > canvas.height + 20) {
       enemyBullets.splice(i, 1);
       continue;
@@ -1917,10 +1895,8 @@ function runCanvasGameLoop() {
     const ent = entities[i];
     ent.x += ent.vx;
     ent.y += ent.vy;
-    if (ent.spin) {
-      ent.spin += 0.04;
-      ent.x += Math.sin(spawnFrameCounter * 0.06 + i) * 0.75;
-    }
+    if (ent.spin) ent.x += Math.sin(spawnFrameCounter * 0.06 + i) * 0.6;
+
     if (ent.x < ent.r + 12 || ent.x > canvas.width - ent.r - 12) {
       ent.vx *= -1;
     }
@@ -1958,11 +1934,7 @@ function runCanvasGameLoop() {
           shieldActive = true;
           weaponMode = Math.random() > 0.5 ? "LASER" : "SPREAD";
         } else {
-          const baseCrateCash = 50;
-          const stageCrateFactor = 1 + (currentStage - 1) * 0.012;
-          const crateCash = earnArcadeCash(
-            Math.round(baseCrateCash * stageCrateFactor),
-          );
+          const crateCash = earnArcadeCash(50);
           floatingTexts.push({
             x: jetX,
             y: jetY - 26,
@@ -1972,8 +1944,7 @@ function runCanvasGameLoop() {
           });
         }
       } else {
-        const baseHit = ent.type === "SATELLITE" ? 26 : 22;
-        damagePlayerJet(Math.round(baseHit * getIncomingDamageMultiplier(currentStage)));
+        damagePlayerJet(Math.round((22 + Math.min(currentStage, 40) * 0.85) * (1 + Math.min(currentStage, 50) * 0.02)));
       }
       continue;
     }
@@ -1997,8 +1968,8 @@ function runCanvasGameLoop() {
     ctx.globalAlpha = Math.max(0, p.life);
     ctx.fillStyle = p.color;
     ctx.fillRect(p.x, p.y, p.size, p.size);
-    ctx.globalAlpha = 1.0;
   }
+  ctx.globalAlpha = 1.0;
 
   for (let i = floatingTexts.length - 1; i >= 0; i--) {
     const ft = floatingTexts[i];
@@ -2013,8 +1984,8 @@ function runCanvasGameLoop() {
     ctx.font = "bold 10px monospace";
     ctx.textAlign = "center";
     ctx.fillText(ft.text, ft.x, ft.y);
-    ctx.globalAlpha = 1.0;
   }
+  ctx.globalAlpha = 1.0;
 
   if (stageBanner.alpha > 0) {
     stageBanner.yOffset -= 0.45;
@@ -2029,17 +2000,11 @@ function runCanvasGameLoop() {
   }
 
   ctx.restore();
-
   if (gameActive && !gamePaused) {
     gameLoopId = requestAnimationFrame(runCanvasGameLoop);
   }
 }
 
-/*
- * ========================================================================
- * UI & STARKNET / POOL / AD HANDLERS
- * ========================================================================
- */
 function toggleFintechSheet() {
   const sheet = document.getElementById("bottom-fintech-sheet");
   const handleText = document.getElementById("sheet-handle-text");
@@ -2092,16 +2057,13 @@ async function claimStarknetSettlement() {
   const amtInput = document.getElementById("starknet-withdraw-amount");
   const tokenSel = document.getElementById("starknet-withdraw-token");
   const walletInput = document.getElementById("starknet-wallet-input");
+
   const amount = Number(amtInput?.value || MIN_WITHDRAWAL_USD);
   const tokenSymbol = tokenSel?.value === "STRK" ? "STRK" : "USDC";
-  const walletAddr =
-    walletInput?.value?.trim() || window.CDEngine.user.starknetWalletAddress;
+  const walletAddr = walletInput?.value?.trim() || window.CDEngine.user.starknetWalletAddress;
+
   try {
-    const res = await window.CDEngine.dispatchStarknetWithdrawal(
-      amount,
-      tokenSymbol,
-      walletAddr,
-    );
+    const res = await window.CDEngine.dispatchStarknetWithdrawal(amount, tokenSymbol, walletAddr);
     alert(
       `Starknet Mainnet (${tokenSymbol}) settlement dispatched!\nTx Ref: ${res.tx_reference}`,
     );
@@ -2114,9 +2076,11 @@ async function executeTelegramSilentAuthentication() {
   const initData = window.Telegram?.WebApp?.initData || "";
   syncTelegramPilotWelcome();
   if (!initData) return;
+
   try {
     const urlParams = new URLSearchParams(window.location.search);
     const refParam = urlParams.get("ref") || null;
+
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 3500);
     const resp = await fetch(`${window.CDEngine.backendUrl}/api/v1/auth/telegram-sync`, {
@@ -2136,14 +2100,10 @@ async function executeTelegramSilentAuthentication() {
       signal: controller.signal,
     });
     clearTimeout(timer);
-    const data = await resp.json().catch(() => ({}));
+
+    const data = await resp.json();
     if (resp.ok && data.success) {
-      if (isValidUuid(data.user_id)) {
-        window.CDEngine.user.id = data.user_id;
-        localStorage.setItem("cd_pilot_session_uuid", data.user_id);
-      } else {
-        ensurePilotSessionId();
-      }
+      window.CDEngine.user.id = data.user_id || ensurePilotSessionId();
       window.CDEngine.user.telegramId = data.telegram_id;
       userTelegramId = data.telegram_id;
       if (data.username) {
@@ -2163,6 +2123,7 @@ async function executeTelegramSilentAuthentication() {
         DAILY_POOL_TICKET_CAP - window.CDEngine.user.dailyAdViews,
       );
       userNationalTickets = Number(data.weekly_pool_vouchers || 0);
+
       if (data.starknet_wallet_address) {
         window.CDEngine.user.starknetWalletAddress = data.starknet_wallet_address;
         userStarknetWalletAddress = data.starknet_wallet_address;
@@ -2177,8 +2138,9 @@ async function executeTelegramSilentAuthentication() {
       if (data.state_code) {
         window.CDEngine.geo.stateCode = data.state_code;
         window.CDEngine.geo.stateName = data.state_name || data.state_code;
-        window.CDEngine.geo.regionId = window.CDEngine.getRegionId();
       }
+      window.CDEngine.geo.regionId = window.CDEngine.getRegionId();
+
       await window.CDEngine.syncLocationCatalog(window.CDEngine.geo.countryCode);
       syncWalletAndPoolHud();
     }
@@ -2190,8 +2152,13 @@ window.addEventListener("DOMContentLoaded", async () => {
   setupCanvas();
   syncScoreAndCashHud();
   syncHpAndBossHud();
-  refreshReviveButtonState();
   startAmbientHangarLoop();
+
+  const reviveBtn = document.getElementById("btn-revive-ad");
+  if (reviveBtn) {
+    reviveBtn.disabled = true;
+    reviveBtn.innerText = "REVIVE AVAILABLE AFTER DEFEAT";
+  }
 
   const savedWallet = localStorage.getItem("cd_starknet_wallet") || "";
   if (savedWallet) {
@@ -2206,7 +2173,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     clearTimeout(timer);
     if (geoResp.ok) {
       const geoData = await geoResp.json();
-      const cc = String(geoData?.country_code || "NG").toUpperCase();
+      const cc = String(geoData?.country_code || "US").toUpperCase();
       window.CDEngine.geo.countryCode = cc;
       window.CDEngine.geo.countryName =
         geoData?.country_name || NATION_STATE_CATALOG[cc]?.countryName || cc;
@@ -2227,9 +2194,9 @@ window.addEventListener("DOMContentLoaded", async () => {
       window.Telegram.WebApp.ready();
       window.Telegram.WebApp.expand();
     } catch (_) {}
+    syncTelegramPilotWelcome();
+    await executeTelegramSilentAuthentication();
   }
-  syncTelegramPilotWelcome();
-  await executeTelegramSilentAuthentication();
 
   if (canvas) {
     canvas.addEventListener("pointermove", (e) => {
@@ -2244,4 +2211,3 @@ window.addEventListener("DOMContentLoaded", async () => {
     });
   }
 });
-
