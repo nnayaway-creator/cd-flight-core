@@ -7,7 +7,7 @@
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
   />
   <meta name="theme-color" content="#030305" />
-  <title>CD Flight Core — Collective Disruptive • Telegram Mini App</title>
+  <title>CD Flight Core — Collective Disruptive Telegram Mini App</title>
   <style>
     * {
       box-sizing: border-box;
@@ -15,7 +15,6 @@
       padding: 0;
       -webkit-tap-highlight-color: transparent;
     }
-
     html,
     body {
       width: 100%;
@@ -29,16 +28,13 @@
       overscroll-behavior: none;
       touch-action: none;
     }
-
     body {
       display: flex;
       flex-direction: column;
     }
-
     .hidden {
       display: none !important;
     }
-
     /* TOP TELEMETRY & HUD BAR */
     header {
       width: 100%;
@@ -51,7 +47,6 @@
       gap: 6px;
       flex-shrink: 0;
     }
-
     header > div:first-child {
       display: flex;
       align-items: center;
@@ -59,14 +54,12 @@
       gap: 6px;
       font-size: 10px;
     }
-
     header > div:first-child > div:first-child {
       display: flex;
       align-items: center;
       gap: 6px;
       min-width: 0;
     }
-
     #hud-stage-name {
       padding: 2px 6px;
       border-radius: 6px;
@@ -76,13 +69,11 @@
       font-weight: 900;
       white-space: nowrap;
     }
-
     #hud-live-score {
       color: #ffffff;
       font-weight: 900;
       white-space: nowrap;
     }
-
     header > div:first-child > div:last-child {
       display: flex;
       align-items: center;
@@ -90,15 +81,12 @@
       font-size: 9px;
       font-weight: 700;
     }
-
     header > div:first-child > div:last-child span:first-child {
       color: #7dd3fc;
     }
-
     header > div:first-child > div:last-child span:nth-child(2) {
       color: #34d399;
     }
-
     header button {
       padding: 3px 8px;
       border-radius: 6px;
@@ -110,7 +98,6 @@
       text-transform: uppercase;
       cursor: pointer;
     }
-
     /* HP & REGION POOL ROW */
     header > div:nth-child(2) {
       display: grid;
@@ -119,7 +106,6 @@
       align-items: center;
       font-size: 9px;
     }
-
     header > div:nth-child(2) > div:first-child > div:first-child {
       display: flex;
       justify-content: space-between;
@@ -128,11 +114,9 @@
       color: #cbd5e1;
       margin-bottom: 3px;
     }
-
     #hud-daily-tickets-left {
       color: #fbbf24;
     }
-
     header > div:nth-child(2) > div:first-child > div:last-child {
       width: 100%;
       height: 6px;
@@ -141,20 +125,17 @@
       border: 1px solid #1e293b;
       overflow: hidden;
     }
-
     #hud-hp-fill {
       height: 100%;
       background: #34d399;
       transition: width 0.15s ease;
     }
-
     header > div:nth-child(2) > div:last-child {
       text-align: right;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-
     #hud-location-region {
       display: block;
       color: #67e8f9;
@@ -162,25 +143,20 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-
     #hud-location-region + span {
       font-size: 8px;
       color: #94a3b8;
     }
-
     #hud-regional-tickets {
       color: #6ee7b7;
     }
-
     #hud-national-tickets {
       color: #fcd34d;
     }
-
     /* BOSS HEALTH BAR */
     #boss-hud-bar {
       padding-top: 2px;
     }
-
     #boss-hud-bar > div:first-child {
       display: flex;
       justify-content: space-between;
@@ -190,7 +166,6 @@
       color: #fb7185;
       margin-bottom: 2px;
     }
-
     #boss-hud-bar > div:last-child {
       width: 100%;
       height: 6px;
@@ -199,13 +174,11 @@
       border: 1px solid rgba(190, 18, 60, 0.55);
       overflow: hidden;
     }
-
     #boss-hud-fill {
       height: 100%;
       background: #f43f5e;
       transition: width 0.15s ease;
     }
-
     /* MAIN CANVAS VIEWPORT */
     main {
       position: relative;
@@ -215,7 +188,6 @@
       background: #030305;
       touch-action: none;
     }
-
     #game-canvas {
       display: block;
       width: 100%;
@@ -223,13 +195,12 @@
       touch-action: none;
       -webkit-touch-callout: none;
     }
-
     /* OVERLAYS */
     #flight-status-overlay,
     #pause-menu-overlay {
       position: absolute;
       inset: 0;
-      background: rgba(0, 0, 0, 0.78);
+      background: rgba(0, 0, 0, 0.56);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -239,16 +210,14 @@
       z-index: 15;
       transition: opacity 0.2s ease;
     }
-
     .pointer-events-none {
       pointer-events: none;
     }
-
     #flight-status-overlay > div,
     #pause-menu-overlay > div {
       width: 100%;
       max-width: 320px;
-      background: #0a0c14;
+      background: rgba(10, 12, 20, 0.92);
       border: 1px solid rgba(245, 158, 11, 0.35);
       border-radius: 16px;
       padding: 16px;
@@ -257,15 +226,20 @@
       gap: 10px;
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.75);
     }
-
-    #flight-status-overlay > div > div:first-child {
+    #pilot-welcome-tag {
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #34d399;
+    }
+    #flight-status-overlay > div > div:nth-child(2) {
       font-size: 9px;
       font-weight: 900;
       letter-spacing: 0.08em;
       text-transform: uppercase;
       color: #fbbf24;
     }
-
     #flight-status-overlay h1 {
       font-size: 16px;
       font-weight: 900;
@@ -273,13 +247,11 @@
       text-transform: uppercase;
       letter-spacing: 0.06em;
     }
-
     #flight-status-overlay p {
       font-size: 10px;
       line-height: 1.45;
-      color: #94a3b8;
+      color: #cbd5e1;
     }
-
     #flight-status-overlay button,
     #pause-menu-overlay button {
       width: 100%;
@@ -291,19 +263,16 @@
       letter-spacing: 0.05em;
       cursor: pointer;
     }
-
     #flight-status-overlay button:first-of-type {
       background: #f59e0b;
       color: #000000;
       border: none;
     }
-
     #btn-revive-ad {
       background: rgba(16, 185, 129, 0.15);
       color: #6ee7b7;
       border: 1px solid rgba(16, 185, 129, 0.45);
     }
-
     #pause-menu-overlay > div > div:first-child {
       font-size: 12px;
       font-weight: 900;
@@ -311,19 +280,16 @@
       letter-spacing: 0.1em;
       text-transform: uppercase;
     }
-
     #pause-menu-overlay button:first-of-type {
       background: #10b981;
       color: #000000;
       border: none;
     }
-
     #pause-menu-overlay button:last-of-type {
       background: rgba(245, 158, 11, 0.2);
       color: #fcd34d;
       border: 1px solid rgba(245, 158, 11, 0.45);
     }
-
     /* BOTTOM COLLAPSIBLE HUB */
     #bottom-fintech-sheet {
       position: fixed;
@@ -339,11 +305,9 @@
       flex-direction: column;
       transition: max-height 0.2s ease;
     }
-
     #bottom-fintech-sheet.collapsed > div:last-child {
       display: none;
     }
-
     #bottom-fintech-sheet > button:first-child {
       width: 100%;
       padding: 8px 12px;
@@ -361,11 +325,9 @@
       color: #fbbf24;
       cursor: pointer;
     }
-
     #hud-settlement-balance {
       color: #34d399;
     }
-
     #bottom-fintech-sheet > div:last-child {
       padding: 12px;
       overflow-y: auto;
@@ -374,7 +336,6 @@
       gap: 10px;
       font-size: 9px;
     }
-
     #bottom-fintech-sheet > div:last-child > div {
       padding: 10px;
       border-radius: 12px;
@@ -384,7 +345,6 @@
       flex-direction: column;
       gap: 8px;
     }
-
     #bottom-fintech-sheet > div:last-child > div > div:first-child {
       display: flex;
       align-items: center;
@@ -392,22 +352,18 @@
       font-weight: 900;
       text-transform: uppercase;
     }
-
     #bottom-fintech-sheet > div:last-child > div:first-child > div:first-child span:first-child {
       color: #22d3ee;
     }
-
     #bottom-fintech-sheet > div:last-child > div:first-child > div:first-child span:last-child {
       font-size: 8px;
       color: #94a3b8;
     }
-
     #bottom-fintech-sheet > div:last-child > div:first-child > div:nth-child(2) {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
     }
-
     #bottom-fintech-sheet label {
       display: block;
       font-size: 8px;
@@ -415,7 +371,6 @@
       margin-bottom: 3px;
       text-transform: uppercase;
     }
-
     #bottom-fintech-sheet select,
     #bottom-fintech-sheet input {
       width: 100%;
@@ -426,75 +381,62 @@
       color: #ffffff;
       font-size: 9px;
     }
-
     #bottom-fintech-sheet > div:last-child > div:first-child > div:last-child {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
       padding-top: 2px;
     }
-
     #bottom-fintech-sheet > div:last-child > div:first-child > div:last-child button:first-child {
       background: rgba(16, 185, 129, 0.2);
       border: 1px solid rgba(16, 185, 129, 0.45);
       color: #6ee7b7;
     }
-
     #bottom-fintech-sheet > div:last-child > div:first-child > div:last-child button:last-child {
       background: rgba(245, 158, 11, 0.2);
       border: 1px solid rgba(245, 158, 11, 0.45);
       color: #fcd34d;
     }
-
     #bottom-fintech-sheet > div:last-child > div:nth-child(2) > div:first-child {
       color: #fbbf24;
     }
-
     #bottom-fintech-sheet > div:last-child > div:nth-child(2) > div:last-child {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 6px;
     }
-
     #bottom-fintech-sheet > div:last-child > div:nth-child(2) button {
       background: #0f172a;
       border: 1px solid #334155;
       color: #e2e8f0;
     }
-
     #bottom-fintech-sheet > div:last-child > div:last-child > div:first-child span:first-child {
       color: #34d399;
     }
-
     #starknet-bound-badge {
       font-size: 8px;
       color: #fcd34d;
     }
-
     #bottom-fintech-sheet > div:last-child > div:last-child > div:nth-child(2) {
       display: flex;
       gap: 6px;
     }
-
     #bottom-fintech-sheet > div:last-child > div:last-child > div:nth-child(2) button {
       background: #0ea5e9;
       color: #000000;
       border: none;
       padding: 6px 10px;
     }
-
     #bottom-fintech-sheet > div:last-child > div:last-child > div:last-child {
       display: grid;
       grid-template-columns: 1fr 1fr 1fr;
       gap: 6px;
     }
-
     #bottom-fintech-sheet > div:last-child > div:last-child > div:last-child button {
       background: #10b981;
       color: #000000;
       border: none;
     }
-
     #bottom-fintech-sheet > div:last-child button {
       padding: 6px 8px;
       border-radius: 8px;
@@ -516,7 +458,7 @@
   <header>
     <div>
       <div>
-        <span id="hud-stage-name">STAGE 1 / 18</span>
+        <span id="hud-stage-name">STAGE 1/300</span>
         <span id="hud-live-score">Score: 0</span>
       </div>
       <div>
@@ -525,19 +467,17 @@
         <button type="button" onclick="toggleGamePause()">PAUSE</button>
       </div>
     </div>
-
     <!-- PLAYER HP & VISIBLE NATION/STATE POOL BAR -->
     <div>
       <div>
         <div>
-          <span id="hud-hp-label">HP 325 / 325</span>
+          <span id="hud-hp-label">HP 145/145</span>
           <span id="hud-daily-tickets-left">5/5 DAILY POOL TICKETS</span>
         </div>
         <div>
           <div id="hud-hp-fill" style="width: 100%;"></div>
         </div>
       </div>
-
       <div>
         <span id="hud-location-region">Nigeria • Anambra State (NG:AN)</span>
         <span>
@@ -546,7 +486,6 @@
         </span>
       </div>
     </div>
-
     <!-- ACTIVE STAGE / MAJOR BOSS HEALTH BAR -->
     <div id="boss-hud-bar" class="hidden">
       <div>
@@ -562,26 +501,24 @@
   <!-- MAIN CANVAS VIEWPORT -->
   <main>
     <canvas id="game-canvas"></canvas>
-
-    <!-- LAUNCH / GAME-OVER OVERLAY -->
+    <!-- LAUNCH/GAME-OVER OVERLAY -->
     <div id="flight-status-overlay">
       <div>
-        <div>COLLECTIVE DISRUPTIVE • TELEGRAM MINI APP</div>
+        <div id="pilot-welcome-tag">WELCOME, PILOT</div>
+        <div>COLLECTIVE DISRUPTIVE TELEGRAM MINI APP</div>
         <h1>CD FLIGHT CORE</h1>
         <p>
-          18 Stages • 18 Bosses (Major Bosses on Stages 6, 12 &amp; 18) • State/Region &amp; Weekly Pools • $1.00 Min USDC/STRK Settlement.
+          300 Stages (30,000 Pts/Stage) • Beat Each Boss to Advance • Satellites &amp; Thrusters
+          • State/Region &amp; Weekly Pools • $1.00 Min USDC/STRK Settlement.
         </p>
-
         <button type="button" onclick="startJetGame()">
           LAUNCH FLIGHT SORTIE
         </button>
-
         <button id="btn-revive-ad" type="button" onclick="watchAdToReviveJet()">
           WATCH AD TO REVIVE (70% PILOT / 30% HOUSE)
         </button>
       </div>
     </div>
-
     <!-- PAUSE MENU OVERLAY -->
     <div id="pause-menu-overlay" class="hidden">
       <div>
@@ -598,7 +535,6 @@
       <span id="sheet-handle-text">▲ TAP TO UNFOLD STARKNET &amp; POOL HUB ▲</span>
       <span id="hud-settlement-balance">$0.0000 USD</span>
     </button>
-
     <div>
       <!-- NATION & STATE / REGION POOL SELECTOR -->
       <div>
@@ -642,7 +578,7 @@
         <div>Hangar Armory (Arcade Cash)</div>
         <div>
           <button type="button" onclick="buyArmoryUpgrade('laser')">Laser +LVL</button>
-          <button type="button" onclick="buyArmoryUpgrade('hull')">Hull +50 HP</button>
+          <button type="button" onclick="buyArmoryUpgrade('hull')">Hull +35 HP</button>
           <button type="button" onclick="buyArmoryUpgrade('repair')">Repair Hull</button>
           <button type="button" onclick="buyArmoryUpgrade('shield')">Shield +LVL</button>
           <button type="button" onclick="buyArmoryUpgrade('magnet')">Magnet +LVL</button>
@@ -656,7 +592,6 @@
           <span>Starknet Mainnet (SN_MAIN)</span>
           <span id="starknet-bound-badge">NO STARKNET WALLET BOUND</span>
         </div>
-
         <div>
           <input
             id="starknet-wallet-input"
@@ -665,7 +600,6 @@
           />
           <button type="button" onclick="bindStarknetWalletFromUi()">Bind</button>
         </div>
-
         <div>
           <input
             id="starknet-withdraw-amount"
