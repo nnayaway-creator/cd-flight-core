@@ -1,3024 +1,410 @@
-/* ============================================================================
-   CD FLIGHT CORE — COLLECTIVE DISRUPTIVE
-   Telegram Mini App Engine (SN_MAIN / 70% Community Pool / 30% House)
-   Global Country & State / Province / County / Region Catalog
-   ============================================================================ */
+/*
+ * ========================================================================
+ * CD FLIGHT CORE - COLLECTIVE DISRUPTIVE
+ * Telegram Mini App Engine (SN_MAIN / Community Pool / Revive)
+ * 300 Campaign Stages (30,000 Pts/Stage, Defeat Boss to Advance) + Endless Loop
+ * 30 Base Enemy & 30 Base Boss Profiles Cycling Every 30 Stages (MK-I.. MK-X)
+ * ========================================================================
+ */
 
 const BACKEND_EDGE_URL = "https://cd-flight-core.nnayaway-creator.deno.net";
 const SUPABASE_URL = "https://uywlwejnkjurmwlmlkbm.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV5d2x3ZWpua2p1cm13bG1sa2JtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI3NTcxMTEsImV4cCI6MjEwODMzMzExMX0.vDNLM-MufxaMBnd7-XwmDmlV27OSBj4tdGffEU7AzZI";
+const SUPABASE_ANON_KEY =
+  "eyJhbGciOiJIUzI1NilsInR5cCl6lkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJIZil6InV5d2x3ZWpu" +
+  "a2p1cm13bG1sa2Jtliwicm9sZSI6lmFub24iLCJpYXQiOjE3OTI3NTcxMTEsImV4cCI6MjEwODM" +
+  "zMzExMX0.vDNLM-MufxaMBnd7-XwmDmlV27OSBj4tdGffEU7AzZI";
 const TELEGRAM_BOT_URL = "https://t.me/cd_space_fighter_bot";
 const TELEGRAM_WEB_APP_URL = "https://t.me/cd_space_fighter_bot/app";
 const STARKNET_NETWORK_ID = "SN_MAIN";
-const STARKNET_USDC_CONTRACT = "0x053c91253bc9682c04929ca02ed00b3e423f6710d2ee7e0d5ebb06c3cc4b7fff";
-const STARKNET_STRK_CONTRACT = "0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d";
+const STARKNET_USDC_CONTRACT =
+  "0x053c91253bc9682c04929ca02ed00b3e423f6710d2ee7e0d5ebb06c3cc4b7fff";
+const STARKNET_STRK_CONTRACT =
+  "0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d";
 const MIN_WITHDRAWAL_USD = 1.0;
 const DAILY_POOL_TICKET_CAP = 5;
 const STAGE_CYCLE_POINTS = 30000;
 const TOTAL_CAMPAIGN_STAGES = 300;
 const ADSGRAM_BLOCK_ID = "59836";
-
 const ROMAN_NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
 
 const NATION_STATE_CATALOG = {
-  "NG": {
-    "countryCode": "NG",
-    "countryName": "Nigeria",
-    "regions": [
-      {
-        "stateCode": "AN",
-        "stateName": "Anambra State"
-      },
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "AB",
-        "stateName": "Abia State"
-      },
-      {
-        "stateCode": "AD",
-        "stateName": "Adamawa State"
-      },
-      {
-        "stateCode": "AK",
-        "stateName": "Akwa Ibom State"
-      },
-      {
-        "stateCode": "BA",
-        "stateName": "Bauchi State"
-      },
-      {
-        "stateCode": "BY",
-        "stateName": "Bayelsa State"
-      },
-      {
-        "stateCode": "BE",
-        "stateName": "Benue State"
-      },
-      {
-        "stateCode": "BO",
-        "stateName": "Borno State"
-      },
-      {
-        "stateCode": "CR",
-        "stateName": "Cross River State"
-      },
-      {
-        "stateCode": "DE",
-        "stateName": "Delta State"
-      },
-      {
-        "stateCode": "EB",
-        "stateName": "Ebonyi State"
-      },
-      {
-        "stateCode": "ED",
-        "stateName": "Edo State"
-      },
-      {
-        "stateCode": "EK",
-        "stateName": "Ekiti State"
-      },
-      {
-        "stateCode": "EN",
-        "stateName": "Enugu State"
-      },
-      {
-        "stateCode": "FC",
-        "stateName": "Abuja FCT"
-      },
-      {
-        "stateCode": "GO",
-        "stateName": "Gombe State"
-      },
-      {
-        "stateCode": "IM",
-        "stateName": "Imo State"
-      },
-      {
-        "stateCode": "JI",
-        "stateName": "Jigawa State"
-      },
-      {
-        "stateCode": "KD",
-        "stateName": "Kaduna State"
-      },
-      {
-        "stateCode": "KN",
-        "stateName": "Kano State"
-      },
-      {
-        "stateCode": "KT",
-        "stateName": "Katsina State"
-      },
-      {
-        "stateCode": "KE",
-        "stateName": "Kebbi State"
-      },
-      {
-        "stateCode": "KO",
-        "stateName": "Kogi State"
-      },
-      {
-        "stateCode": "KW",
-        "stateName": "Kwara State"
-      },
-      {
-        "stateCode": "LA",
-        "stateName": "Lagos State"
-      },
-      {
-        "stateCode": "NA",
-        "stateName": "Nasarawa State"
-      },
-      {
-        "stateCode": "NI",
-        "stateName": "Niger State"
-      },
-      {
-        "stateCode": "OG",
-        "stateName": "Ogun State"
-      },
-      {
-        "stateCode": "ON",
-        "stateName": "Ondo State"
-      },
-      {
-        "stateCode": "OS",
-        "stateName": "Osun State"
-      },
-      {
-        "stateCode": "OY",
-        "stateName": "Oyo State"
-      },
-      {
-        "stateCode": "PL",
-        "stateName": "Plateau State"
-      },
-      {
-        "stateCode": "RI",
-        "stateName": "Rivers State"
-      },
-      {
-        "stateCode": "SO",
-        "stateName": "Sokoto State"
-      },
-      {
-        "stateCode": "TA",
-        "stateName": "Taraba State"
-      },
-      {
-        "stateCode": "YO",
-        "stateName": "Yobe State"
-      },
-      {
-        "stateCode": "ZA",
-        "stateName": "Zamfara State"
-      }
-    ]
+  NG: {
+    countryCode: "NG",
+    countryName: "Nigeria",
+    regions: [
+      { stateCode: "AN", stateName: "Anambra State" },
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "FC", stateName: "Abuja FCT" },
+      { stateCode: "AB", stateName: "Abia State" },
+      { stateCode: "AD", stateName: "Adamawa State" },
+      { stateCode: "AK", stateName: "Akwa Ibom State" },
+      { stateCode: "BA", stateName: "Bauchi State" },
+      { stateCode: "BY", stateName: "Bayelsa State" },
+      { stateCode: "BE", stateName: "Benue State" },
+      { stateCode: "BO", stateName: "Borno State" },
+      { stateCode: "CR", stateName: "Cross River State" },
+      { stateCode: "DE", stateName: "Delta State" },
+      { stateCode: "EB", stateName: "Ebonyi State" },
+      { stateCode: "ED", stateName: "Edo State" },
+      { stateCode: "EK", stateName: "Ekiti State" },
+      { stateCode: "EN", stateName: "Enugu State" },
+      { stateCode: "GM", stateName: "Gombe State" },
+      { stateCode: "IM", stateName: "Imo State" },
+      { stateCode: "JG", stateName: "Jigawa State" },
+      { stateCode: "KD", stateName: "Kaduna State" },
+      { stateCode: "KN", stateName: "Kano State" },
+      { stateCode: "KT", stateName: "Katsina State" },
+      { stateCode: "KE", stateName: "Kebbi State" },
+      { stateCode: "KG", stateName: "Kogi State" },
+      { stateCode: "KW", stateName: "Kwara State" },
+      { stateCode: "LA", stateName: "Lagos State" },
+      { stateCode: "NA", stateName: "Nasarawa State" },
+      { stateCode: "NI", stateName: "Niger State" },
+      { stateCode: "OG", stateName: "Ogun State" },
+      { stateCode: "ON", stateName: "Ondo State" },
+      { stateCode: "OS", stateName: "Osun State" },
+      { stateCode: "OY", stateName: "Oyo State" },
+      { stateCode: "PL", stateName: "Plateau State" },
+      { stateCode: "RV", stateName: "Rivers State" },
+      { stateCode: "SO", stateName: "Sokoto State" },
+      { stateCode: "TA", stateName: "Taraba State" },
+      { stateCode: "YO", stateName: "Yobe State" },
+      { stateCode: "ZA", stateName: "Zamfara State" },
+    ],
   },
-  "US": {
-    "countryCode": "US",
-    "countryName": "United States",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "Global / General"
-      },
-      {
-        "stateCode": "AL",
-        "stateName": "Alabama"
-      },
-      {
-        "stateCode": "AK",
-        "stateName": "Alaska"
-      },
-      {
-        "stateCode": "AZ",
-        "stateName": "Arizona"
-      },
-      {
-        "stateCode": "AR",
-        "stateName": "Arkansas"
-      },
-      {
-        "stateCode": "CA",
-        "stateName": "California"
-      },
-      {
-        "stateCode": "CO",
-        "stateName": "Colorado"
-      },
-      {
-        "stateCode": "CT",
-        "stateName": "Connecticut"
-      },
-      {
-        "stateCode": "DE",
-        "stateName": "Delaware"
-      },
-      {
-        "stateCode": "DC",
-        "stateName": "District of Columbia"
-      },
-      {
-        "stateCode": "FL",
-        "stateName": "Florida"
-      },
-      {
-        "stateCode": "GA",
-        "stateName": "Georgia"
-      },
-      {
-        "stateCode": "HI",
-        "stateName": "Hawaii"
-      },
-      {
-        "stateCode": "ID",
-        "stateName": "Idaho"
-      },
-      {
-        "stateCode": "IL",
-        "stateName": "Illinois"
-      },
-      {
-        "stateCode": "IN",
-        "stateName": "Indiana"
-      },
-      {
-        "stateCode": "IA",
-        "stateName": "Iowa"
-      },
-      {
-        "stateCode": "KS",
-        "stateName": "Kansas"
-      },
-      {
-        "stateCode": "KY",
-        "stateName": "Kentucky"
-      },
-      {
-        "stateCode": "LA",
-        "stateName": "Louisiana"
-      },
-      {
-        "stateCode": "ME",
-        "stateName": "Maine"
-      },
-      {
-        "stateCode": "MD",
-        "stateName": "Maryland"
-      },
-      {
-        "stateCode": "MA",
-        "stateName": "Massachusetts"
-      },
-      {
-        "stateCode": "MI",
-        "stateName": "Michigan"
-      },
-      {
-        "stateCode": "MN",
-        "stateName": "Minnesota"
-      },
-      {
-        "stateCode": "MS",
-        "stateName": "Mississippi"
-      },
-      {
-        "stateCode": "MO",
-        "stateName": "Missouri"
-      },
-      {
-        "stateCode": "MT",
-        "stateName": "Montana"
-      },
-      {
-        "stateCode": "NE",
-        "stateName": "Nebraska"
-      },
-      {
-        "stateCode": "NV",
-        "stateName": "Nevada"
-      },
-      {
-        "stateCode": "NH",
-        "stateName": "New Hampshire"
-      },
-      {
-        "stateCode": "NJ",
-        "stateName": "New Jersey"
-      },
-      {
-        "stateCode": "NM",
-        "stateName": "New Mexico"
-      },
-      {
-        "stateCode": "NY",
-        "stateName": "New York"
-      },
-      {
-        "stateCode": "NC",
-        "stateName": "North Carolina"
-      },
-      {
-        "stateCode": "ND",
-        "stateName": "North Dakota"
-      },
-      {
-        "stateCode": "OH",
-        "stateName": "Ohio"
-      },
-      {
-        "stateCode": "OK",
-        "stateName": "Oklahoma"
-      },
-      {
-        "stateCode": "OR",
-        "stateName": "Oregon"
-      },
-      {
-        "stateCode": "PA",
-        "stateName": "Pennsylvania"
-      },
-      {
-        "stateCode": "RI",
-        "stateName": "Rhode Island"
-      },
-      {
-        "stateCode": "SC",
-        "stateName": "South Carolina"
-      },
-      {
-        "stateCode": "SD",
-        "stateName": "South Dakota"
-      },
-      {
-        "stateCode": "TN",
-        "stateName": "Tennessee"
-      },
-      {
-        "stateCode": "TX",
-        "stateName": "Texas"
-      },
-      {
-        "stateCode": "UT",
-        "stateName": "Utah"
-      },
-      {
-        "stateCode": "VT",
-        "stateName": "Vermont"
-      },
-      {
-        "stateCode": "VA",
-        "stateName": "Virginia"
-      },
-      {
-        "stateCode": "WA",
-        "stateName": "Washington"
-      },
-      {
-        "stateCode": "WV",
-        "stateName": "West Virginia"
-      },
-      {
-        "stateCode": "WI",
-        "stateName": "Wisconsin"
-      },
-      {
-        "stateCode": "WY",
-        "stateName": "Wyoming"
-      }
-    ]
+  US: {
+    countryCode: "US",
+    countryName: "United States",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "CA", stateName: "California" },
+      { stateCode: "NY", stateName: "New York" },
+      { stateCode: "TX", stateName: "Texas" },
+      { stateCode: "FL", stateName: "Florida" },
+      { stateCode: "IL", stateName: "Illinois" },
+      { stateCode: "GA", stateName: "Georgia" },
+      { stateCode: "WA", stateName: "Washington" },
+      { stateCode: "PA", stateName: "Pennsylvania" },
+      { stateCode: "OH", stateName: "Ohio" },
+      { stateCode: "NC", stateName: "North Carolina" },
+      { stateCode: "NJ", stateName: "New Jersey" },
+      { stateCode: "MA", stateName: "Massachusetts" },
+      { stateCode: "AZ", stateName: "Arizona" },
+      { stateCode: "CO", stateName: "Colorado" },
+      { stateCode: "MD", stateName: "Maryland" },
+      { stateCode: "MN", stateName: "Minnesota" },
+      { stateCode: "VA", stateName: "Virginia" },
+    ],
   },
-  "GH": {
-    "countryCode": "GH",
-    "countryName": "Ghana",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "AH",
-        "stateName": "Ashanti Region"
-      },
-      {
-        "stateCode": "BA",
-        "stateName": "Bono Region"
-      },
-      {
-        "stateCode": "BE",
-        "stateName": "Bono East Region"
-      },
-      {
-        "stateCode": "AF",
-        "stateName": "Ahafo Region"
-      },
-      {
-        "stateCode": "CP",
-        "stateName": "Central Region"
-      },
-      {
-        "stateCode": "EP",
-        "stateName": "Eastern Region"
-      },
-      {
-        "stateCode": "AA",
-        "stateName": "Greater Accra Region"
-      },
-      {
-        "stateCode": "NE",
-        "stateName": "North East Region"
-      },
-      {
-        "stateCode": "NP",
-        "stateName": "Northern Region"
-      },
-      {
-        "stateCode": "OT",
-        "stateName": "Oti Region"
-      },
-      {
-        "stateCode": "SV",
-        "stateName": "Savannah Region"
-      },
-      {
-        "stateCode": "UE",
-        "stateName": "Upper East Region"
-      },
-      {
-        "stateCode": "UW",
-        "stateName": "Upper West Region"
-      },
-      {
-        "stateCode": "TV",
-        "stateName": "Volta Region"
-      },
-      {
-        "stateCode": "WP",
-        "stateName": "Western Region"
-      },
-      {
-        "stateCode": "WN",
-        "stateName": "Western North Region"
-      }
-    ]
+  GH: {
+    countryCode: "GH",
+    countryName: "Ghana",
+    regions: [
+      { stateCode: "AA", stateName: "Greater Accra Region" },
+      { stateCode: "AH", stateName: "Ashanti Region" },
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "WP", stateName: "Western Region" },
+      { stateCode: "WNR", stateName: "Western North Region" },
+      { stateCode: "CP", stateName: "Central Region" },
+      { stateCode: "ER", stateName: "Eastern Region" },
+      { stateCode: "VR", stateName: "Volta Region" },
+      { stateCode: "OR", stateName: "Oti Region" },
+      { stateCode: "BR", stateName: "Bono Region" },
+      { stateCode: "BE", stateName: "Bono East Region" },
+      { stateCode: "AF", stateName: "Ahafo Region" },
+      { stateCode: "NR", stateName: "Northern Region" },
+      { stateCode: "SR", stateName: "Savannah Region" },
+      { stateCode: "NER", stateName: "North East Region" },
+      { stateCode: "UE", stateName: "Upper East Region" },
+      { stateCode: "UW", stateName: "Upper West Region" },
+    ],
   },
-  "KE": {
-    "countryCode": "KE",
-    "countryName": "Kenya",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "01",
-        "stateName": "Baringo"
-      },
-      {
-        "stateCode": "02",
-        "stateName": "Bomet"
-      },
-      {
-        "stateCode": "03",
-        "stateName": "Bungoma"
-      },
-      {
-        "stateCode": "04",
-        "stateName": "Busia"
-      },
-      {
-        "stateCode": "05",
-        "stateName": "Elgeyo-Marakwet"
-      },
-      {
-        "stateCode": "06",
-        "stateName": "Embu"
-      },
-      {
-        "stateCode": "07",
-        "stateName": "Garissa"
-      },
-      {
-        "stateCode": "08",
-        "stateName": "Homa Bay"
-      },
-      {
-        "stateCode": "09",
-        "stateName": "Isiolo"
-      },
-      {
-        "stateCode": "10",
-        "stateName": "Kajiado"
-      },
-      {
-        "stateCode": "11",
-        "stateName": "Kakamega"
-      },
-      {
-        "stateCode": "12",
-        "stateName": "Kericho"
-      },
-      {
-        "stateCode": "13",
-        "stateName": "Kiambu"
-      },
-      {
-        "stateCode": "14",
-        "stateName": "Kilifi"
-      },
-      {
-        "stateCode": "15",
-        "stateName": "Kirinyaga"
-      },
-      {
-        "stateCode": "16",
-        "stateName": "Kisii"
-      },
-      {
-        "stateCode": "17",
-        "stateName": "Kisumu"
-      },
-      {
-        "stateCode": "18",
-        "stateName": "Kitui"
-      },
-      {
-        "stateCode": "19",
-        "stateName": "Kwale"
-      },
-      {
-        "stateCode": "20",
-        "stateName": "Laikipia"
-      },
-      {
-        "stateCode": "21",
-        "stateName": "Lamu"
-      },
-      {
-        "stateCode": "22",
-        "stateName": "Machakos"
-      },
-      {
-        "stateCode": "23",
-        "stateName": "Makueni"
-      },
-      {
-        "stateCode": "24",
-        "stateName": "Mandera"
-      },
-      {
-        "stateCode": "25",
-        "stateName": "Marsabit"
-      },
-      {
-        "stateCode": "26",
-        "stateName": "Meru"
-      },
-      {
-        "stateCode": "27",
-        "stateName": "Migori"
-      },
-      {
-        "stateCode": "28",
-        "stateName": "Mombasa"
-      },
-      {
-        "stateCode": "29",
-        "stateName": "Murang'a"
-      },
-      {
-        "stateCode": "30",
-        "stateName": "Nairobi"
-      },
-      {
-        "stateCode": "31",
-        "stateName": "Nakuru"
-      },
-      {
-        "stateCode": "32",
-        "stateName": "Nandi"
-      },
-      {
-        "stateCode": "33",
-        "stateName": "Narok"
-      },
-      {
-        "stateCode": "34",
-        "stateName": "Nyamira"
-      },
-      {
-        "stateCode": "35",
-        "stateName": "Nyandarua"
-      },
-      {
-        "stateCode": "36",
-        "stateName": "Nyeri"
-      },
-      {
-        "stateCode": "37",
-        "stateName": "Samburu"
-      },
-      {
-        "stateCode": "38",
-        "stateName": "Siaya"
-      },
-      {
-        "stateCode": "39",
-        "stateName": "Taita-Taveta"
-      },
-      {
-        "stateCode": "40",
-        "stateName": "Tana River"
-      },
-      {
-        "stateCode": "41",
-        "stateName": "Tharaka-Nithi"
-      },
-      {
-        "stateCode": "42",
-        "stateName": "Trans Nzoia"
-      },
-      {
-        "stateCode": "43",
-        "stateName": "Turkana"
-      },
-      {
-        "stateCode": "44",
-        "stateName": "Uasin Gishu"
-      },
-      {
-        "stateCode": "45",
-        "stateName": "Vihiga"
-      },
-      {
-        "stateCode": "46",
-        "stateName": "Wajir"
-      },
-      {
-        "stateCode": "47",
-        "stateName": "West Pokot"
-      }
-    ]
+  KE: {
+    countryCode: "KE",
+    countryName: "Kenya",
+    regions: [
+      { stateCode: "30", stateName: "Nairobi County" },
+      { stateCode: "21", stateName: "Mombasa County" },
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "32", stateName: "Nakuru County" },
+      { stateCode: "42", stateName: "Kisumu County" },
+      { stateCode: "07", stateName: "Kiambu County" },
+      { stateCode: "27", stateName: "Uasin Gishu County" },
+      { stateCode: "19", stateName: "Nyeri County" },
+      { stateCode: "16", stateName: "Machakos County" },
+      { stateCode: "03", stateName: "Kilifi County" },
+    ],
   },
-  "ZA": {
-    "countryCode": "ZA",
-    "countryName": "South Africa",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "EC",
-        "stateName": "Eastern Cape"
-      },
-      {
-        "stateCode": "FS",
-        "stateName": "Free State"
-      },
-      {
-        "stateCode": "GP",
-        "stateName": "Gauteng"
-      },
-      {
-        "stateCode": "KZN",
-        "stateName": "KwaZulu-Natal"
-      },
-      {
-        "stateCode": "LP",
-        "stateName": "Limpopo"
-      },
-      {
-        "stateCode": "MP",
-        "stateName": "Mpumalanga"
-      },
-      {
-        "stateCode": "NC",
-        "stateName": "Northern Cape"
-      },
-      {
-        "stateCode": "NW",
-        "stateName": "North West"
-      },
-      {
-        "stateCode": "WC",
-        "stateName": "Western Cape"
-      }
-    ]
+  ZA: {
+    countryCode: "ZA",
+    countryName: "South Africa",
+    regions: [
+      { stateCode: "GP", stateName: "Gauteng Province" },
+      { stateCode: "WC", stateName: "Western Cape Province" },
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "KZN", stateName: "KwaZulu-Natal Province" },
+      { stateCode: "EC", stateName: "Eastern Cape Province" },
+      { stateCode: "FS", stateName: "Free State Province" },
+      { stateCode: "LP", stateName: "Limpopo Province" },
+      { stateCode: "MP", stateName: "Mpumalanga Province" },
+      { stateCode: "NW", stateName: "North West Province" },
+      { stateCode: "NC", stateName: "Northern Cape Province" },
+    ],
   },
-  "GB": {
-    "countryCode": "GB",
-    "countryName": "United Kingdom",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "ENG",
-        "stateName": "England"
-      },
-      {
-        "stateCode": "SCT",
-        "stateName": "Scotland"
-      },
-      {
-        "stateCode": "WLS",
-        "stateName": "Wales"
-      },
-      {
-        "stateCode": "NIR",
-        "stateName": "Northern Ireland"
-      },
-      {
-        "stateCode": "LND",
-        "stateName": "Greater London"
-      },
-      {
-        "stateCode": "SE",
-        "stateName": "South East England"
-      },
-      {
-        "stateCode": "SW",
-        "stateName": "South West England"
-      },
-      {
-        "stateCode": "EE",
-        "stateName": "East of England"
-      },
-      {
-        "stateCode": "WM",
-        "stateName": "West Midlands"
-      },
-      {
-        "stateCode": "EM",
-        "stateName": "East Midlands"
-      },
-      {
-        "stateCode": "YH",
-        "stateName": "Yorkshire and the Humber"
-      },
-      {
-        "stateCode": "NW",
-        "stateName": "North West England"
-      },
-      {
-        "stateCode": "NE",
-        "stateName": "North East England"
-      }
-    ]
+  GB: {
+    countryCode: "GB",
+    countryName: "United Kingdom",
+    regions: [
+      { stateCode: "LND", stateName: "London Core" },
+      { stateCode: "MAN", stateName: "Greater Manchester" },
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "BHM", stateName: "Birmingham & West Midlands" },
+      { stateCode: "LIV", stateName: "Liverpool & Merseyside" },
+      { stateCode: "LDS", stateName: "Leeds & West Yorkshire" },
+      { stateCode: "BRS", stateName: "Bristol & South West" },
+      { stateCode: "SCT", stateName: "Scotland (Edinburgh & Glasgow)" },
+      { stateCode: "WLS", stateName: "Wales (Cardiff)" },
+      { stateCode: "NIR", stateName: "Northern Ireland (Belfast)" },
+    ],
   },
-  "DE": {
-    "countryCode": "DE",
-    "countryName": "Germany",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "BW",
-        "stateName": "Baden-Wurttemberg"
-      },
-      {
-        "stateCode": "BY",
-        "stateName": "Bavaria"
-      },
-      {
-        "stateCode": "BE",
-        "stateName": "Berlin"
-      },
-      {
-        "stateCode": "BB",
-        "stateName": "Brandenburg"
-      },
-      {
-        "stateCode": "HB",
-        "stateName": "Bremen"
-      },
-      {
-        "stateCode": "HH",
-        "stateName": "Hamburg"
-      },
-      {
-        "stateCode": "HE",
-        "stateName": "Hesse"
-      },
-      {
-        "stateCode": "MV",
-        "stateName": "Mecklenburg-Vorpommern"
-      },
-      {
-        "stateCode": "NI",
-        "stateName": "Lower Saxony"
-      },
-      {
-        "stateCode": "NW",
-        "stateName": "North Rhine-Westphalia"
-      },
-      {
-        "stateCode": "RP",
-        "stateName": "Rhineland-Palatinate"
-      },
-      {
-        "stateCode": "SL",
-        "stateName": "Saarland"
-      },
-      {
-        "stateCode": "SN",
-        "stateName": "Saxony"
-      },
-      {
-        "stateCode": "ST",
-        "stateName": "Saxony-Anhalt"
-      },
-      {
-        "stateCode": "SH",
-        "stateName": "Schleswig-Holstein"
-      },
-      {
-        "stateCode": "TH",
-        "stateName": "Thuringia"
-      }
-    ]
+  DE: {
+    countryCode: "DE",
+    countryName: "Germany",
+    regions: [
+      { stateCode: "BE", stateName: "Berlin" },
+      { stateCode: "BY", stateName: "Bavaria" },
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "HH", stateName: "Hamburg" },
+      { stateCode: "NW", stateName: "North Rhine-Westphalia" },
+      { stateCode: "BW", stateName: "Baden-Wurttemberg" },
+      { stateCode: "HE", stateName: "Hesse" },
+      { stateCode: "NI", stateName: "Lower Saxony" },
+      { stateCode: "SN", stateName: "Saxony" },
+    ],
   },
-  "CA": {
-    "countryCode": "CA",
-    "countryName": "Canada",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "AB",
-        "stateName": "Alberta"
-      },
-      {
-        "stateCode": "BC",
-        "stateName": "British Columbia"
-      },
-      {
-        "stateCode": "MB",
-        "stateName": "Manitoba"
-      },
-      {
-        "stateCode": "NB",
-        "stateName": "New Brunswick"
-      },
-      {
-        "stateCode": "NL",
-        "stateName": "Newfoundland and Labrador"
-      },
-      {
-        "stateCode": "NS",
-        "stateName": "Nova Scotia"
-      },
-      {
-        "stateCode": "ON",
-        "stateName": "Ontario"
-      },
-      {
-        "stateCode": "PE",
-        "stateName": "Prince Edward Island"
-      },
-      {
-        "stateCode": "QC",
-        "stateName": "Quebec"
-      },
-      {
-        "stateCode": "SK",
-        "stateName": "Saskatchewan"
-      },
-      {
-        "stateCode": "NT",
-        "stateName": "Northwest Territories"
-      },
-      {
-        "stateCode": "NU",
-        "stateName": "Nunavut"
-      },
-      {
-        "stateCode": "YT",
-        "stateName": "Yukon"
-      }
-    ]
+  CA: {
+    countryCode: "CA",
+    countryName: "Canada",
+    regions: [
+      { stateCode: "ON", stateName: "Ontario" },
+      { stateCode: "BC", stateName: "British Columbia" },
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "QC", stateName: "Quebec" },
+      { stateCode: "AB", stateName: "Alberta" },
+      { stateCode: "MB", stateName: "Manitoba" },
+      { stateCode: "SK", stateName: "Saskatchewan" },
+      { stateCode: "NS", stateName: "Nova Scotia" },
+      { stateCode: "NB", stateName: "New Brunswick" },
+    ],
   },
-  "BR": {
-    "countryCode": "BR",
-    "countryName": "Brazil",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "AC",
-        "stateName": "Acre"
-      },
-      {
-        "stateCode": "AL",
-        "stateName": "Alagoas"
-      },
-      {
-        "stateCode": "AP",
-        "stateName": "Amapa"
-      },
-      {
-        "stateCode": "AM",
-        "stateName": "Amazonas"
-      },
-      {
-        "stateCode": "BA",
-        "stateName": "Bahia"
-      },
-      {
-        "stateCode": "CE",
-        "stateName": "Ceara"
-      },
-      {
-        "stateCode": "DF",
-        "stateName": "Distrito Federal"
-      },
-      {
-        "stateCode": "ES",
-        "stateName": "Espirito Santo"
-      },
-      {
-        "stateCode": "GO",
-        "stateName": "Goias"
-      },
-      {
-        "stateCode": "MA",
-        "stateName": "Maranhao"
-      },
-      {
-        "stateCode": "MT",
-        "stateName": "Mato Grosso"
-      },
-      {
-        "stateCode": "MS",
-        "stateName": "Mato Grosso do Sul"
-      },
-      {
-        "stateCode": "MG",
-        "stateName": "Minas Gerais"
-      },
-      {
-        "stateCode": "PA",
-        "stateName": "Para"
-      },
-      {
-        "stateCode": "PB",
-        "stateName": "Paraiba"
-      },
-      {
-        "stateCode": "PR",
-        "stateName": "Parana"
-      },
-      {
-        "stateCode": "PE",
-        "stateName": "Pernambuco"
-      },
-      {
-        "stateCode": "PI",
-        "stateName": "Piaui"
-      },
-      {
-        "stateCode": "RJ",
-        "stateName": "Rio de Janeiro"
-      },
-      {
-        "stateCode": "RN",
-        "stateName": "Rio Grande do Norte"
-      },
-      {
-        "stateCode": "RS",
-        "stateName": "Rio Grande do Sul"
-      },
-      {
-        "stateCode": "RO",
-        "stateName": "Rondonia"
-      },
-      {
-        "stateCode": "RR",
-        "stateName": "Roraima"
-      },
-      {
-        "stateCode": "SC",
-        "stateName": "Santa Catarina"
-      },
-      {
-        "stateCode": "SP",
-        "stateName": "Sao Paulo"
-      },
-      {
-        "stateCode": "SE",
-        "stateName": "Sergipe"
-      },
-      {
-        "stateCode": "TO",
-        "stateName": "Tocantins"
-      }
-    ]
+  BR: {
+    countryCode: "BR",
+    countryName: "Brazil",
+    regions: [
+      { stateCode: "SP", stateName: "Sao Paulo" },
+      { stateCode: "RJ", stateName: "Rio de Janeiro" },
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "MG", stateName: "Minas Gerais" },
+      { stateCode: "BA", stateName: "Bahia" },
+      { stateCode: "PR", stateName: "Parana" },
+      { stateCode: "RS", stateName: "Rio Grande do Sul" },
+      { stateCode: "PE", stateName: "Pernambuco" },
+      { stateCode: "DF", stateName: "Distrito Federal (Brasilia)" },
+    ],
   },
-  "IN": {
-    "countryCode": "IN",
-    "countryName": "India",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "AP",
-        "stateName": "Andhra Pradesh"
-      },
-      {
-        "stateCode": "AR",
-        "stateName": "Arunachal Pradesh"
-      },
-      {
-        "stateCode": "AS",
-        "stateName": "Assam"
-      },
-      {
-        "stateCode": "BR",
-        "stateName": "Bihar"
-      },
-      {
-        "stateCode": "CG",
-        "stateName": "Chhattisgarh"
-      },
-      {
-        "stateCode": "GA",
-        "stateName": "Goa"
-      },
-      {
-        "stateCode": "GJ",
-        "stateName": "Gujarat"
-      },
-      {
-        "stateCode": "HR",
-        "stateName": "Haryana"
-      },
-      {
-        "stateCode": "HP",
-        "stateName": "Himachal Pradesh"
-      },
-      {
-        "stateCode": "JH",
-        "stateName": "Jharkhand"
-      },
-      {
-        "stateCode": "KA",
-        "stateName": "Karnataka"
-      },
-      {
-        "stateCode": "KL",
-        "stateName": "Kerala"
-      },
-      {
-        "stateCode": "MP",
-        "stateName": "Madhya Pradesh"
-      },
-      {
-        "stateCode": "MH",
-        "stateName": "Maharashtra"
-      },
-      {
-        "stateCode": "MN",
-        "stateName": "Manipur"
-      },
-      {
-        "stateCode": "ML",
-        "stateName": "Meghalaya"
-      },
-      {
-        "stateCode": "MZ",
-        "stateName": "Mizoram"
-      },
-      {
-        "stateCode": "NL",
-        "stateName": "Nagaland"
-      },
-      {
-        "stateCode": "OD",
-        "stateName": "Odisha"
-      },
-      {
-        "stateCode": "PB",
-        "stateName": "Punjab"
-      },
-      {
-        "stateCode": "RJ",
-        "stateName": "Rajasthan"
-      },
-      {
-        "stateCode": "SK",
-        "stateName": "Sikkim"
-      },
-      {
-        "stateCode": "TN",
-        "stateName": "Tamil Nadu"
-      },
-      {
-        "stateCode": "TS",
-        "stateName": "Telangana"
-      },
-      {
-        "stateCode": "TR",
-        "stateName": "Tripura"
-      },
-      {
-        "stateCode": "UP",
-        "stateName": "Uttar Pradesh"
-      },
-      {
-        "stateCode": "UK",
-        "stateName": "Uttarakhand"
-      },
-      {
-        "stateCode": "WB",
-        "stateName": "West Bengal"
-      },
-      {
-        "stateCode": "AN",
-        "stateName": "Andaman and Nicobar Islands"
-      },
-      {
-        "stateCode": "CH",
-        "stateName": "Chandigarh"
-      },
-      {
-        "stateCode": "DN",
-        "stateName": "Dadra and Nagar Haveli and Daman and Diu"
-      },
-      {
-        "stateCode": "DL",
-        "stateName": "Delhi"
-      },
-      {
-        "stateCode": "JK",
-        "stateName": "Jammu and Kashmir"
-      },
-      {
-        "stateCode": "LA",
-        "stateName": "Ladakh"
-      },
-      {
-        "stateCode": "LD",
-        "stateName": "Lakshadweep"
-      },
-      {
-        "stateCode": "PY",
-        "stateName": "Puducherry"
-      }
-    ]
+  IN: {
+    countryCode: "IN",
+    countryName: "India",
+    regions: [
+      { stateCode: "MH", stateName: "Maharashtra" },
+      { stateCode: "DL", stateName: "Delhi Core" },
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "KA", stateName: "Karnataka" },
+      { stateCode: "TN", stateName: "Tamil Nadu" },
+      { stateCode: "TS", stateName: "Telangana" },
+      { stateCode: "GJ", stateName: "Gujarat" },
+      { stateCode: "UP", stateName: "Uttar Pradesh" },
+      { stateCode: "WB", stateName: "West Bengal" },
+      { stateCode: "RJ", stateName: "Rajasthan" },
+    ],
   },
-  "FR": {
-    "countryCode": "FR",
-    "countryName": "France",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "ARA",
-        "stateName": "Auvergne-Rhone-Alpes"
-      },
-      {
-        "stateCode": "BFC",
-        "stateName": "Bourgogne-Franche-Comte"
-      },
-      {
-        "stateCode": "BRE",
-        "stateName": "Brittany"
-      },
-      {
-        "stateCode": "CVL",
-        "stateName": "Centre-Val de Loire"
-      },
-      {
-        "stateCode": "COR",
-        "stateName": "Corsica"
-      },
-      {
-        "stateCode": "GES",
-        "stateName": "Grand Est"
-      },
-      {
-        "stateCode": "HDF",
-        "stateName": "Hauts-de-France"
-      },
-      {
-        "stateCode": "IDF",
-        "stateName": "Ile-de-France"
-      },
-      {
-        "stateCode": "NOR",
-        "stateName": "Normandy"
-      },
-      {
-        "stateCode": "NAQ",
-        "stateName": "Nouvelle-Aquitaine"
-      },
-      {
-        "stateCode": "OCC",
-        "stateName": "Occitanie"
-      },
-      {
-        "stateCode": "PDL",
-        "stateName": "Pays de la Loire"
-      },
-      {
-        "stateCode": "PAC",
-        "stateName": "Provence-Alpes-Cote d'Azur"
-      }
-    ]
+  RW: {
+    countryCode: "RW",
+    countryName: "Rwanda",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "KGL", stateName: "Kigali City" },
+      { stateCode: "EAST", stateName: "Eastern Province" },
+      { stateCode: "WEST", stateName: "Western Province" },
+      { stateCode: "NORTH", stateName: "Northern Province" },
+      { stateCode: "SOUTH", stateName: "Southern Province" },
+    ],
   },
-  "IT": {
-    "countryCode": "IT",
-    "countryName": "Italy",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "ABR",
-        "stateName": "Abruzzo"
-      },
-      {
-        "stateCode": "BAS",
-        "stateName": "Basilicata"
-      },
-      {
-        "stateCode": "CAL",
-        "stateName": "Calabria"
-      },
-      {
-        "stateCode": "CAM",
-        "stateName": "Campania"
-      },
-      {
-        "stateCode": "EMR",
-        "stateName": "Emilia-Romagna"
-      },
-      {
-        "stateCode": "FVG",
-        "stateName": "Friuli-Venezia Giulia"
-      },
-      {
-        "stateCode": "LAZ",
-        "stateName": "Lazio"
-      },
-      {
-        "stateCode": "LIG",
-        "stateName": "Liguria"
-      },
-      {
-        "stateCode": "LOM",
-        "stateName": "Lombardy"
-      },
-      {
-        "stateCode": "MAR",
-        "stateName": "Marche"
-      },
-      {
-        "stateCode": "MOL",
-        "stateName": "Molise"
-      },
-      {
-        "stateCode": "PMN",
-        "stateName": "Piedmont"
-      },
-      {
-        "stateCode": "PUG",
-        "stateName": "Apulia"
-      },
-      {
-        "stateCode": "SAR",
-        "stateName": "Sardinia"
-      },
-      {
-        "stateCode": "SIC",
-        "stateName": "Sicily"
-      },
-      {
-        "stateCode": "TOS",
-        "stateName": "Tuscany"
-      },
-      {
-        "stateCode": "TAA",
-        "stateName": "Trentino-South Tyrol"
-      },
-      {
-        "stateCode": "UMB",
-        "stateName": "Umbria"
-      },
-      {
-        "stateCode": "VDA",
-        "stateName": "Aosta Valley"
-      },
-      {
-        "stateCode": "VEN",
-        "stateName": "Veneto"
-      }
-    ]
+  TZ: {
+    countryCode: "TZ",
+    countryName: "Tanzania",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "DAR", stateName: "Dar es Salaam Region" },
+      { stateCode: "ARU", stateName: "Arusha Region" },
+      { stateCode: "MWZ", stateName: "Mwanza Region" },
+      { stateCode: "DOD", stateName: "Dodoma Region" },
+      { stateCode: "KLM", stateName: "Kilimanjaro Region" },
+      { stateCode: "ZNZ", stateName: "Zanzibar Region" },
+    ],
   },
-  "ES": {
-    "countryCode": "ES",
-    "countryName": "Spain",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "AN",
-        "stateName": "Andalusia"
-      },
-      {
-        "stateCode": "AR",
-        "stateName": "Aragon"
-      },
-      {
-        "stateCode": "AS",
-        "stateName": "Asturias"
-      },
-      {
-        "stateCode": "CB",
-        "stateName": "Cantabria"
-      },
-      {
-        "stateCode": "CL",
-        "stateName": "Castilla y Leon"
-      },
-      {
-        "stateCode": "CM",
-        "stateName": "Castilla-La Mancha"
-      },
-      {
-        "stateCode": "CT",
-        "stateName": "Catalonia"
-      },
-      {
-        "stateCode": "EX",
-        "stateName": "Extremadura"
-      },
-      {
-        "stateCode": "GA",
-        "stateName": "Galicia"
-      },
-      {
-        "stateCode": "IB",
-        "stateName": "Balearic Islands"
-      },
-      {
-        "stateCode": "RI",
-        "stateName": "La Rioja"
-      },
-      {
-        "stateCode": "MD",
-        "stateName": "Madrid"
-      },
-      {
-        "stateCode": "MC",
-        "stateName": "Murcia"
-      },
-      {
-        "stateCode": "NC",
-        "stateName": "Navarre"
-      },
-      {
-        "stateCode": "PV",
-        "stateName": "Basque Country"
-      },
-      {
-        "stateCode": "VC",
-        "stateName": "Valencia"
-      },
-      {
-        "stateCode": "CN",
-        "stateName": "Canary Islands"
-      }
-    ]
+  UG: {
+    countryCode: "UG",
+    countryName: "Uganda",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "KLA", stateName: "Kampala District" },
+      { stateCode: "ENT", stateName: "Wakiso / Entebbe" },
+      { stateCode: "GUL", stateName: "Northern Region (Gulu)" },
+      { stateCode: "MBR", stateName: "Western Region (Mbarara)" },
+      { stateCode: "JIN", stateName: "Eastern Region (Jinja)" },
+    ],
   },
-  "AU": {
-    "countryCode": "AU",
-    "countryName": "Australia",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "NSW",
-        "stateName": "New South Wales"
-      },
-      {
-        "stateCode": "QLD",
-        "stateName": "Queensland"
-      },
-      {
-        "stateCode": "SA",
-        "stateName": "South Australia"
-      },
-      {
-        "stateCode": "TAS",
-        "stateName": "Tasmania"
-      },
-      {
-        "stateCode": "VIC",
-        "stateName": "Victoria"
-      },
-      {
-        "stateCode": "WA",
-        "stateName": "Western Australia"
-      },
-      {
-        "stateCode": "ACT",
-        "stateName": "Australian Capital Territory"
-      },
-      {
-        "stateCode": "NT",
-        "stateName": "Northern Territory"
-      }
-    ]
+  EG: {
+    countryCode: "EG",
+    countryName: "Egypt",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "CAI", stateName: "Cairo Governorate" },
+      { stateCode: "ALX", stateName: "Alexandria Governorate" },
+      { stateCode: "GZA", stateName: "Giza Governorate" },
+      { stateCode: "DKH", stateName: "Dakahlia Governorate" },
+      { stateCode: "LUX", stateName: "Luxor Governorate" },
+    ],
   },
-  "JP": {
-    "countryCode": "JP",
-    "countryName": "Japan",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "13",
-        "stateName": "Tokyo"
-      },
-      {
-        "stateCode": "27",
-        "stateName": "Osaka"
-      },
-      {
-        "stateCode": "01",
-        "stateName": "Hokkaido"
-      },
-      {
-        "stateCode": "14",
-        "stateName": "Kanagawa"
-      },
-      {
-        "stateCode": "23",
-        "stateName": "Aichi"
-      },
-      {
-        "stateCode": "26",
-        "stateName": "Kyoto"
-      },
-      {
-        "stateCode": "28",
-        "stateName": "Hyogo"
-      },
-      {
-        "stateCode": "40",
-        "stateName": "Fukuoka"
-      },
-      {
-        "stateCode": "34",
-        "stateName": "Hiroshima"
-      },
-      {
-        "stateCode": "04",
-        "stateName": "Miyagi"
-      },
-      {
-        "stateCode": "47",
-        "stateName": "Okinawa"
-      }
-    ]
+  MA: {
+    countryCode: "MA",
+    countryName: "Morocco",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "CAS", stateName: "Casablanca-Settat" },
+      { stateCode: "RAB", stateName: "Rabat-Sale-Kenitra" },
+      { stateCode: "MAR", stateName: "Marrakech-Safi" },
+      { stateCode: "FES", stateName: "Fes-Meknes" },
+      { stateCode: "TNG", stateName: "Tanger-Tetouan-Al Hoceima" },
+    ],
   },
-  "KR": {
-    "countryCode": "KR",
-    "countryName": "South Korea",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "11",
-        "stateName": "Seoul"
-      },
-      {
-        "stateCode": "26",
-        "stateName": "Busan"
-      },
-      {
-        "stateCode": "27",
-        "stateName": "Daegu"
-      },
-      {
-        "stateCode": "28",
-        "stateName": "Incheon"
-      },
-      {
-        "stateCode": "29",
-        "stateName": "Gwangju"
-      },
-      {
-        "stateCode": "30",
-        "stateName": "Daejeon"
-      },
-      {
-        "stateCode": "31",
-        "stateName": "Ulsan"
-      },
-      {
-        "stateCode": "41",
-        "stateName": "Gyeonggi"
-      },
-      {
-        "stateCode": "42",
-        "stateName": "Gangwon"
-      },
-      {
-        "stateCode": "43",
-        "stateName": "Chungbuk"
-      },
-      {
-        "stateCode": "44",
-        "stateName": "Chungnam"
-      },
-      {
-        "stateCode": "45",
-        "stateName": "Jeonbuk"
-      },
-      {
-        "stateCode": "46",
-        "stateName": "Jeonnam"
-      },
-      {
-        "stateCode": "47",
-        "stateName": "Gyeongbuk"
-      },
-      {
-        "stateCode": "48",
-        "stateName": "Gyeongnam"
-      },
-      {
-        "stateCode": "49",
-        "stateName": "Jeju"
-      }
-    ]
+  FR: {
+    countryCode: "FR",
+    countryName: "France",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "IDF", stateName: "Ile-de-France" },
+      { stateCode: "ARA", stateName: "Auvergne-Rhone-Alpes" },
+      { stateCode: "PAC", stateName: "Provence-Alpes-Cote d'Azur" },
+      { stateCode: "NAQ", stateName: "Nouvelle-Aquitaine" },
+      { stateCode: "OCC", stateName: "Occitanie" },
+      { stateCode: "BRE", stateName: "Brittany" },
+    ],
   },
-  "MX": {
-    "countryCode": "MX",
-    "countryName": "Mexico",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "AGU",
-        "stateName": "Aguascalientes"
-      },
-      {
-        "stateCode": "BCN",
-        "stateName": "Baja California"
-      },
-      {
-        "stateCode": "BCS",
-        "stateName": "Baja California Sur"
-      },
-      {
-        "stateCode": "CAM",
-        "stateName": "Campeche"
-      },
-      {
-        "stateCode": "CHP",
-        "stateName": "Chiapas"
-      },
-      {
-        "stateCode": "CHH",
-        "stateName": "Chihuahua"
-      },
-      {
-        "stateCode": "CMX",
-        "stateName": "Mexico City"
-      },
-      {
-        "stateCode": "COA",
-        "stateName": "Coahuila"
-      },
-      {
-        "stateCode": "COL",
-        "stateName": "Colima"
-      },
-      {
-        "stateCode": "DUR",
-        "stateName": "Durango"
-      },
-      {
-        "stateCode": "GUA",
-        "stateName": "Guanajuato"
-      },
-      {
-        "stateCode": "GRO",
-        "stateName": "Guerrero"
-      },
-      {
-        "stateCode": "HID",
-        "stateName": "Hidalgo"
-      },
-      {
-        "stateCode": "JAL",
-        "stateName": "Jalisco"
-      },
-      {
-        "stateCode": "MEX",
-        "stateName": "State of Mexico"
-      },
-      {
-        "stateCode": "MIC",
-        "stateName": "Michoacan"
-      },
-      {
-        "stateCode": "MOR",
-        "stateName": "Morelos"
-      },
-      {
-        "stateCode": "NAY",
-        "stateName": "Nayarit"
-      },
-      {
-        "stateCode": "NLE",
-        "stateName": "Nuevo Leon"
-      },
-      {
-        "stateCode": "OAX",
-        "stateName": "Oaxaca"
-      },
-      {
-        "stateCode": "PUE",
-        "stateName": "Puebla"
-      },
-      {
-        "stateCode": "QUE",
-        "stateName": "Queretaro"
-      },
-      {
-        "stateCode": "ROO",
-        "stateName": "Quintana Roo"
-      },
-      {
-        "stateCode": "SLP",
-        "stateName": "San Luis Potosi"
-      },
-      {
-        "stateCode": "SIN",
-        "stateName": "Sinaloa"
-      },
-      {
-        "stateCode": "SON",
-        "stateName": "Sonora"
-      },
-      {
-        "stateCode": "TAB",
-        "stateName": "Tabasco"
-      },
-      {
-        "stateCode": "TAM",
-        "stateName": "Tamaulipas"
-      },
-      {
-        "stateCode": "TLA",
-        "stateName": "Tlaxcala"
-      },
-      {
-        "stateCode": "VER",
-        "stateName": "Veracruz"
-      },
-      {
-        "stateCode": "YUC",
-        "stateName": "Yucatan"
-      },
-      {
-        "stateCode": "ZAC",
-        "stateName": "Zacatecas"
-      }
-    ]
+  ES: {
+    countryCode: "ES",
+    countryName: "Spain",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "MD", stateName: "Community of Madrid" },
+      { stateCode: "CT", stateName: "Catalonia" },
+      { stateCode: "AN", stateName: "Andalusia" },
+      { stateCode: "VC", stateName: "Valencian Community" },
+      { stateCode: "PV", stateName: "Basque Country" },
+      { stateCode: "GA", stateName: "Galicia" },
+    ],
   },
-  "AR": {
-    "countryCode": "AR",
-    "countryName": "Argentina",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "C",
-        "stateName": "Buenos Aires City"
-      },
-      {
-        "stateCode": "B",
-        "stateName": "Buenos Aires Province"
-      },
-      {
-        "stateCode": "S",
-        "stateName": "Santa Fe"
-      },
-      {
-        "stateCode": "X",
-        "stateName": "Cordoba"
-      },
-      {
-        "stateCode": "M",
-        "stateName": "Mendoza"
-      },
-      {
-        "stateCode": "T",
-        "stateName": "Tucuman"
-      },
-      {
-        "stateCode": "A",
-        "stateName": "Salta"
-      },
-      {
-        "stateCode": "E",
-        "stateName": "Entre Rios"
-      },
-      {
-        "stateCode": "H",
-        "stateName": "Chaco"
-      },
-      {
-        "stateCode": "N",
-        "stateName": "Misiones"
-      }
-    ]
+  IT: {
+    countryCode: "IT",
+    countryName: "Italy",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "LOM", stateName: "Lombardy" },
+      { stateCode: "LAZ", stateName: "Lazio" },
+      { stateCode: "CAM", stateName: "Campania" },
+      { stateCode: "PIE", stateName: "Piedmont" },
+      { stateCode: "VEN", stateName: "Veneto" },
+      { stateCode: "SIC", stateName: "Sicily" },
+    ],
   },
-  "EG": {
-    "countryCode": "EG",
-    "countryName": "Egypt",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "C",
-        "stateName": "Cairo"
-      },
-      {
-        "stateCode": "ALX",
-        "stateName": "Alexandria"
-      },
-      {
-        "stateCode": "GZ",
-        "stateName": "Giza"
-      },
-      {
-        "stateCode": "DK",
-        "stateName": "Dakahlia"
-      },
-      {
-        "stateCode": "SH",
-        "stateName": "Sharqia"
-      },
-      {
-        "stateCode": "KB",
-        "stateName": "Qalyubia"
-      },
-      {
-        "stateCode": "GH",
-        "stateName": "Gharbia"
-      },
-      {
-        "stateCode": "MN",
-        "stateName": "Menoufia"
-      },
-      {
-        "stateCode": "BH",
-        "stateName": "Beheira"
-      },
-      {
-        "stateCode": "IS",
-        "stateName": "Ismailia"
-      },
-      {
-        "stateCode": "PTS",
-        "stateName": "Port Said"
-      },
-      {
-        "stateCode": "S",
-        "stateName": "Suez"
-      },
-      {
-        "stateCode": "LX",
-        "stateName": "Luxor"
-      },
-      {
-        "stateCode": "ASN",
-        "stateName": "Aswan"
-      }
-    ]
+  AE: {
+    countryCode: "AE",
+    countryName: "United Arab Emirates",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "DXB", stateName: "Dubai Emirate" },
+      { stateCode: "AUH", stateName: "Abu Dhabi Emirate" },
+      { stateCode: "SHJ", stateName: "Sharjah Emirate" },
+      { stateCode: "AJM", stateName: "Ajman Emirate" },
+      { stateCode: "RAK", stateName: "Ras Al Khaimah" },
+    ],
   },
-  "MA": {
-    "countryCode": "MA",
-    "countryName": "Morocco",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "06",
-        "stateName": "Casablanca-Settat"
-      },
-      {
-        "stateCode": "04",
-        "stateName": "Rabat-Sale-Kenitra"
-      },
-      {
-        "stateCode": "07",
-        "stateName": "Marrakech-Safi"
-      },
-      {
-        "stateCode": "03",
-        "stateName": "Fes-Meknes"
-      },
-      {
-        "stateCode": "01",
-        "stateName": "Tanger-Tetouan-Al Hoceima"
-      },
-      {
-        "stateCode": "02",
-        "stateName": "Oriental"
-      },
-      {
-        "stateCode": "05",
-        "stateName": "Beni Mellal-Khenifra"
-      },
-      {
-        "stateCode": "08",
-        "stateName": "Draa-Tafilalet"
-      },
-      {
-        "stateCode": "09",
-        "stateName": "Souss-Massa"
-      },
-      {
-        "stateCode": "10",
-        "stateName": "Guelmim-Oued Noun"
-      },
-      {
-        "stateCode": "11",
-        "stateName": "Laayoune-Sakia El Hamra"
-      },
-      {
-        "stateCode": "12",
-        "stateName": "Dakhla-Oued Ed-Dahab"
-      }
-    ]
+  JP: {
+    countryCode: "JP",
+    countryName: "Japan",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "TYO", stateName: "Tokyo Metropolis" },
+      { stateCode: "OSA", stateName: "Osaka Prefecture" },
+      { stateCode: "AIC", stateName: "Aichi Prefecture" },
+      { stateCode: "KNG", stateName: "Kanagawa Prefecture" },
+      { stateCode: "HKD", stateName: "Hokkaido Prefecture" },
+      { stateCode: "FUK", stateName: "Fukuoka Prefecture" },
+    ],
   },
-  "TZ": {
-    "countryCode": "TZ",
-    "countryName": "Tanzania",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "01",
-        "stateName": "Arusha"
-      },
-      {
-        "stateCode": "02",
-        "stateName": "Dar es Salaam"
-      },
-      {
-        "stateCode": "03",
-        "stateName": "Dodoma"
-      },
-      {
-        "stateCode": "04",
-        "stateName": "Geita"
-      },
-      {
-        "stateCode": "05",
-        "stateName": "Iringa"
-      },
-      {
-        "stateCode": "06",
-        "stateName": "Kagera"
-      },
-      {
-        "stateCode": "08",
-        "stateName": "Kilimanjaro"
-      },
-      {
-        "stateCode": "12",
-        "stateName": "Mbeya"
-      },
-      {
-        "stateCode": "14",
-        "stateName": "Morogoro"
-      },
-      {
-        "stateCode": "15",
-        "stateName": "Mtwara"
-      },
-      {
-        "stateCode": "16",
-        "stateName": "Mwanza"
-      },
-      {
-        "stateCode": "19",
-        "stateName": "Pwani"
-      },
-      {
-        "stateCode": "24",
-        "stateName": "Tabora"
-      },
-      {
-        "stateCode": "25",
-        "stateName": "Tanga"
-      }
-    ]
+  KR: {
+    countryCode: "KR",
+    countryName: "South Korea",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "SEL", stateName: "Seoul Special City" },
+      { stateCode: "BUS", stateName: "Busan Metropolitan City" },
+      { stateCode: "ICN", stateName: "Incheon Metropolitan City" },
+      { stateCode: "GGD", stateName: "Gyeonggi Province" },
+      { stateCode: "DG", stateName: "Daegu Metropolitan City" },
+    ],
   },
-  "UG": {
-    "countryCode": "UG",
-    "countryName": "Uganda",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "C",
-        "stateName": "Central Region"
-      },
-      {
-        "stateCode": "E",
-        "stateName": "Eastern Region"
-      },
-      {
-        "stateCode": "N",
-        "stateName": "Northern Region"
-      },
-      {
-        "stateCode": "W",
-        "stateName": "Western Region"
-      },
-      {
-        "stateCode": "KLA",
-        "stateName": "Kampala"
-      },
-      {
-        "stateCode": "GUL",
-        "stateName": "Gulu"
-      },
-      {
-        "stateCode": "MBR",
-        "stateName": "Mbarara"
-      },
-      {
-        "stateCode": "JIN",
-        "stateName": "Jinja"
-      }
-    ]
+  AU: {
+    countryCode: "AU",
+    countryName: "Australia",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "NSW", stateName: "New South Wales" },
+      { stateCode: "VIC", stateName: "Victoria" },
+      { stateCode: "QLD", stateName: "Queensland" },
+      { stateCode: "WA", stateName: "Western Australia" },
+      { stateCode: "SA", stateName: "South Australia" },
+      { stateCode: "ACT", stateName: "Australian Capital Territory" },
+    ],
   },
-  "RW": {
-    "countryCode": "RW",
-    "countryName": "Rwanda",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "01",
-        "stateName": "Kigali"
-      },
-      {
-        "stateCode": "02",
-        "stateName": "Eastern Province"
-      },
-      {
-        "stateCode": "03",
-        "stateName": "Northern Province"
-      },
-      {
-        "stateCode": "04",
-        "stateName": "Southern Province"
-      },
-      {
-        "stateCode": "05",
-        "stateName": "Western Province"
-      }
-    ]
+  MX: {
+    countryCode: "MX",
+    countryName: "Mexico",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "CMX", stateName: "Ciudad de Mexico" },
+      { stateCode: "JAL", stateName: "Jalisco" },
+      { stateCode: "NLE", stateName: "Nuevo Leon" },
+      { stateCode: "MEX", stateName: "Estado de Mexico" },
+      { stateCode: "YUC", stateName: "Yucatan" },
+      { stateCode: "ROO", stateName: "Quintana Roo" },
+    ],
   },
-  "ET": {
-    "countryCode": "ET",
-    "countryName": "Ethiopia",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "AA",
-        "stateName": "Addis Ababa"
-      },
-      {
-        "stateCode": "OR",
-        "stateName": "Oromia"
-      },
-      {
-        "stateCode": "AM",
-        "stateName": "Amhara"
-      },
-      {
-        "stateCode": "TI",
-        "stateName": "Tigray"
-      },
-      {
-        "stateCode": "SM",
-        "stateName": "Somali"
-      },
-      {
-        "stateCode": "AF",
-        "stateName": "Afar"
-      },
-      {
-        "stateCode": "BE",
-        "stateName": "Benishangul-Gumuz"
-      },
-      {
-        "stateCode": "GA",
-        "stateName": "Gambela"
-      },
-      {
-        "stateCode": "HA",
-        "stateName": "Harari"
-      },
-      {
-        "stateCode": "DD",
-        "stateName": "Dire Dawa"
-      },
-      {
-        "stateCode": "SI",
-        "stateName": "Sidama"
-      }
-    ]
+  AR: {
+    countryCode: "AR",
+    countryName: "Argentina",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "BUE", stateName: "Buenos Aires" },
+      { stateCode: "CBA", stateName: "Cordoba" },
+      { stateCode: "SF", stateName: "Santa Fe" },
+      { stateCode: "MZA", stateName: "Mendoza" },
+      { stateCode: "SAL", stateName: "Salta" },
+    ],
   },
-  "AE": {
-    "countryCode": "AE",
-    "countryName": "United Arab Emirates",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "AZ",
-        "stateName": "Abu Dhabi"
-      },
-      {
-        "stateCode": "DU",
-        "stateName": "Dubai"
-      },
-      {
-        "stateCode": "SH",
-        "stateName": "Sharjah"
-      },
-      {
-        "stateCode": "AJ",
-        "stateName": "Ajman"
-      },
-      {
-        "stateCode": "UQ",
-        "stateName": "Umm Al Quwain"
-      },
-      {
-        "stateCode": "RK",
-        "stateName": "Ras Al Khaimah"
-      },
-      {
-        "stateCode": "FU",
-        "stateName": "Fujairah"
-      }
-    ]
-  },
-  "SA": {
-    "countryCode": "SA",
-    "countryName": "Saudi Arabia",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "01",
-        "stateName": "Riyadh"
-      },
-      {
-        "stateCode": "02",
-        "stateName": "Makkah"
-      },
-      {
-        "stateCode": "03",
-        "stateName": "Madinah"
-      },
-      {
-        "stateCode": "04",
-        "stateName": "Eastern Province"
-      },
-      {
-        "stateCode": "05",
-        "stateName": "Asir"
-      },
-      {
-        "stateCode": "06",
-        "stateName": "Tabuk"
-      },
-      {
-        "stateCode": "07",
-        "stateName": "Hail"
-      },
-      {
-        "stateCode": "08",
-        "stateName": "Northern Borders"
-      },
-      {
-        "stateCode": "09",
-        "stateName": "Jazan"
-      },
-      {
-        "stateCode": "10",
-        "stateName": "Najran"
-      },
-      {
-        "stateCode": "11",
-        "stateName": "Al Bahah"
-      },
-      {
-        "stateCode": "12",
-        "stateName": "Al Jawf"
-      },
-      {
-        "stateCode": "14",
-        "stateName": "Qassim"
-      }
-    ]
-  },
-  "ID": {
-    "countryCode": "ID",
-    "countryName": "Indonesia",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "JK",
-        "stateName": "Jakarta"
-      },
-      {
-        "stateCode": "JB",
-        "stateName": "West Java"
-      },
-      {
-        "stateCode": "JT",
-        "stateName": "Central Java"
-      },
-      {
-        "stateCode": "JI",
-        "stateName": "East Java"
-      },
-      {
-        "stateCode": "YO",
-        "stateName": "Yogyakarta"
-      },
-      {
-        "stateCode": "BT",
-        "stateName": "Banten"
-      },
-      {
-        "stateCode": "BA",
-        "stateName": "Bali"
-      },
-      {
-        "stateCode": "SU",
-        "stateName": "North Sumatra"
-      },
-      {
-        "stateCode": "KI",
-        "stateName": "East Kalimantan"
-      },
-      {
-        "stateCode": "SL",
-        "stateName": "South Sulawesi"
-      }
-    ]
-  },
-  "PH": {
-    "countryCode": "PH",
-    "countryName": "Philippines",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "00",
-        "stateName": "Metro Manila (NCR)"
-      },
-      {
-        "stateCode": "01",
-        "stateName": "Ilocos Region"
-      },
-      {
-        "stateCode": "02",
-        "stateName": "Cagayan Valley"
-      },
-      {
-        "stateCode": "03",
-        "stateName": "Central Luzon"
-      },
-      {
-        "stateCode": "4A",
-        "stateName": "Calabarzon"
-      },
-      {
-        "stateCode": "4B",
-        "stateName": "Mimaropa"
-      },
-      {
-        "stateCode": "05",
-        "stateName": "Bicol Region"
-      },
-      {
-        "stateCode": "06",
-        "stateName": "Western Visayas"
-      },
-      {
-        "stateCode": "07",
-        "stateName": "Central Visayas"
-      },
-      {
-        "stateCode": "08",
-        "stateName": "Eastern Visayas"
-      },
-      {
-        "stateCode": "11",
-        "stateName": "Davao Region"
-      },
-      {
-        "stateCode": "BAR",
-        "stateName": "Bangsamoro (BARMM)"
-      }
-    ]
-  },
-  "VN": {
-    "countryCode": "VN",
-    "countryName": "Vietnam",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "HN",
-        "stateName": "Hanoi"
-      },
-      {
-        "stateCode": "SG",
-        "stateName": "Ho Chi Minh City"
-      },
-      {
-        "stateCode": "DN",
-        "stateName": "Da Nang"
-      },
-      {
-        "stateCode": "HP",
-        "stateName": "Hai Phong"
-      },
-      {
-        "stateCode": "CT",
-        "stateName": "Can Tho"
-      },
-      {
-        "stateCode": "BD",
-        "stateName": "Binh Duong"
-      },
-      {
-        "stateCode": "KH",
-        "stateName": "Khanh Hoa"
-      },
-      {
-        "stateCode": "TH",
-        "stateName": "Thanh Hoa"
-      }
-    ]
-  },
-  "TH": {
-    "countryCode": "TH",
-    "countryName": "Thailand",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "10",
-        "stateName": "Bangkok"
-      },
-      {
-        "stateCode": "50",
-        "stateName": "Chiang Mai"
-      },
-      {
-        "stateCode": "20",
-        "stateName": "Chonburi"
-      },
-      {
-        "stateCode": "90",
-        "stateName": "Songkhla"
-      },
-      {
-        "stateCode": "40",
-        "stateName": "Khon Kaen"
-      },
-      {
-        "stateCode": "83",
-        "stateName": "Phuket"
-      }
-    ]
-  },
-  "MY": {
-    "countryCode": "MY",
-    "countryName": "Malaysia",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "14",
-        "stateName": "Kuala Lumpur"
-      },
-      {
-        "stateCode": "10",
-        "stateName": "Selangor"
-      },
-      {
-        "stateCode": "01",
-        "stateName": "Johor"
-      },
-      {
-        "stateCode": "07",
-        "stateName": "Penang"
-      },
-      {
-        "stateCode": "08",
-        "stateName": "Perak"
-      },
-      {
-        "stateCode": "12",
-        "stateName": "Sabah"
-      },
-      {
-        "stateCode": "13",
-        "stateName": "Sarawak"
-      },
-      {
-        "stateCode": "04",
-        "stateName": "Melaka"
-      },
-      {
-        "stateCode": "05",
-        "stateName": "Negeri Sembilan"
-      },
-      {
-        "stateCode": "06",
-        "stateName": "Pahang"
-      }
-    ]
-  },
-  "SG": {
-    "countryCode": "SG",
-    "countryName": "Singapore",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "01",
-        "stateName": "Central Singapore"
-      },
-      {
-        "stateCode": "02",
-        "stateName": "North East"
-      },
-      {
-        "stateCode": "03",
-        "stateName": "North West"
-      },
-      {
-        "stateCode": "04",
-        "stateName": "South East"
-      },
-      {
-        "stateCode": "05",
-        "stateName": "South West"
-      }
-    ]
-  },
-  "TR": {
-    "countryCode": "TR",
-    "countryName": "Turkey",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "34",
-        "stateName": "Istanbul"
-      },
-      {
-        "stateCode": "06",
-        "stateName": "Ankara"
-      },
-      {
-        "stateCode": "35",
-        "stateName": "Izmir"
-      },
-      {
-        "stateCode": "07",
-        "stateName": "Antalya"
-      },
-      {
-        "stateCode": "16",
-        "stateName": "Bursa"
-      },
-      {
-        "stateCode": "01",
-        "stateName": "Adana"
-      },
-      {
-        "stateCode": "42",
-        "stateName": "Konya"
-      },
-      {
-        "stateCode": "27",
-        "stateName": "Gaziantep"
-      }
-    ]
-  },
-  "PL": {
-    "countryCode": "PL",
-    "countryName": "Poland",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "MZ",
-        "stateName": "Masovian"
-      },
-      {
-        "stateCode": "SL",
-        "stateName": "Silesian"
-      },
-      {
-        "stateCode": "MA",
-        "stateName": "Lesser Poland"
-      },
-      {
-        "stateCode": "WP",
-        "stateName": "Greater Poland"
-      },
-      {
-        "stateCode": "DS",
-        "stateName": "Lower Silesian"
-      },
-      {
-        "stateCode": "PM",
-        "stateName": "Pomeranian"
-      },
-      {
-        "stateCode": "LD",
-        "stateName": "Lodz"
-      },
-      {
-        "stateCode": "ZP",
-        "stateName": "West Pomeranian"
-      }
-    ]
-  },
-  "NL": {
-    "countryCode": "NL",
-    "countryName": "Netherlands",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "NH",
-        "stateName": "North Holland"
-      },
-      {
-        "stateCode": "ZH",
-        "stateName": "South Holland"
-      },
-      {
-        "stateCode": "NB",
-        "stateName": "North Brabant"
-      },
-      {
-        "stateCode": "UT",
-        "stateName": "Utrecht"
-      },
-      {
-        "stateCode": "GE",
-        "stateName": "Gelderland"
-      },
-      {
-        "stateCode": "OV",
-        "stateName": "Overijssel"
-      },
-      {
-        "stateCode": "FR",
-        "stateName": "Friesland"
-      },
-      {
-        "stateCode": "GR",
-        "stateName": "Groningen"
-      },
-      {
-        "stateCode": "LI",
-        "stateName": "Limburg"
-      },
-      {
-        "stateCode": "DR",
-        "stateName": "Drenthe"
-      },
-      {
-        "stateCode": "FL",
-        "stateName": "Flevoland"
-      },
-      {
-        "stateCode": "ZE",
-        "stateName": "Zeeland"
-      }
-    ]
-  },
-  "SE": {
-    "countryCode": "SE",
-    "countryName": "Sweden",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "AB",
-        "stateName": "Stockholm"
-      },
-      {
-        "stateCode": "O",
-        "stateName": "Vastra Gotaland"
-      },
-      {
-        "stateCode": "M",
-        "stateName": "Skane"
-      },
-      {
-        "stateCode": "C",
-        "stateName": "Uppsala"
-      },
-      {
-        "stateCode": "E",
-        "stateName": "Ostergotland"
-      },
-      {
-        "stateCode": "AC",
-        "stateName": "Vasterbotten"
-      },
-      {
-        "stateCode": "BD",
-        "stateName": "Norrbotten"
-      }
-    ]
-  },
-  "NO": {
-    "countryCode": "NO",
-    "countryName": "Norway",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "03",
-        "stateName": "Oslo"
-      },
-      {
-        "stateCode": "46",
-        "stateName": "Vestland"
-      },
-      {
-        "stateCode": "50",
-        "stateName": "Trondelag"
-      },
-      {
-        "stateCode": "11",
-        "stateName": "Rogaland"
-      },
-      {
-        "stateCode": "31",
-        "stateName": "Ostfold"
-      },
-      {
-        "stateCode": "55",
-        "stateName": "Troms"
-      },
-      {
-        "stateCode": "56",
-        "stateName": "Finnmark"
-      }
-    ]
-  },
-  "CH": {
-    "countryCode": "CH",
-    "countryName": "Switzerland",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "ZH",
-        "stateName": "Zurich"
-      },
-      {
-        "stateCode": "BE",
-        "stateName": "Bern"
-      },
-      {
-        "stateCode": "GE",
-        "stateName": "Geneva"
-      },
-      {
-        "stateCode": "VD",
-        "stateName": "Vaud"
-      },
-      {
-        "stateCode": "BS",
-        "stateName": "Basel-Stadt"
-      },
-      {
-        "stateCode": "TI",
-        "stateName": "Ticino"
-      },
-      {
-        "stateCode": "LU",
-        "stateName": "Lucerne"
-      },
-      {
-        "stateCode": "SG",
-        "stateName": "St. Gallen"
-      }
-    ]
-  },
-  "PT": {
-    "countryCode": "PT",
-    "countryName": "Portugal",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "11",
-        "stateName": "Lisbon"
-      },
-      {
-        "stateCode": "13",
-        "stateName": "Porto"
-      },
-      {
-        "stateCode": "03",
-        "stateName": "Braga"
-      },
-      {
-        "stateCode": "06",
-        "stateName": "Coimbra"
-      },
-      {
-        "stateCode": "08",
-        "stateName": "Faro (Algarve)"
-      },
-      {
-        "stateCode": "14",
-        "stateName": "Santarem"
-      },
-      {
-        "stateCode": "15",
-        "stateName": "Setubal"
-      },
-      {
-        "stateCode": "30",
-        "stateName": "Madeira"
-      },
-      {
-        "stateCode": "20",
-        "stateName": "Azores"
-      }
-    ]
-  },
-  "IE": {
-    "countryCode": "IE",
-    "countryName": "Ireland",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "D",
-        "stateName": "Dublin"
-      },
-      {
-        "stateCode": "CO",
-        "stateName": "Cork"
-      },
-      {
-        "stateCode": "G",
-        "stateName": "Galway"
-      },
-      {
-        "stateCode": "L",
-        "stateName": "Limerick"
-      },
-      {
-        "stateCode": "W",
-        "stateName": "Waterford"
-      },
-      {
-        "stateCode": "MH",
-        "stateName": "Meath"
-      },
-      {
-        "stateCode": "KE",
-        "stateName": "Kildare"
-      }
-    ]
-  },
-  "BE": {
-    "countryCode": "BE",
-    "countryName": "Belgium",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "BRU",
-        "stateName": "Brussels-Capital"
-      },
-      {
-        "stateCode": "VLG",
-        "stateName": "Flanders"
-      },
-      {
-        "stateCode": "WAL",
-        "stateName": "Wallonia"
-      }
-    ]
-  },
-  "AT": {
-    "countryCode": "AT",
-    "countryName": "Austria",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "9",
-        "stateName": "Vienna"
-      },
-      {
-        "stateCode": "4",
-        "stateName": "Upper Austria"
-      },
-      {
-        "stateCode": "3",
-        "stateName": "Lower Austria"
-      },
-      {
-        "stateCode": "6",
-        "stateName": "Styria"
-      },
-      {
-        "stateCode": "7",
-        "stateName": "Tyrol"
-      },
-      {
-        "stateCode": "2",
-        "stateName": "Carinthia"
-      },
-      {
-        "stateCode": "5",
-        "stateName": "Salzburg"
-      },
-      {
-        "stateCode": "8",
-        "stateName": "Vorarlberg"
-      },
-      {
-        "stateCode": "1",
-        "stateName": "Burgenland"
-      }
-    ]
-  },
-  "CL": {
-    "countryCode": "CL",
-    "countryName": "Chile",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "RM",
-        "stateName": "Santiago Metropolitan"
-      },
-      {
-        "stateCode": "VS",
-        "stateName": "Valparaiso"
-      },
-      {
-        "stateCode": "BI",
-        "stateName": "Biobio"
-      },
-      {
-        "stateCode": "AR",
-        "stateName": "Araucania"
-      },
-      {
-        "stateCode": "AN",
-        "stateName": "Antofagasta"
-      },
-      {
-        "stateCode": "LL",
-        "stateName": "Los Lagos"
-      }
-    ]
-  },
-  "CO": {
-    "countryCode": "CO",
-    "countryName": "Colombia",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "DC",
-        "stateName": "Bogota D.C."
-      },
-      {
-        "stateCode": "ANT",
-        "stateName": "Antioquia"
-      },
-      {
-        "stateCode": "VAC",
-        "stateName": "Valle del Cauca"
-      },
-      {
-        "stateCode": "ATL",
-        "stateName": "Atlantico"
-      },
-      {
-        "stateCode": "SAN",
-        "stateName": "Santander"
-      },
-      {
-        "stateCode": "BOL",
-        "stateName": "Bolivar"
-      },
-      {
-        "stateCode": "CUN",
-        "stateName": "Cundinamarca"
-      }
-    ]
-  },
-  "PE": {
-    "countryCode": "PE",
-    "countryName": "Peru",
-    "regions": [
-      {
-        "stateCode": "GLOBAL",
-        "stateName": "National Corridor"
-      },
-      {
-        "stateCode": "LIM",
-        "stateName": "Lima"
-      },
-      {
-        "stateCode": "ARE",
-        "stateName": "Arequipa"
-      },
-      {
-        "stateCode": "LAL",
-        "stateName": "La Libertad"
-      },
-      {
-        "stateCode": "CUS",
-        "stateName": "Cusco"
-      },
-      {
-        "stateCode": "PIU",
-        "stateName": "Piura"
-      },
-      {
-        "stateCode": "LAM",
-        "stateName": "Lambayeque"
-      }
-    ]
-  }
 };
 
-function buildFallbackCountryEntry(countryCode, countryName = "") {
-  const cc = String(countryCode || "GL").toUpperCase().slice(0, 5);
-  const label = (countryName || cc).trim();
-  return {
-    countryCode: cc,
-    countryName: label,
-    regions: [
-      { stateCode: "GLOBAL", stateName: `${label} National Corridor` },
-      { stateCode: "REG1", stateName: `${label} North / Region 1` },
-      { stateCode": "REG2", stateName: `${label} South / Region 2` },
-      { stateCode: "REG3", stateName: `${label} East / Region 3` },
-      { stateCode: "REG4", stateName: `${label} West / Region 4` },
-      { stateCode: "CAP", stateName: `${label} Central / Metro` },
-    ],
-  };
-}
-
-function ensureCountryInCatalog(countryCode, countryName = "") {
-  const cc = String(countryCode || "NG").toUpperCase().slice(0, 5);
-  if (!NATION_STATE_CATALOG[cc]) {
-    NATION_STATE_CATALOG[cc] = buildFallbackCountryEntry(cc, countryName);
-  } else if (countryName && (!NATION_STATE_CATALOG[cc].countryName || NATION_STATE_CATALOG[cc].countryName === cc)) {
-    NATION_STATE_CATALOG[cc].countryName = countryName;
-  }
-  return NATION_STATE_CATALOG[cc];
-}
-
-function populateCountrySelector(selectedCode) {
-  const countrySel = document.getElementById("pilot-country-select");
-  if (!countrySel) return;
-  const targetCc = String(selectedCode || window.CDEngine?.geo?.countryCode || "NG").toUpperCase();
-  ensureCountryInCatalog(targetCc, window.CDEngine?.geo?.countryName || targetCc);
-
-  const entries = Object.values(NATION_STATE_CATALOG).sort((a, b) => {
-    if (a.countryCode === "NG") return -1;
-    if (b.countryCode === "NG") return 1;
-    return String(a.countryName).localeCompare(String(b.countryName));
-  });
-
-  countrySel.innerHTML = "";
-  entries.forEach((entry) => {
-    const opt = document.createElement("option");
-    opt.value = entry.countryCode;
-    opt.innerText = `${entry.countryName} (${entry.countryCode})`;
-    countrySel.appendChild(opt);
-  });
-  countrySel.value = NATION_STATE_CATALOG[targetCc] ? targetCc : "NG";
-}
-
-// 30 Base Enemy Profiles (cycled every 30 stages with edition labels & darkened shades)
 const BASE_ENEMY_PROFILES = [
   { slot: 1, escortName: "Ion Dart", vanguardName: "Relay Skiff", color: "#38bdf8", escortHull: "DART", vanguardHull: "SKIFF", fireMode: "SINGLE" },
   { slot: 2, escortName: "Slag Striker", vanguardName: "Cinder Pod", color: "#22d3ee", escortHull: "WEDGE", vanguardHull: "POD", fireMode: "SINGLE" },
@@ -3052,7 +438,6 @@ const BASE_ENEMY_PROFILES = [
   { slot: 30, escortName: "Dominion Dread", vanguardName: "Overlord Core", color: "#be123c", escortHull: "WEDGE", vanguardHull: "SPINNER", fireMode: "TWIN" },
 ];
 
-// 30 Base Boss Profiles (cycled every 30 stages with edition labels & darkened shades)
 const BASE_BOSS_ROSTER = [
   { slot: 1, name: "ORBITAL SCOUT", isMajor: false, hp: 230, color: "#38bdf8" },
   { slot: 2, name: "ASTEROID WARDEN", isMajor: false, hp: 310, color: "#22d3ee" },
@@ -3115,14 +500,11 @@ function getStageDescriptor(stageNum) {
   const slot = ((inCampaignStage - 1) % 30) + 1;
   const edition = getTierEditionLabel(cycleIndex + endlessLoop * 10);
   const shadeDepth = cycleIndex + endlessLoop * 4;
-
   const baseEnemy = BASE_ENEMY_PROFILES.find((e) => e.slot === slot) || BASE_ENEMY_PROFILES[0];
   const baseBoss = BASE_BOSS_ROSTER.find((b) => b.slot === slot) || BASE_BOSS_ROSTER[0];
-
   const isMajorBoss = Boolean(baseBoss.isMajor || slot % 6 === 0);
   const enemyColor = darkenHexColor(baseEnemy.color, shadeDepth);
   const bossColor = darkenHexColor(baseBoss.color, shadeDepth);
-
   const suffix = cycleIndex > 0 ? ` ${edition}` : "";
   return {
     stageNum: s,
@@ -3149,7 +531,6 @@ function getStageDescriptor(stageNum) {
 class RetroAudioSynth {
   constructor() {
     this.ctx = null;
-    this.lastLaserTime = 0;
   }
   init() {
     if (!this.ctx) {
@@ -3162,77 +543,70 @@ class RetroAudioSynth {
   }
   playLaser() {
     this.init();
-    if (!this.ctx || this.ctx.state !== "running") return;
-    const nowMs = performance.now();
-    if (nowMs - this.lastLaserTime < 95) return;
-    this.lastLaserTime = nowMs;
+    if (!this.ctx) return;
     try {
-      const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = "sawtooth";
-      osc.frequency.setValueAtTime(780, now);
-      osc.frequency.exponentialRampToValueAtTime(150, now + 0.065);
-      gain.gain.setValueAtTime(0.065, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+      osc.frequency.setValueAtTime(840, this.ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(140, this.ctx.currentTime + 0.09);
+      gain.gain.setValueAtTime(0.14, this.ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.09);
       osc.connect(gain);
       gain.connect(this.ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.07);
+      osc.start();
+      osc.stop(this.ctx.currentTime + 0.09);
     } catch (_) {}
   }
   playBlast() {
     this.init();
-    if (!this.ctx || this.ctx.state !== "running") return;
+    if (!this.ctx) return;
     try {
-      const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = "triangle";
-      osc.frequency.setValueAtTime(175, now);
-      osc.frequency.exponentialRampToValueAtTime(40, now + 0.16);
-      gain.gain.setValueAtTime(0.16, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.frequency.setValueAtTime(170, this.ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(42, this.ctx.currentTime + 0.18);
+      gain.gain.setValueAtTime(0.22, this.ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.18);
       osc.connect(gain);
       gain.connect(this.ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.17);
+      osc.start();
+      osc.stop(this.ctx.currentTime + 0.18);
     } catch (_) {}
   }
   playPowerup() {
     this.init();
-    if (!this.ctx || this.ctx.state !== "running") return;
+    if (!this.ctx) return;
     try {
-      const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = "sine";
-      osc.frequency.setValueAtTime(320, now);
-      osc.frequency.exponentialRampToValueAtTime(920, now + 0.18);
-      gain.gain.setValueAtTime(0.15, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      osc.frequency.setValueAtTime(300, this.ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(920, this.ctx.currentTime + 0.18);
+      gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.18);
       osc.connect(gain);
       gain.connect(this.ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.19);
+      osc.start();
+      osc.stop(this.ctx.currentTime + 0.18);
     } catch (_) {}
   }
   playCrash() {
     this.init();
-    if (!this.ctx || this.ctx.state !== "running") return;
+    if (!this.ctx) return;
     try {
-      const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = "sawtooth";
-      osc.frequency.setValueAtTime(190, now);
-      osc.frequency.exponentialRampToValueAtTime(26, now + 0.35);
-      gain.gain.setValueAtTime(0.22, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      osc.frequency.setValueAtTime(190, this.ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(24, this.ctx.currentTime + 0.45);
+      gain.gain.setValueAtTime(0.32, this.ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.45);
       osc.connect(gain);
       gain.connect(this.ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.36);
+      osc.start();
+      osc.stop(this.ctx.currentTime + 0.45);
     } catch (_) {}
   }
 }
@@ -3242,9 +616,12 @@ window.audioSynth = new RetroAudioSynth();
 const hasTelegramInitData = Boolean(window.Telegram?.WebApp?.initData);
 let userTelegramId = null;
 let userStarknetWalletAddress = null;
+let adsgramControllerInstance = null;
 
 function isValidUuid(val) {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(val || "").trim());
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    String(val || "").trim(),
+  );
 }
 
 function generateFallbackUuid() {
@@ -3270,7 +647,6 @@ function getBasePlayerHpForStage(stageNum) {
   const s = Math.max(1, Number(stageNum) || 1);
   const loopIndex = Math.floor((s - 1) / TOTAL_CAMPAIGN_STAGES);
   const inCampaign = ((s - 1) % TOTAL_CAMPAIGN_STAGES) + 1;
-
   if (inCampaign <= 2) {
     return 135 + inCampaign * 10 + loopIndex * 325;
   }
@@ -3335,13 +711,13 @@ function syncTelegramPilotWelcome() {
     const fullName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ").trim();
     const handle = tgUser.username ? `@${tgUser.username}` : "";
     window.CDEngine.user.username = handle || fullName || `Pilot_${tgUser.id}`;
-    window.CDEngine.user.displayLabel = fullName && handle
-      ? `${fullName} (${handle})`
-      : handle || fullName || `Pilot #${tgUser.id}`;
+    window.CDEngine.user.displayLabel =
+      fullName && handle
+        ? `${fullName} (${handle})`
+        : handle || fullName || `Pilot #${tgUser.id}`;
   } else if (!window.CDEngine.user.displayLabel) {
     window.CDEngine.user.displayLabel = window.CDEngine.user.username || "Pilot";
   }
-
   const welcomeEl = document.getElementById("pilot-welcome-tag");
   if (welcomeEl) {
     const label = window.CDEngine.user.displayLabel || "PILOT";
@@ -3364,28 +740,39 @@ function ensurePilotSessionId() {
   return window.CDEngine.user.id;
 }
 
-async function triggerAdSdkBeforeContinue(isRevive = false) {
+async function triggerAdSdkBeforeContinue(isRevive = false, eventId = "") {
+  const pilotId = ensurePilotSessionId();
   const monetagFn = window.show_12268390;
+
   if (typeof monetagFn === "function") {
     try {
-      const maybePromise = monetagFn();
+      const maybePromise = monetagFn({
+        ymid: pilotId,
+        requestVar: eventId || (isRevive ? "revive" : "pool"),
+      });
       if (maybePromise && typeof maybePromise.then === "function") {
         await Promise.race([
           maybePromise,
-          new Promise((resolve) => setTimeout(resolve, 6500)),
+          new Promise((_, reject) =>
+            setTimeout(() => reject(new Error("Monetag timeout")), 8000),
+          ),
         ]);
       }
-      return { shown: true, network: "MONETAG" };
+      return { shown: true, network: isRevive ? "MONETAG_REVIVE" : "MONETAG" };
     } catch (_) {}
   }
 
   if (window.Adsgram && typeof window.Adsgram.init === "function") {
     try {
-      const controller = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
-      if (controller && typeof controller.show === "function") {
+      if (!adsgramControllerInstance) {
+        adsgramControllerInstance = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
+      }
+      if (adsgramControllerInstance && typeof adsgramControllerInstance.show === "function") {
         await Promise.race([
-          controller.show(),
-          new Promise((resolve) => setTimeout(resolve, 6500)),
+          adsgramControllerInstance.show(),
+          new Promise((_, reject) =>
+            setTimeout(() => reject(new Error("AdsGram timeout")), 8000),
+          ),
         ]);
         return { shown: true, network: isRevive ? "ADSGRAM_REVIVE" : "ADSGRAM" };
       }
@@ -3398,7 +785,8 @@ async function triggerAdSdkBeforeContinue(isRevive = false) {
 class CDFlightEngine {
   constructor() {
     this.backendUrl = BACKEND_EDGE_URL;
-    this.supabase = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) || null;
+    this.supabase =
+      window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) || null;
     this.telegramBotUrl = TELEGRAM_BOT_URL;
     this.telegramWebAppUrl = TELEGRAM_WEB_APP_URL;
     this.network = STARKNET_NETWORK_ID;
@@ -3437,8 +825,7 @@ class CDFlightEngine {
 
   async syncLocationCatalog(countryCode) {
     const cc = (countryCode || this.geo.countryCode || "NG").toUpperCase();
-    const localEntry = ensureCountryInCatalog(cc, this.geo.countryName);
-    populateCountrySelector(cc);
+    const localEntry = NATION_STATE_CATALOG[cc];
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 3000);
@@ -3450,22 +837,19 @@ class CDFlightEngine {
       if (resp.ok) {
         const data = await resp.json();
         if (data?.countryCode) {
-          const apiCc = String(data.countryCode).toUpperCase().slice(0, 5);
-          const apiCn = data.countryName || localEntry.countryName || apiCc;
-          this.geo.countryCode = apiCc;
-          this.geo.countryName = apiCn;
-          const regions = Array.isArray(data.regions) && data.regions.length > 0
-            ? data.regions
-            : ensureCountryInCatalog(apiCc, apiCn).regions;
-          NATION_STATE_CATALOG[apiCc] = { countryCode: apiCc, countryName: apiCn, regions };
-          populateCountrySelector(apiCc);
-          populateStateRegionSelector(apiCc, regions);
+          this.geo.countryCode = data.countryCode;
+          this.geo.countryName = localEntry?.countryName || data.countryName || data.countryCode;
+          const regions =
+            localEntry && Array.isArray(localEntry.regions) && localEntry.regions.length > 0
+              ? localEntry.regions
+              : data.regions || [];
+          populateStateRegionSelector(data.countryCode, regions);
           return;
         }
       }
     } catch (_) {}
-
-    populateStateRegionSelector(localEntry.countryCode, localEntry.regions);
+    const fallback = localEntry || NATION_STATE_CATALOG.NG;
+    populateStateRegionSelector(fallback.countryCode, fallback.regions);
   }
 
   _applyLocalAdFallback(isSundayGrand, isRevive) {
@@ -3479,7 +863,10 @@ class CDFlightEngine {
         DAILY_POOL_TICKET_CAP,
         Number(this.user.dailyAdViews || 0) + 1,
       );
-      remainingDailyTickets = Math.max(0, DAILY_POOL_TICKET_CAP - this.user.dailyAdViews);
+      remainingDailyTickets = Math.max(
+        0,
+        DAILY_POOL_TICKET_CAP - this.user.dailyAdViews,
+      );
       userRegionalTickets += 1;
       userNationalTickets += 1;
     } else {
@@ -3491,14 +878,13 @@ class CDFlightEngine {
 
   async dispatchVerifiedAdReward(isSundayGrand = false, isRevive = false) {
     const pilotId = ensurePilotSessionId();
-    const sdkMeta = await triggerAdSdkBeforeContinue(isRevive);
     const eventId = `TMA-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    const sdkMeta = await triggerAdSdkBeforeContinue(isRevive, eventId);
     const adType = isRevive
       ? "RESPAWN_REVIVE"
       : isSundayGrand
-        ? "SUNDAY_WEEKLY"
-        : "DAILY_REGIONAL";
-
+      ? "SUNDAY_WEEKLY"
+      : "DAILY_REGIONAL";
     const payload = {
       event_id: eventId,
       user_id: pilotId,
@@ -3516,7 +902,7 @@ class CDFlightEngine {
 
     try {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 3500);
+      const timer = setTimeout(() => controller.abort(), 4500);
       const resp = await fetch(`${this.backendUrl}/api/v1/ads/verify-view`, {
         method: "POST",
         headers: {
@@ -3528,7 +914,6 @@ class CDFlightEngine {
         signal: controller.signal,
       });
       clearTimeout(timer);
-
       const result = await resp.json().catch(() => ({}));
       if (!resp.ok || result.error) {
         this._applyLocalAdFallback(isSundayGrand, isRevive);
@@ -3539,7 +924,10 @@ class CDFlightEngine {
         this.user.realMoneyWallet = result.real_money_wallet;
       } else if (isRevive && typeof result.player_revive_credit === "number") {
         this.user.realMoneyWallet = Number(
-          (Number(this.user.realMoneyWallet || 0) + Number(result.player_revive_credit)).toFixed(6),
+          (
+            Number(this.user.realMoneyWallet || 0) +
+            Number(result.player_revive_credit)
+          ).toFixed(6),
         );
       }
 
@@ -3549,7 +937,10 @@ class CDFlightEngine {
         } else {
           this.user.dailyAdViews = Number(this.user.dailyAdViews || 0) + 1;
         }
-        remainingDailyTickets = Math.max(0, DAILY_POOL_TICKET_CAP - this.user.dailyAdViews);
+        remainingDailyTickets = Math.max(
+          0,
+          DAILY_POOL_TICKET_CAP - this.user.dailyAdViews,
+        );
         userRegionalTickets += 1;
         userNationalTickets += 1;
       } else if (!isRevive && isSundayGrand) {
@@ -3598,7 +989,6 @@ class CDFlightEngine {
         return data;
       }
     } catch (_) {}
-
     return { success: true, message: "Starknet wallet bound for session." };
   }
 
@@ -3611,7 +1001,9 @@ class CDFlightEngine {
     const pilotId = ensurePilotSessionId();
 
     if (!Number.isFinite(numAmt) || numAmt < MIN_WITHDRAWAL_USD) {
-      throw new Error(`Minimum Starknet Mainnet withdrawal is $${MIN_WITHDRAWAL_USD.toFixed(2)}.`);
+      throw new Error(
+        `Minimum Starknet Mainnet withdrawal is $${MIN_WITHDRAWAL_USD.toFixed(2)}.`,
+      );
     }
     if (!/^0x[0-9a-f]{50,64}$/.test(walletAddr)) {
       throw new Error("Bind or enter a valid Starknet Mainnet wallet address first.");
@@ -3634,7 +1026,6 @@ class CDFlightEngine {
         starknet_address: walletAddr,
       }),
     });
-
     const data = await resp.json().catch(() => ({}));
     if (!resp.ok || !data.success) {
       throw new Error(data.error || "Starknet settlement failed.");
@@ -3643,7 +1034,10 @@ class CDFlightEngine {
     if (typeof data.remaining_balance === "number") {
       this.user.realMoneyWallet = data.remaining_balance;
     } else {
-      this.user.realMoneyWallet = Math.max(0, Number(this.user.realMoneyWallet || 0) - numAmt);
+      this.user.realMoneyWallet = Math.max(
+        0,
+        Number(this.user.realMoneyWallet || 0) - numAmt,
+      );
     }
     localStorage.setItem("cd_settled_usd_wallet", String(this.user.realMoneyWallet));
     syncWalletAndPoolHud();
@@ -3653,9 +1047,11 @@ class CDFlightEngine {
 
 window.CDEngine = new CDFlightEngine();
 
-/* ============================================================================
-   GAMEPLAY STATE (30,000 PTS PER STAGE, 300 STAGES + ENDLESS LOOP BEYOND 300)
-   ============================================================================ */
+/*
+ * ========================================================================
+ * GAMEPLAY STATE (30,000 PTS PER STAGE, 300 STAGES + ENDLESS LOOP BEYOND 300)
+ * ========================================================================
+ */
 let canvas = null;
 let ctx = null;
 let gameLoopId = null;
@@ -3710,7 +1106,7 @@ function refreshReviveButtonState() {
     return;
   }
   reviveBtn.disabled = false;
-  reviveBtn.innerText = "WATCH AD TO REVIVE (70% PILOT / 30% HOUSE)";
+  reviveBtn.innerText = "WATCH AD TO REVIVE";
 }
 
 function setupCanvas() {
@@ -3719,7 +1115,10 @@ function setupCanvas() {
   ctx = canvas.getContext("2d");
   const rect = canvas.parentElement?.getBoundingClientRect();
   canvas.width = Math.max(300, Math.floor(rect?.width || window.innerWidth || 360));
-  canvas.height = Math.max(420, Math.floor(rect?.height || window.innerHeight * 0.72 || 560));
+  canvas.height = Math.max(
+    420,
+    Math.floor(rect?.height || window.innerHeight * 0.72 || 560),
+  );
   jetX = canvas.width / 2;
   jetY = canvas.height - 95;
   if (stars.length === 0) {
@@ -3767,10 +1166,11 @@ function addLiveScore(points) {
 }
 
 function buyArmoryUpgrade(itemKey) {
-  window.audioSynth?.init();
   const cost = getArmoryCost(itemKey);
   if (arcadeCash < cost) {
-    alert(`Need ${cost.toLocaleString()} Arcade Cash (Current: ${arcadeCash.toLocaleString()}).`);
+    alert(
+      `Need ${cost.toLocaleString()} Arcade Cash (Current: ${arcadeCash.toLocaleString()}).`,
+    );
     return;
   }
   if (itemKey === "repair") {
@@ -3780,7 +1180,7 @@ function buyArmoryUpgrade(itemKey) {
     }
     arcadeCash -= cost;
     localStorage.setItem("cd_jet_arcade_cash", String(arcadeCash));
-    playerHp = Math.min(playerMaxHp, Math.round(playerHp + playerMaxHp * 0.30));
+    playerHp = Math.min(playerMaxHp, Math.round(playerHp + playerMaxHp * 0.3));
   } else if (window.CDEngine.armory[itemKey] !== undefined) {
     arcadeCash -= cost;
     localStorage.setItem("cd_jet_arcade_cash", String(arcadeCash));
@@ -3825,7 +1225,10 @@ function syncHpAndBossHud() {
     if (activeBoss && activeBoss.hp > 0) {
       bossBarWrap.classList.remove("hidden");
       bossNameEl.innerText = activeBoss.name;
-      const bPct = Math.max(0, Math.min(100, (activeBoss.hp / Math.max(1, activeBoss.maxHp)) * 100));
+      const bPct = Math.max(
+        0,
+        Math.min(100, (activeBoss.hp / Math.max(1, activeBoss.maxHp)) * 100),
+      );
       bossHpFill.style.width = `${bPct}%`;
     } else {
       bossBarWrap.classList.add("hidden");
@@ -3870,19 +1273,16 @@ function syncWalletAndPoolHud() {
 }
 
 function populateStateRegionSelector(countryCode, regionsList) {
-  const cc = String(countryCode || window.CDEngine?.geo?.countryCode || "NG").toUpperCase();
-  populateCountrySelector(cc);
   const countrySel = document.getElementById("pilot-country-select");
-  if (countrySel) {
-    countrySel.value = cc;
+  if (countrySel && countryCode) {
+    countrySel.value = countryCode;
   }
   const stateSel = document.getElementById("pilot-state-select");
   if (!stateSel) return;
-  const catalogEntry = ensureCountryInCatalog(cc, window.CDEngine?.geo?.countryName || cc);
   const list =
     Array.isArray(regionsList) && regionsList.length > 0
       ? regionsList
-      : catalogEntry.regions;
+      : (NATION_STATE_CATALOG[countryCode] || NATION_STATE_CATALOG.NG).regions;
   stateSel.innerHTML = "";
   list.forEach((r) => {
     const opt = document.createElement("option");
@@ -3896,8 +1296,6 @@ function populateStateRegionSelector(countryCode, regionsList) {
     stateSel.value = list[0]?.stateCode || "GLOBAL";
   }
   const selectedRegion = list.find((r) => r.stateCode === stateSel.value) || list[0];
-  window.CDEngine.geo.countryCode = cc;
-  window.CDEngine.geo.countryName = catalogEntry.countryName || cc;
   window.CDEngine.geo.stateCode = stateSel.value;
   window.CDEngine.geo.stateName = selectedRegion?.stateName || "National Corridor";
   window.CDEngine.geo.regionId = window.CDEngine.getRegionId();
@@ -3905,35 +1303,34 @@ function populateStateRegionSelector(countryCode, regionsList) {
 }
 
 async function handleNationOrStateChange() {
-  window.audioSynth?.init();
   const countrySel = document.getElementById("pilot-country-select");
   const stateSel = document.getElementById("pilot-state-select");
   const cc = (countrySel?.value || "NG").toUpperCase();
-  const catalogEntry = ensureCountryInCatalog(cc, window.CDEngine.geo.countryName || cc);
+  const catalogEntry = NATION_STATE_CATALOG[cc] || NATION_STATE_CATALOG.NG;
   if (cc !== window.CDEngine.geo.countryCode) {
     window.CDEngine.geo.countryCode = cc;
     window.CDEngine.geo.countryName = catalogEntry.countryName;
     await window.CDEngine.syncLocationCatalog(cc);
   }
-  const activeEntry = ensureCountryInCatalog(cc, window.CDEngine.geo.countryName || cc);
   const sc = (stateSel?.value || "GLOBAL").toUpperCase();
   const matched =
-    activeEntry.regions.find((r) => r.stateCode === sc) || activeEntry.regions[0];
+    catalogEntry.regions.find((r) => r.stateCode === sc) || catalogEntry.regions[0];
   window.CDEngine.geo.stateCode = matched?.stateCode || sc;
   window.CDEngine.geo.stateName = matched?.stateName || sc;
   window.CDEngine.geo.regionId = window.CDEngine.getRegionId();
   syncLocationAndPoolHud();
 }
 
-/* ============================================================================
-   STAGE BOSS GATE (DEFEAT BOSS AFTER HITTING 30,000 * STAGE TO ADVANCE)
-   ============================================================================ */
+/*
+ * ========================================================================
+ * STAGE BOSS GATE (DEFEAT BOSS AFTER HITTING 30,000 * STAGE TO ADVANCE)
+ * ========================================================================
+ */
 function _spawnBossForStage(stageNum) {
   const desc = getStageDescriptor(stageNum);
   const bossMult = getBossHpMultiplier(stageNum);
   const scaledHp = Math.round(desc.boss.hp * bossMult);
   const isMajor = desc.isMajorBoss;
-
   activeBoss = {
     stage: stageNum,
     name: `${desc.boss.name} [S${stageNum}${stageNum > TOTAL_CAMPAIGN_STAGES ? "∞" : ""}]`,
@@ -3947,8 +1344,7 @@ function _spawnBossForStage(stageNum) {
     vx: (isMajor ? 3.2 : 2.45) * (Math.random() > 0.5 ? 1 : -1),
     fireCooldown: isMajor ? 28 : 40,
   };
-
-  stageBanner.text = `STAGE ${stageNum} BOSS: ${desc.boss.name} — DEFEAT TO ADVANCE!`;
+  stageBanner.text = `STAGE ${stageNum} BOSS: ${desc.boss.name} - DEFEAT TO ADVANCE!`;
   stageBanner.alpha = 1.0;
   stageBanner.yOffset = (canvas?.height || 500) * 0.42;
   syncHpAndBossHud();
@@ -4011,10 +1407,10 @@ function triggerGameOverOverlay() {
     overlay.classList.remove("pointer-events-none");
   }
   refreshReviveButtonState();
+  startAmbientHangarLoop();
 }
 
 async function watchAdToReviveJet() {
-  window.audioSynth?.init();
   if (!hasDefeatedThisRun) {
     refreshReviveButtonState();
     return;
@@ -4053,50 +1449,7 @@ async function watchAdToReviveJet() {
   runCanvasGameLoop();
 }
 
-function _spawnWaveEntity(desc, yPos = -36) {
-  if (!canvas) return;
-  const roll = Math.random();
-  const isPowerup = roll > 0.89;
-  const isSatellite = !isPowerup && roll > 0.58;
-  const isVanguard = !isPowerup && !isSatellite && roll > 0.34;
-
-  const slot = desc.slot;
-  const baseEnemyHp = isVanguard ? 26 + slot * 8 : 18 + slot * 6;
-  const hp = isPowerup ? 1 : Math.max(1, Math.round(baseEnemyHp * getEnemyHpMultiplier(currentStage)));
-  const speedDrift = 1.8 + Math.min(currentStage, 45) * 0.14;
-
-  entities.push({
-    x: Math.random() * (canvas.width - 56) + 28,
-    y: yPos,
-    vx: (Math.random() - 0.5) * speedDrift,
-    vy: momentumSpeed * (isPowerup ? 0.88 : isSatellite ? 0.95 : 1.15),
-    type: isPowerup ? "POWERUP" : isSatellite ? "SATELLITE" : "ENEMY",
-    subType: isPowerup
-      ? Math.random() > 0.5
-        ? "SHIELD"
-        : "OVERDRIVE_CRATE"
-      : isSatellite
-        ? "SOLAR_SAT"
-        : isVanguard
-          ? desc.enemy.vanguardHull
-          : desc.enemy.escortHull,
-    label: isPowerup
-      ? ""
-      : isSatellite
-        ? "Orbital Sat"
-        : isVanguard
-          ? desc.enemy.vanguardName
-          : desc.enemy.escortName,
-    color: isPowerup ? "#10b981" : isSatellite ? "#38bdf8" : desc.enemy.color,
-    r: isPowerup ? 15 : isSatellite ? 18 : isVanguard ? 18 : 15,
-    spin: (Math.random() - 0.5) * 0.08,
-    hp,
-    maxHp: hp,
-  });
-}
-
 function startJetGame() {
-  window.audioSynth?.init();
   ensurePilotSessionId();
   setupCanvas();
   if (ambientLoopId) cancelAnimationFrame(ambientLoopId);
@@ -4124,13 +1477,7 @@ function startJetGame() {
   playerMaxHp = getMaxPlayerHp(1, window.CDEngine.armory.hull);
   playerHp = playerMaxHp;
   playerInvulnFrames = 40;
-
-  const initialDesc = getStageDescriptor(1);
-  _spawnWaveEntity(initialDesc, -30);
-  _spawnWaveEntity(initialDesc, -95);
-  _spawnWaveEntity(initialDesc, -160);
-
-  stageBanner.text = `SORTIE LAUNCHED — ${window.CDEngine.user.displayLabel}`;
+  stageBanner.text = `SORTIE LAUNCHED • ${window.CDEngine.user.displayLabel}`;
   stageBanner.alpha = 1.0;
   stageBanner.yOffset = canvas.height * 0.45;
   const overlay = document.getElementById("flight-status-overlay");
@@ -4147,7 +1494,6 @@ function startJetGame() {
 }
 
 function restartGameSession() {
-  window.audioSynth?.init();
   const pauseMenu = document.getElementById("pause-menu-overlay");
   if (pauseMenu) pauseMenu.classList.add("hidden");
   gameActive = false;
@@ -4156,7 +1502,6 @@ function restartGameSession() {
 }
 
 function toggleGamePause() {
-  window.audioSynth?.init();
   if (!gameActive) return;
   gamePaused = !gamePaused;
   const pauseMenu = document.getElementById("pause-menu-overlay");
@@ -4219,11 +1564,9 @@ function drawPlayerJetWithThrusters() {
   }
   const flicker = 9 + Math.sin(spawnFrameCounter * 0.85) * 5 + Math.random() * 4;
   const innerFlicker = flicker * 0.55;
-
   ctx.fillStyle = "#334155";
   ctx.fillRect(-11, 11, 6, 4);
   ctx.fillRect(5, 11, 6, 4);
-
   ctx.fillStyle = "#f97316";
   ctx.beginPath();
   ctx.moveTo(-11, 15);
@@ -4231,7 +1574,6 @@ function drawPlayerJetWithThrusters() {
   ctx.lineTo(-5, 15);
   ctx.closePath();
   ctx.fill();
-
   ctx.fillStyle = "#fde047";
   ctx.beginPath();
   ctx.moveTo(-9.5, 15);
@@ -4239,7 +1581,6 @@ function drawPlayerJetWithThrusters() {
   ctx.lineTo(-6.5, 15);
   ctx.closePath();
   ctx.fill();
-
   ctx.fillStyle = "#f97316";
   ctx.beginPath();
   ctx.moveTo(5, 15);
@@ -4247,7 +1588,6 @@ function drawPlayerJetWithThrusters() {
   ctx.lineTo(11, 15);
   ctx.closePath();
   ctx.fill();
-
   ctx.fillStyle = "#fde047";
   ctx.beginPath();
   ctx.moveTo(6.5, 15);
@@ -4255,7 +1595,6 @@ function drawPlayerJetWithThrusters() {
   ctx.lineTo(9.5, 15);
   ctx.closePath();
   ctx.fill();
-
   ctx.fillStyle = "#2563eb";
   ctx.strokeStyle = "#93c5fd";
   ctx.lineWidth = 2;
@@ -4267,7 +1606,6 @@ function drawPlayerJetWithThrusters() {
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
-
   ctx.fillStyle = "#38bdf8";
   ctx.beginPath();
   ctx.moveTo(0, -11);
@@ -4275,7 +1613,6 @@ function drawPlayerJetWithThrusters() {
   ctx.lineTo(-5, 1);
   ctx.closePath();
   ctx.fill();
-
   if (shieldActive) {
     ctx.strokeStyle = "#10b981";
     ctx.lineWidth = 2.5;
@@ -4298,7 +1635,9 @@ function startAmbientHangarLoop() {
   const tickAmbient = () => {
     if (gameActive || !canvas || !ctx) return;
     spawnFrameCounter++;
-    jetX = canvas.width / 2 + Math.sin(spawnFrameCounter * 0.025) * Math.min(48, canvas.width * 0.14);
+    jetX =
+      canvas.width / 2 +
+      Math.sin(spawnFrameCounter * 0.025) * Math.min(48, canvas.width * 0.14);
     jetY = canvas.height - 105;
     ctx.fillStyle = "#04060d";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -4311,8 +1650,8 @@ function startAmbientHangarLoop() {
       ctx.globalAlpha = st.alpha;
       ctx.fillStyle = "#38bdf8";
       ctx.fillRect(st.x, st.y, st.r, st.r);
+      ctx.globalAlpha = 1.0;
     }
-    ctx.globalAlpha = 1.0;
     ambientSat.x += ambientSat.vx;
     ambientSat.y += ambientSat.vy;
     ambientSat.spin += 0.01;
@@ -4329,9 +1668,12 @@ function startAmbientHangarLoop() {
 
 function runCanvasGameLoop() {
   if (!gameActive || gamePaused || !canvas || !ctx) return;
-
   const currentThreshold = getStageThresholdScore(currentStage);
-  if (liveScore >= currentThreshold && !activeBoss && !bossDefeatedForStage[currentStage]) {
+  if (
+    liveScore >= currentThreshold &&
+    !activeBoss &&
+    !bossDefeatedForStage[currentStage]
+  ) {
     if (!bossSpawnedForStage[currentStage]) {
       bossSpawnedForStage[currentStage] = true;
       _spawnBossForStage(currentStage);
@@ -4350,7 +1692,7 @@ function runCanvasGameLoop() {
     const isEndless = currentStage > TOTAL_CAMPAIGN_STAGES;
     const displayCycleStage = ((currentStage - 1) % TOTAL_CAMPAIGN_STAGES) + 1;
     stageBanner.text = isEndless
-      ? `STAGE ${currentStage} (CYCLE ${displayCycleStage} / ENDLESS)`
+      ? `STAGE ${currentStage} (CYCLE ${displayCycleStage} / ENDLESS) ∞`
       : `STAGE ${currentStage} OF ${TOTAL_CAMPAIGN_STAGES}`;
     stageBanner.alpha = 1.0;
     stageBanner.yOffset = canvas.height / 2;
@@ -4359,7 +1701,6 @@ function runCanvasGameLoop() {
 
   const desc = getStageDescriptor(currentStage);
   momentumSpeed = Math.min(10.5, 3.15 + Math.min(currentStage, 90) * 0.085);
-
   const stageNode = document.getElementById("hud-stage-name");
   if (stageNode) {
     stageNode.innerText =
@@ -4380,6 +1721,7 @@ function runCanvasGameLoop() {
     screenShakeFrames--;
     ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
   }
+
   ctx.fillStyle = "#04060d";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -4392,10 +1734,13 @@ function runCanvasGameLoop() {
     ctx.globalAlpha = st.alpha;
     ctx.fillStyle = desc.enemy.color;
     ctx.fillRect(st.x, st.y, st.r, st.r);
+    ctx.globalAlpha = 1.0;
   }
-  ctx.globalAlpha = 1.0;
 
-  const fireInterval = Math.max(8, 15 - Math.floor((window.CDEngine.armory.laser || 1) * 0.75));
+  const fireInterval = Math.max(
+    8,
+    15 - Math.floor((window.CDEngine.armory.laser || 1) * 0.75),
+  );
   if (spawnFrameCounter % fireInterval === 0) {
     const dmg = 14 + ((window.CDEngine.armory.laser || 1) - 1) * 4;
     if (weaponMode === "LASER") {
@@ -4408,12 +1753,48 @@ function runCanvasGameLoop() {
     } else {
       bullets.push({ x: jetX, y: jetY - 20, vx: 0, vy: -12.5, dmg, color: "#34d399" });
     }
-    if (window.audioSynth) window.audioSynth.playLaser();
   }
 
-  const spawnInterval = Math.max(8, Math.round(22 - Math.min(currentStage, 30) * 0.45));
+  const spawnInterval = Math.max(8, 22 - Math.min(currentStage, 30) * 0.45);
   if (spawnFrameCounter % spawnInterval === 0) {
-    _spawnWaveEntity(desc, -36);
+    const roll = Math.random();
+    const isPowerup = roll > 0.91;
+    const isSatellite = !isPowerup && roll > 0.63;
+    const isVanguard = !isPowerup && !isSatellite && roll > 0.38;
+    const slot = desc.slot;
+    const baseEnemyHp = isVanguard ? 26 + slot * 8 : 18 + slot * 6;
+    const hp = isPowerup
+      ? 1
+      : Math.max(1, Math.round(baseEnemyHp * getEnemyHpMultiplier(currentStage)));
+    const speedDrift = 1.8 + Math.min(currentStage, 45) * 0.14;
+    entities.push({
+      x: Math.random() * (canvas.width - 56) + 28,
+      y: -36,
+      vx: (Math.random() - 0.5) * speedDrift,
+      vy: momentumSpeed * (isPowerup ? 0.88 : isSatellite ? 0.95 : 1.15),
+      type: isPowerup ? "POWERUP" : isSatellite ? "SATELLITE" : "ENEMY",
+      subType: isPowerup
+        ? Math.random() > 0.5
+          ? "SHIELD"
+          : "OVERDRIVE_CRATE"
+        : isSatellite
+        ? "SOLAR_SAT"
+        : isVanguard
+        ? desc.enemy.vanguardHull
+        : desc.enemy.escortHull,
+      label: isPowerup
+        ? ""
+        : isSatellite
+        ? "Orbital Sat"
+        : isVanguard
+        ? desc.enemy.vanguardName
+        : desc.enemy.escortName,
+      color: isPowerup ? "#10b981" : isSatellite ? "#38bdf8" : desc.enemy.color,
+      r: isPowerup ? 15 : isSatellite ? 18 : isVanguard ? 18 : 15,
+      spin: (Math.random() - 0.5) * 0.08,
+      hp,
+      maxHp: hp,
+    });
   }
 
   for (let i = bullets.length - 1; i >= 0; i--) {
@@ -4426,7 +1807,6 @@ function runCanvasGameLoop() {
       bullets.splice(i, 1);
       continue;
     }
-
     let hitConsumed = false;
     if (activeBoss && activeBoss.hp > 0) {
       if (Math.hypot(b.x - activeBoss.x, b.y - activeBoss.y) < activeBoss.r + 6) {
@@ -4439,7 +1819,6 @@ function runCanvasGameLoop() {
         }
       }
     }
-
     if (!hitConsumed) {
       for (let j = entities.length - 1; j >= 0; j--) {
         const ent = entities[j];
@@ -4455,7 +1834,9 @@ function runCanvasGameLoop() {
             addLiveScore(400 * comboCount);
             const baseCash = ent.type === "SATELLITE" ? 12 : 8;
             const stageCashFactor = 1 + (currentStage - 1) * 0.01;
-            const gainedCash = earnArcadeCash(Math.round(baseCash * comboCount * stageCashFactor));
+            const gainedCash = earnArcadeCash(
+              Math.round(baseCash * comboCount * stageCashFactor),
+            );
             floatingTexts.push({
               x: ent.x,
               y: ent.y,
@@ -4469,7 +1850,6 @@ function runCanvasGameLoop() {
         }
       }
     }
-
     if (hitConsumed) bullets.splice(i, 1);
   }
 
@@ -4478,7 +1858,6 @@ function runCanvasGameLoop() {
     if (activeBoss.x < activeBoss.r + 16 || activeBoss.x > canvas.width - activeBoss.r - 16) {
       activeBoss.vx *= -1;
     }
-
     ctx.save();
     ctx.translate(activeBoss.x, activeBoss.y);
     ctx.fillStyle = activeBoss.color;
@@ -4581,7 +1960,9 @@ function runCanvasGameLoop() {
         } else {
           const baseCrateCash = 50;
           const stageCrateFactor = 1 + (currentStage - 1) * 0.012;
-          const crateCash = earnArcadeCash(Math.round(baseCrateCash * stageCrateFactor));
+          const crateCash = earnArcadeCash(
+            Math.round(baseCrateCash * stageCrateFactor),
+          );
           floatingTexts.push({
             x: jetX,
             y: jetY - 26,
@@ -4654,11 +2035,12 @@ function runCanvasGameLoop() {
   }
 }
 
-/* ============================================================================
-   UI & STARKNET / POOL / AD HANDLERS
-   ============================================================================ */
+/*
+ * ========================================================================
+ * UI & STARKNET / POOL / AD HANDLERS
+ * ========================================================================
+ */
 function toggleFintechSheet() {
-  window.audioSynth?.init();
   const sheet = document.getElementById("bottom-fintech-sheet");
   const handleText = document.getElementById("sheet-handle-text");
   sheetExpanded = !sheetExpanded;
@@ -4674,7 +2056,6 @@ function toggleFintechSheet() {
 }
 
 async function claimDailyPoolAd() {
-  window.audioSynth?.init();
   ensurePilotSessionId();
   const res = await window.CDEngine.dispatchVerifiedAdReward(false, false);
   if (!res.ok) {
@@ -4687,7 +2068,6 @@ async function claimDailyPoolAd() {
 }
 
 async function claimSundayWeeklyAd() {
-  window.audioSynth?.init();
   ensurePilotSessionId();
   const res = await window.CDEngine.dispatchVerifiedAdReward(true, false);
   if (!res.ok) {
@@ -4698,7 +2078,6 @@ async function claimSundayWeeklyAd() {
 }
 
 async function bindStarknetWalletFromUi() {
-  window.audioSynth?.init();
   const input = document.getElementById("starknet-wallet-input");
   const addr = input ? input.value.trim() : "";
   try {
@@ -4710,15 +2089,19 @@ async function bindStarknetWalletFromUi() {
 }
 
 async function claimStarknetSettlement() {
-  window.audioSynth?.init();
   const amtInput = document.getElementById("starknet-withdraw-amount");
   const tokenSel = document.getElementById("starknet-withdraw-token");
   const walletInput = document.getElementById("starknet-wallet-input");
   const amount = Number(amtInput?.value || MIN_WITHDRAWAL_USD);
   const tokenSymbol = tokenSel?.value === "STRK" ? "STRK" : "USDC";
-  const walletAddr = walletInput?.value?.trim() || window.CDEngine.user.starknetWalletAddress;
+  const walletAddr =
+    walletInput?.value?.trim() || window.CDEngine.user.starknetWalletAddress;
   try {
-    const res = await window.CDEngine.dispatchStarknetWithdrawal(amount, tokenSymbol, walletAddr);
+    const res = await window.CDEngine.dispatchStarknetWithdrawal(
+      amount,
+      tokenSymbol,
+      walletAddr,
+    );
     alert(
       `Starknet Mainnet (${tokenSymbol}) settlement dispatched!\nTx Ref: ${res.tx_reference}`,
     );
@@ -4804,7 +2187,6 @@ async function executeTelegramSilentAuthentication() {
 
 window.addEventListener("DOMContentLoaded", async () => {
   ensurePilotSessionId();
-  populateCountrySelector(window.CDEngine.geo.countryCode);
   setupCanvas();
   syncScoreAndCashHud();
   syncHpAndBossHud();
@@ -4828,7 +2210,6 @@ window.addEventListener("DOMContentLoaded", async () => {
       window.CDEngine.geo.countryCode = cc;
       window.CDEngine.geo.countryName =
         geoData?.country_name || NATION_STATE_CATALOG[cc]?.countryName || cc;
-      ensureCountryInCatalog(cc, window.CDEngine.geo.countryName);
       if (geoData?.region_code) {
         window.CDEngine.geo.stateCode = String(geoData.region_code).toUpperCase();
       }
@@ -4847,7 +2228,6 @@ window.addEventListener("DOMContentLoaded", async () => {
       window.Telegram.WebApp.expand();
     } catch (_) {}
   }
-
   syncTelegramPilotWelcome();
   await executeTelegramSilentAuthentication();
 
@@ -4858,7 +2238,6 @@ window.addEventListener("DOMContentLoaded", async () => {
       jetX = Math.max(22, Math.min(canvas.width - 22, e.clientX - rect.left));
     });
     canvas.addEventListener("pointerdown", (e) => {
-      window.audioSynth?.init();
       if (!gameActive || gamePaused) return;
       const rect = canvas.getBoundingClientRect();
       jetX = Math.max(22, Math.min(canvas.width - 22, e.clientX - rect.left));
