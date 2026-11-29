@@ -16,9 +16,6 @@ const STARKNET_ADMIN_ACCOUNT_ADDRESS = Deno.env.get(
 );
 const CD_REWARD_POOL_CONTRACT =
   Deno.env.get("CD_REWARD_POOL_CONTRACT") || "";
-const VAULT_ADMIN_SECRET = Deno.env.get("VAULT_ADMIN_SECRET") || "";
-const CRON_SECRET = Deno.env.get("CRON_SECRET") || "";
-
 const STARKNET_USDC_CONTRACT =
   "0x053c91253bc9682c04929ca02ed00b3e423f6710d2ee7e0d5ebb06c3cc4b7fff";
 const STARKNET_STRK_CONTRACT =
@@ -35,11 +32,16 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false },
 });
 
-const CORS_HEADERS: Record<string, string> = {
+const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
   "Access-Control-Allow-Headers":
     "Content-Type, Authorization, X-Device-Signature, X-Client-Timestamp, X-Telegram-Init-Data",
+};
+
+const JSON_HEADERS = {
+  ...CORS_HEADERS,
+  "Content-Type": "application/json",
 };
 
 interface RegionPreset {
@@ -54,106 +56,25 @@ interface JurisdictionDefinition {
 }
 
 const JURISDICTION_MAP: Record<string, JurisdictionDefinition> = {
-  NG: {
-    countryCode: "NG",
-    countryName: "Nigeria",
-    regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "AB", stateName: "Abia State" },
-      { stateCode: "AD", stateName: "Adamawa State" },
-      { stateCode: "AK", stateName: "Akwa Ibom State" },
-      { stateCode: "AN", stateName: "Anambra State" },
-      { stateCode: "BA", stateName: "Bauchi State" },
-      { stateCode: "BY", stateName: "Bayelsa State" },
-      { stateCode: "BE", stateName: "Benue State" },
-      { stateCode: "BO", stateName: "Borno State" },
-      { stateCode: "CR", stateName: "Cross River State" },
-      { stateCode: "DE", stateName: "Delta State" },
-      { stateCode: "EB", stateName: "Ebonyi State" },
-      { stateCode: "ED", stateName: "Edo State" },
-      { stateCode: "EK", stateName: "Ekiti State" },
-      { stateCode: "EN", stateName: "Enugu State" },
-      { stateCode: "FC", stateName: "Abuja FCT" },
-      { stateCode: "GM", stateName: "Gombe State" },
-      { stateCode: "IM", stateName: "Imo State" },
-      { stateCode: "JG", stateName: "Jigawa State" },
-      { stateCode: "KD", stateName: "Kaduna State" },
-      { stateCode: "KN", stateName: "Kano State" },
-      { stateCode: "KT", stateName: "Katsina State" },
-      { stateCode: "KE", stateName: "Kebbi State" },
-      { stateCode: "KG", stateName: "Kogi State" },
-      { stateCode: "KW", stateName: "Kwara State" },
-      { stateCode: "LA", stateName: "Lagos State" },
-      { stateCode: "NA", stateName: "Nasarawa State" },
-      { stateCode: "NI", stateName: "Niger State" },
-      { stateCode: "OG", stateName: "Ogun State" },
-      { stateCode: "ON", stateName: "Ondo State" },
-      { stateCode: "OS", stateName: "Osun State" },
-      { stateCode: "OY", stateName: "Oyo State" },
-      { stateCode: "PL", stateName: "Plateau State" },
-      { stateCode: "RV", stateName: "Rivers State" },
-      { stateCode: "SO", stateName: "Sokoto State" },
-      { stateCode: "TA", stateName: "Taraba State" },
-      { stateCode: "YO", stateName: "Yobe State" },
-      { stateCode: "ZA", stateName: "Zamfara State" },
-    ],
-  },
   US: {
     countryCode: "US",
     countryName: "United States",
     regions: [
       { stateCode: "GLOBAL", stateName: "Global / General" },
-      { stateCode: "AL", stateName: "Alabama" },
-      { stateCode: "AK", stateName: "Alaska" },
-      { stateCode: "AZ", stateName: "Arizona" },
-      { stateCode: "AR", stateName: "Arkansas" },
       { stateCode: "CA", stateName: "California" },
-      { stateCode: "CO", stateName: "Colorado" },
-      { stateCode: "CT", stateName: "Connecticut" },
-      { stateCode: "DE", stateName: "Delaware" },
-      { stateCode: "DC", stateName: "District of Columbia" },
-      { stateCode: "FL", stateName: "Florida" },
-      { stateCode: "GA", stateName: "Georgia" },
-      { stateCode: "HI", stateName: "Hawaii" },
-      { stateCode: "ID", stateName: "Idaho" },
-      { stateCode: "IL", stateName: "Illinois" },
-      { stateCode: "IN", stateName: "Indiana" },
-      { stateCode: "IA", stateName: "Iowa" },
-      { stateCode: "KS", stateName: "Kansas" },
-      { stateCode: "KY", stateName: "Kentucky" },
-      { stateCode: "LA", stateName: "Louisiana" },
-      { stateCode: "ME", stateName: "Maine" },
-      { stateCode: "MD", stateName: "Maryland" },
-      { stateCode: "MA", stateName: "Massachusetts" },
-      { stateCode: "MI", stateName: "Michigan" },
-      { stateCode: "MN", stateName: "Minnesota" },
-      { stateCode: "MS", stateName: "Mississippi" },
-      { stateCode: "MO", stateName: "Missouri" },
-      { stateCode: "MT", stateName: "Montana" },
-      { stateCode: "NE", stateName: "Nebraska" },
-      { stateCode: "NV", stateName: "Nevada" },
-      { stateCode: "NH", stateName: "New Hampshire" },
-      { stateCode: "NJ", stateName: "New Jersey" },
-      { stateCode: "NM", stateName: "New Mexico" },
       { stateCode: "NY", stateName: "New York" },
-      { stateCode: "NC", stateName: "North Carolina" },
-      { stateCode: "ND", stateName: "North Dakota" },
-      { stateCode: "OH", stateName: "Ohio" },
-      { stateCode: "OK", stateName: "Oklahoma" },
-      { stateCode: "OR", stateName: "Oregon" },
-      { stateCode: "PA", stateName: "Pennsylvania" },
-      { stateCode: "RI", stateName: "Rhode Island" },
-      { stateCode: "SC", stateName: "South Carolina" },
-      { stateCode: "SD", stateName: "South Dakota" },
-      { stateCode: "TN", stateName: "Tennessee" },
       { stateCode: "TX", stateName: "Texas" },
-      { stateCode: "UT", stateName: "Utah" },
-      { stateCode: "VT", stateName: "Vermont" },
-      { stateCode: "VA", stateName: "Virginia" },
-      { stateCode: "WA", stateName: "Washington" },
-      { stateCode: "WV", stateName: "West Virginia" },
-      { stateCode: "WI", stateName: "Wisconsin" },
-      { stateCode: "WY", stateName: "Wyoming" },
+    ],
+  },
+  NG: {
+    countryCode: "NG",
+    countryName: "Nigeria",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "LA", stateName: "Lagos State" },
+      { stateCode: "AN", stateName: "Anambra State" },
+      { stateCode: "KN", stateName: "Kano State" },
+      { stateCode: "FC", stateName: "Abuja FCT" },
     ],
   },
   GH: {
@@ -161,22 +82,8 @@ const JURISDICTION_MAP: Record<string, JurisdictionDefinition> = {
     countryName: "Ghana",
     regions: [
       { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "AA", stateName: "Greater Accra Region" },
+      { stateCode: "AA", stateName: "Greater Accra" },
       { stateCode: "AH", stateName: "Ashanti Region" },
-      { stateCode: "WP", stateName: "Western Region" },
-      { stateCode: "WNR", stateName: "Western North Region" },
-      { stateCode: "CP", stateName: "Central Region" },
-      { stateCode: "ER", stateName: "Eastern Region" },
-      { stateCode: "VR", stateName: "Volta Region" },
-      { stateCode: "OR", stateName: "Oti Region" },
-      { stateCode: "BR", stateName: "Bono Region" },
-      { stateCode: "BE", stateName: "Bono East Region" },
-      { stateCode: "AF", stateName: "Ahafo Region" },
-      { stateCode: "NR", stateName: "Northern Region" },
-      { stateCode: "SR", stateName: "Savannah Region" },
-      { stateCode: "NER", stateName: "North East Region" },
-      { stateCode: "UE", stateName: "Upper East Region" },
-      { stateCode: "UW", stateName: "Upper West Region" },
     ],
   },
   KE: {
@@ -186,13 +93,6 @@ const JURISDICTION_MAP: Record<string, JurisdictionDefinition> = {
       { stateCode: "GLOBAL", stateName: "National Corridor" },
       { stateCode: "30", stateName: "Nairobi County" },
       { stateCode: "21", stateName: "Mombasa County" },
-      { stateCode: "32", stateName: "Nakuru County" },
-      { stateCode: "42", stateName: "Kisumu County" },
-      { stateCode: "07", stateName: "Kiambu County" },
-      { stateCode: "27", stateName: "Uasin Gishu County" },
-      { stateCode: "19", stateName: "Nyeri County" },
-      { stateCode: "16", stateName: "Machakos County" },
-      { stateCode: "03", stateName: "Kilifi County" },
     ],
   },
   ZA: {
@@ -200,15 +100,8 @@ const JURISDICTION_MAP: Record<string, JurisdictionDefinition> = {
     countryName: "South Africa",
     regions: [
       { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "GP", stateName: "Gauteng Province" },
-      { stateCode: "WC", stateName: "Western Cape Province" },
-      { stateCode: "KZN", stateName: "KwaZulu-Natal Province" },
-      { stateCode: "EC", stateName: "Eastern Cape Province" },
-      { stateCode: "FS", stateName: "Free State Province" },
-      { stateCode: "LP", stateName: "Limpopo Province" },
-      { stateCode: "MP", stateName: "Mpumalanga Province" },
-      { stateCode: "NW", stateName: "North West Province" },
-      { stateCode: "NC", stateName: "Northern Cape Province" },
+      { stateCode: "GP", stateName: "Gauteng" },
+      { stateCode: "WC", stateName: "Western Cape" },
     ],
   },
   GB: {
@@ -217,14 +110,7 @@ const JURISDICTION_MAP: Record<string, JurisdictionDefinition> = {
     regions: [
       { stateCode: "GLOBAL", stateName: "National Corridor" },
       { stateCode: "LND", stateName: "London Core" },
-      { stateCode: "MAN", stateName: "Greater Manchester" },
-      { stateCode: "BHM", stateName: "Birmingham & West Midlands" },
-      { stateCode: "LIV", stateName: "Liverpool & Merseyside" },
-      { stateCode: "LDS", stateName: "Leeds & West Yorkshire" },
-      { stateCode: "BRS", stateName: "Bristol & South West" },
-      { stateCode: "SCT", stateName: "Scotland (Edinburgh & Glasgow)" },
-      { stateCode: "WLS", stateName: "Wales (Cardiff)" },
-      { stateCode: "NIR", stateName: "Northern Ireland (Belfast)" },
+      { stateCode: "MAN", stateName: "Manchester" },
     ],
   },
   DE: {
@@ -232,14 +118,8 @@ const JURISDICTION_MAP: Record<string, JurisdictionDefinition> = {
     countryName: "Germany",
     regions: [
       { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "BE", stateName: "Berlin" },
+      { stateCode: "BE", stateName: "Berlin Core" },
       { stateCode: "BY", stateName: "Bavaria" },
-      { stateCode: "HH", stateName: "Hamburg" },
-      { stateCode: "NW", stateName: "North Rhine-Westphalia" },
-      { stateCode: "BW", stateName: "Baden-Wurttemberg" },
-      { stateCode: "HE", stateName: "Hesse" },
-      { stateCode: "NI", stateName: "Lower Saxony" },
-      { stateCode: "SN", stateName: "Saxony" },
     ],
   },
   CA: {
@@ -249,12 +129,6 @@ const JURISDICTION_MAP: Record<string, JurisdictionDefinition> = {
       { stateCode: "GLOBAL", stateName: "National Corridor" },
       { stateCode: "ON", stateName: "Ontario" },
       { stateCode: "BC", stateName: "British Columbia" },
-      { stateCode: "QC", stateName: "Quebec" },
-      { stateCode: "AB", stateName: "Alberta" },
-      { stateCode: "MB", stateName: "Manitoba" },
-      { stateCode: "SK", stateName: "Saskatchewan" },
-      { stateCode: "NS", stateName: "Nova Scotia" },
-      { stateCode: "NB", stateName: "New Brunswick" },
     ],
   },
   BR: {
@@ -264,12 +138,6 @@ const JURISDICTION_MAP: Record<string, JurisdictionDefinition> = {
       { stateCode: "GLOBAL", stateName: "National Corridor" },
       { stateCode: "SP", stateName: "Sao Paulo" },
       { stateCode: "RJ", stateName: "Rio de Janeiro" },
-      { stateCode: "MG", stateName: "Minas Gerais" },
-      { stateCode: "BA", stateName: "Bahia" },
-      { stateCode: "PR", stateName: "Parana" },
-      { stateCode: "RS", stateName: "Rio Grande do Sul" },
-      { stateCode: "PE", stateName: "Pernambuco" },
-      { stateCode: "DF", stateName: "Distrito Federal (Brasilia)" },
     ],
   },
   IN: {
@@ -279,176 +147,6 @@ const JURISDICTION_MAP: Record<string, JurisdictionDefinition> = {
       { stateCode: "GLOBAL", stateName: "National Corridor" },
       { stateCode: "MH", stateName: "Maharashtra" },
       { stateCode: "DL", stateName: "Delhi Core" },
-      { stateCode: "KA", stateName: "Karnataka" },
-      { stateCode: "TN", stateName: "Tamil Nadu" },
-      { stateCode: "TS", stateName: "Telangana" },
-      { stateCode: "GJ", stateName: "Gujarat" },
-      { stateCode: "UP", stateName: "Uttar Pradesh" },
-      { stateCode: "WB", stateName: "West Bengal" },
-      { stateCode: "RJ", stateName: "Rajasthan" },
-    ],
-  },
-  RW: {
-    countryCode: "RW",
-    countryName: "Rwanda",
-    regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "KGL", stateName: "Kigali City" },
-      { stateCode: "EAST", stateName: "Eastern Province" },
-      { stateCode: "WEST", stateName: "Western Province" },
-      { stateCode: "NORTH", stateName: "Northern Province" },
-      { stateCode: "SOUTH", stateName: "Southern Province" },
-    ],
-  },
-  TZ: {
-    countryCode: "TZ",
-    countryName: "Tanzania",
-    regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "DAR", stateName: "Dar es Salaam Region" },
-      { stateCode: "ARU", stateName: "Arusha Region" },
-      { stateCode: "MWZ", stateName: "Mwanza Region" },
-      { stateCode: "DOD", stateName: "Dodoma Region" },
-      { stateCode: "KLM", stateName: "Kilimanjaro Region" },
-      { stateCode: "ZNZ", stateName: "Zanzibar Region" },
-    ],
-  },
-  UG: {
-    countryCode: "UG",
-    countryName: "Uganda",
-    regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "KLA", stateName: "Kampala District" },
-      { stateCode: "ENT", stateName: "Wakiso / Entebbe" },
-      { stateCode: "GUL", stateName: "Northern Region (Gulu)" },
-      { stateCode: "MBR", stateName: "Western Region (Mbarara)" },
-      { stateCode: "JIN", stateName: "Eastern Region (Jinja)" },
-    ],
-  },
-  EG: {
-    countryCode: "EG",
-    countryName: "Egypt",
-    regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "CAI", stateName: "Cairo Governorate" },
-      { stateCode: "ALX", stateName: "Alexandria Governorate" },
-      { stateCode: "GZA", stateName: "Giza Governorate" },
-      { stateCode: "DKH", stateName: "Dakahlia Governorate" },
-      { stateCode: "LUX", stateName: "Luxor Governorate" },
-    ],
-  },
-  MA: {
-    countryCode: "MA",
-    countryName: "Morocco",
-    regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "CAS", stateName: "Casablanca-Settat" },
-      { stateCode: "RAB", stateName: "Rabat-Sale-Kenitra" },
-      { stateCode: "MAR", stateName: "Marrakech-Safi" },
-      { stateCode: "FES", stateName: "Fes-Meknes" },
-      { stateCode: "TNG", stateName: "Tanger-Tetouan-Al Hoceima" },
-    ],
-  },
-  FR: {
-    countryCode: "FR",
-    countryName: "France",
-    regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "IDF", stateName: "Ile-de-France" },
-      { stateCode: "ARA", stateName: "Auvergne-Rhone-Alpes" },
-      { stateCode: "PAC", stateName: "Provence-Alpes-Cote d'Azur" },
-      { stateCode: "NAQ", stateName: "Nouvelle-Aquitaine" },
-      { stateCode: "OCC", stateName: "Occitanie" },
-      { stateCode: "BRE", stateName: "Brittany" },
-    ],
-  },
-  ES: {
-    countryCode: "ES",
-    countryName: "Spain",
-    regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "MD", stateName: "Community of Madrid" },
-      { stateCode: "CT", stateName: "Catalonia" },
-      { stateCode: "AN", stateName: "Andalusia" },
-      { stateCode: "VC", stateName: "Valencian Community" },
-      { stateCode: "PV", stateName: "Basque Country" },
-      { stateCode: "GA", stateName: "Galicia" },
-    ],
-  },
-  IT: {
-    countryCode: "IT",
-    countryName: "Italy",
-    regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "LOM", stateName: "Lombardy" },
-      { stateCode: "LAZ", stateName: "Lazio" },
-      { stateCode: "CAM", stateName: "Campania" },
-      { stateCode: "PIE", stateName: "Piedmont" },
-      { stateCode: "VEN", stateName: "Veneto" },
-      { stateCode: "SIC", stateName: "Sicily" },
-    ],
-  },
-  AE: {
-    countryCode: "AE",
-    countryName: "United Arab Emirates",
-    regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "DXB", stateName: "Dubai Emirate" },
-      { stateCode: "AUH", stateName: "Abu Dhabi Emirate" },
-      { stateCode: "SHJ", stateName: "Sharjah Emirate" },
-      { stateCode: "AJM", stateName: "Ajman Emirate" },
-      { stateCode: "RAK", stateName: "Ras Al Khaimah" },
-    ],
-  },
-  JP: {
-    countryCode: "JP",
-    countryName: "Japan",
-    regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "TYO", stateName: "Tokyo Metropolis" },
-      { stateCode: "OSA", stateName: "Osaka Prefecture" },
-      { stateCode: "AIC", stateName: "Aichi Prefecture" },
-      { stateCode: "KNG", stateName: "Kanagawa Prefecture" },
-      { stateCode: "HKD", stateName: "Hokkaido Prefecture" },
-      { stateCode: "FUK", stateName: "Fukuoka Prefecture" },
-    ],
-  },
-  KR: {
-    countryCode: "KR",
-    countryName: "South Korea",
-    regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "SEL", stateName: "Seoul Special City" },
-      { stateCode: "BUS", stateName: "Busan Metropolitan City" },
-      { stateCode: "ICN", stateName: "Incheon Metropolitan City" },
-      { stateCode: "GGD", stateName: "Gyeonggi Province" },
-      { stateCode: "DG", stateName: "Daegu Metropolitan City" },
-    ],
-  },
-  AU: {
-    countryCode: "AU",
-    countryName: "Australia",
-    regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "NSW", stateName: "New South Wales" },
-      { stateCode: "VIC", stateName: "Victoria" },
-      { stateCode: "QLD", stateName: "Queensland" },
-      { stateCode: "WA", stateName: "Western Australia" },
-      { stateCode: "SA", stateName: "South Australia" },
-      { stateCode: "ACT", stateName: "Australian Capital Territory" },
-    ],
-  },
-  MX: {
-    countryCode: "MX",
-    countryName: "Mexico",
-    regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "CMX", stateName: "Ciudad de Mexico" },
-      { stateCode: "JAL", stateName: "Jalisco" },
-      { stateCode: "NLE", stateName: "Nuevo Leon" },
-      { stateCode: "MEX", stateName: "Estado de Mexico" },
-      { stateCode: "YUC", stateName: "Yucatan" },
-      { stateCode: "ROO", stateName: "Quintana Roo" },
     ],
   },
   AR: {
@@ -456,72 +154,364 @@ const JURISDICTION_MAP: Record<string, JurisdictionDefinition> = {
     countryName: "Argentina",
     regions: [
       { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "BUE", stateName: "Buenos Aires" },
-      { stateCode: "CBA", stateName: "Cordoba" },
-      { stateCode: "SF", stateName: "Santa Fe" },
-      { stateCode: "MZA", stateName: "Mendoza" },
-      { stateCode: "SAL", stateName: "Salta" },
+      { stateCode: "C", stateName: "Buenos Aires Capital" },
+      { stateCode: "B", stateName: "Buenos Aires Province" },
+    ],
+  },
+  AU: {
+    countryCode: "AU",
+    countryName: "Australia",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "ACT", stateName: "Australian Capital Territory" },
+      { stateCode: "NSW", stateName: "New South Wales" },
+      { stateCode: "VIC", stateName: "Victoria" },
+    ],
+  },
+  AT: {
+    countryCode: "AT",
+    countryName: "Austria",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "9", stateName: "Vienna Capital" },
+      { stateCode: "8", stateName: "Vorarlberg" },
+    ],
+  },
+  BE: {
+    countryCode: "BE",
+    countryName: "Belgium",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "BRU", stateName: "Brussels Capital" },
+      { stateCode: "VLG", stateName: "Flanders" },
+      { stateCode: "WAL", stateName: "Wallonia" },
+    ],
+  },
+  BO: {
+    countryCode: "BO",
+    countryName: "Bolivia",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "L", stateName: "La Paz" },
+      { stateCode: "S", stateName: "Santa Cruz" },
+    ],
+  },
+  CL: {
+    countryCode: "CL",
+    countryName: "Chile",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "RM", stateName: "Santiago Metropolitan" },
+      { stateCode: "VS", stateName: "Valparaiso" },
+    ],
+  },
+  CN: {
+    countryCode: "CN",
+    countryName: "China",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "BJ", stateName: "Beijing Capital" },
+      { stateCode: "SH", stateName: "Shanghai" },
+      { stateCode: "GD", stateName: "Guangdong" },
+    ],
+  },
+  CO: {
+    countryCode: "CO",
+    countryName: "Colombia",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "DC", stateName: "Bogota Capital District" },
+      { stateCode: "ANT", stateName: "Antioquia" },
+    ],
+  },
+  CR: {
+    countryCode: "CR",
+    countryName: "Costa Rica",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "SJ", stateName: "San Jose Capital" },
+      { stateCode: "A", stateName: "Alajuela" },
+    ],
+  },
+  CZ: {
+    countryCode: "CZ",
+    countryName: "Czechia",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "10", stateName: "Prague Capital" },
+      { stateCode: "20", stateName: "Central Bohemian" },
+    ],
+  },
+  DK: {
+    countryCode: "DK",
+    countryName: "Denmark",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "84", stateName: "Capital Region (Copenhagen)" },
+      { stateCode: "82", stateName: "Central Denmark" },
+    ],
+  },
+  EC: {
+    countryCode: "EC",
+    countryName: "Ecuador",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "P", stateName: "Pichincha (Quito)" },
+      { stateCode: "G", stateName: "Guayas" },
+    ],
+  },
+  EG: {
+    countryCode: "EG",
+    countryName: "Egypt",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "C", stateName: "Cairo Capital" },
+      { stateCode: "GZ", stateName: "Giza" },
+    ],
+  },
+  FI: {
+    countryCode: "FI",
+    countryName: "Finland",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "18", stateName: "Uusimaa (Helsinki)" },
+      { stateCode: "11", stateName: "Pirkanmaa" },
+    ],
+  },
+  FR: {
+    countryCode: "FR",
+    countryName: "France",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "IDF", stateName: "Ile-de-France (Paris)" },
+      { stateCode: "ARA", stateName: "Auvergne-Rhone-Alpes" },
+    ],
+  },
+  GR: {
+    countryCode: "GR",
+    countryName: "Greece",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "I", stateName: "Attica (Athens)" },
+      { stateCode: "B", stateName: "Central Macedonia" },
+    ],
+  },
+  HU: {
+    countryCode: "HU",
+    countryName: "Hungary",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "BU", stateName: "Budapest Capital" },
+      { stateCode: "PE", stateName: "Pest" },
+    ],
+  },
+  ID: {
+    countryCode: "ID",
+    countryName: "Indonesia",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "JK", stateName: "Jakarta Capital" },
+      { stateCode: "JB", stateName: "West Java" },
+    ],
+  },
+  IE: {
+    countryCode: "IE",
+    countryName: "Ireland",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "D", stateName: "Dublin Capital" },
+      { stateCode: "C", stateName: "Cork" },
+    ],
+  },
+  IT: {
+    countryCode: "IT",
+    countryName: "Italy",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "LAZ", stateName: "Lazio (Rome)" },
+      { stateCode: "LOM", stateName: "Lombardy" },
+    ],
+  },
+  JP: {
+    countryCode: "JP",
+    countryName: "Japan",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "13", stateName: "Tokyo Capital" },
+      { stateCode: "27", stateName: "Osaka" },
+    ],
+  },
+  KR: {
+    countryCode: "KR",
+    countryName: "South Korea",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "11", stateName: "Seoul Capital" },
+      { stateCode: "26", stateName: "Busan" },
+    ],
+  },
+  MY: {
+    countryCode: "MY",
+    countryName: "Malaysia",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "14", stateName: "Kuala Lumpur Federal Territory" },
+      { stateCode: "10", stateName: "Selangor" },
+    ],
+  },
+  MX: {
+    countryCode: "MX",
+    countryName: "Mexico",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "CMX", stateName: "Mexico City Capital" },
+      { stateCode: "JAL", stateName: "Jalisco" },
+    ],
+  },
+  MA: {
+    countryCode: "MA",
+    countryName: "Morocco",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "04", stateName: "Rabat-Sale-Kenitra (Rabat)" },
+      { stateCode: "06", stateName: "Casablanca-Settat" },
+    ],
+  },
+  NL: {
+    countryCode: "NL",
+    countryName: "Netherlands",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "NH", stateName: "North Holland (Amsterdam)" },
+      { stateCode: "ZH", stateName: "South Holland" },
+    ],
+  },
+  NZ: {
+    countryCode: "NZ",
+    countryName: "New Zealand",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "WGN", stateName: "Wellington Capital" },
+      { stateCode: "AUK", stateName: "Auckland" },
+    ],
+  },
+  NO: {
+    countryCode: "NO",
+    countryName: "Norway",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "03", stateName: "Oslo Capital" },
+      { stateCode: "11", stateName: "Rogaland" },
+    ],
+  },
+  PE: {
+    countryCode: "PE",
+    countryName: "Peru",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "LIM", stateName: "Lima Capital" },
+      { stateCode: "CUS", stateName: "Cusco" },
+    ],
+  },
+  PH: {
+    countryCode: "PH",
+    countryName: "Philippines",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "00", stateName: "Metro Manila Capital" },
+      { stateCode: "07", stateName: "Central Visayas" },
+    ],
+  },
+  PL: {
+    countryCode: "PL",
+    countryName: "Poland",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "14", stateName: "Masovian (Warsaw)" },
+      { stateCode: "12", stateName: "Lesser Poland" },
+    ],
+  },
+  PT: {
+    countryCode: "PT",
+    countryName: "Portugal",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "11", stateName: "Lisbon Capital" },
+      { stateCode: "13", stateName: "Porto" },
+    ],
+  },
+  RO: {
+    countryCode: "RO",
+    countryName: "Romania",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "B", stateName: "Bucharest Capital" },
+      { stateCode: "CJ", stateName: "Cluj" },
+    ],
+  },
+  SA: {
+    countryCode: "SA",
+    countryName: "Saudi Arabia",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "01", stateName: "Riyadh Capital" },
+      { stateCode: "02", stateName: "Makkah" },
+    ],
+  },
+  SG: {
+    countryCode: "SG",
+    countryName: "Singapore",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "01", stateName: "Central Singapore" },
+    ],
+  },
+  ES: {
+    countryCode: "ES",
+    countryName: "Spain",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "MD", stateName: "Madrid Capital" },
+      { stateCode: "CT", stateName: "Catalonia" },
+    ],
+  },
+  SE: {
+    countryCode: "SE",
+    countryName: "Sweden",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "AB", stateName: "Stockholm Capital" },
+      { stateCode: "O", stateName: "Vastra Gotaland" },
+    ],
+  },
+  CH: {
+    countryCode: "CH",
+    countryName: "Switzerland",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "BE", stateName: "Bern Capital" },
+      { stateCode: "ZH", stateName: "Zurich" },
+    ],
+  },
+  TH: {
+    countryCode: "TH",
+    countryName: "Thailand",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "10", stateName: "Bangkok Capital" },
+      { stateCode: "50", stateName: "Chiang Mai" },
+    ],
+  },
+  AE: {
+    countryCode: "AE",
+    countryName: "United Arab Emirates",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "AZ", stateName: "Abu Dhabi Capital" },
+      { stateCode: "DU", stateName: "Dubai" },
     ],
   },
 };
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      "Content-Type": "application/json",
-      ...CORS_HEADERS,
-    },
-  });
-}
-
-function normalizeRegionId(countryCode: string, stateCode: string): string {
-  const cc = (countryCode || "US").trim().toUpperCase().slice(0, 5) || "US";
-  const sc =
-    (stateCode || "GLOBAL")
-      .trim()
-      .toUpperCase()
-      .replace(/[^A-Z0-9_-]/g, "") || "GLOBAL";
-  return sc === "GLOBAL" ? `${cc}:GLOBAL` : `${cc}:${sc}`;
-}
-
-function resolveJurisdiction(
-  rawCountry?: string | null,
-  rawStateCode?: string | null,
-  rawStateName?: string | null,
-) {
-  const cc =
-    String(rawCountry || "US")
-      .trim()
-      .toUpperCase()
-      .replace(/[^A-Z]/g, "")
-      .slice(0, 5) || "US";
-  const entry = JURISDICTION_MAP[cc];
-  const countryName = entry?.countryName || cc;
-  const sc =
-    String(rawStateCode || "GLOBAL")
-      .trim()
-      .toUpperCase()
-      .replace(/[^A-Z0-9_-]/g, "") || "GLOBAL";
-  const matched = entry?.regions.find((r) => r.stateCode === sc);
-  const stateName =
-    String(rawStateName || "").trim() ||
-    matched?.stateName ||
-    (sc === "GLOBAL" ? "National Corridor" : sc);
-  const regionId = normalizeRegionId(cc, sc);
-  const regions = entry?.regions || [
-    { stateCode: "GLOBAL", stateName: "National Corridor" },
-    ...(sc !== "GLOBAL" ? [{ stateCode: sc, stateName }] : []),
-  ];
-  return {
-    countryCode: cc,
-    countryName,
-    stateCode: sc,
-    stateName,
-    regionId,
-    regions,
-  };
-}
 
 interface VerifiedTelegramUser {
   id: number;
@@ -594,9 +584,7 @@ async function verifyTelegramInitData(
 
     const derivedUsername =
       parsedUser.username ||
-      [parsedUser.first_name, parsedUser.last_name]
-        .filter(Boolean)
-        .join("_") ||
+      [parsedUser.first_name, parsedUser.last_name].filter(Boolean).join("_") ||
       `TG_Pilot_${tgId}`;
 
     return {
@@ -613,18 +601,16 @@ async function verifyTelegramInitData(
   }
 }
 
-function getUtcDateKey(date = new Date()): string {
-  return date.toISOString().slice(0, 10);
+function normalizeRegionId(countryCode: string, stateCode: string): string {
+  const cc = (countryCode || "US").trim().toUpperCase().slice(0, 5) || "US";
+  const sc =
+    (stateCode || "GLOBAL").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "") ||
+    "GLOBAL";
+  return sc === "GLOBAL" ? `${cc}:GLOBAL` : `${cc}:${sc}`;
 }
 
-function isAdminAuthorized(req: Request): boolean {
-  const authHeader = req.headers.get("Authorization") || "";
-  const bearerToken = authHeader.replace(/^Bearer\s+/i, "").trim();
-  return Boolean(
-    bearerToken &&
-      ((VAULT_ADMIN_SECRET && bearerToken === VAULT_ADMIN_SECRET) ||
-        (CRON_SECRET && bearerToken === CRON_SECRET)),
-  );
+function getUtcDateKey(date = new Date()): string {
+  return date.toISOString().slice(0, 10);
 }
 
 serve(async (req: Request) => {
@@ -635,52 +621,57 @@ serve(async (req: Request) => {
   const url = new URL(req.url);
   const path = url.pathname;
 
-  try {
-    // 60-second replay protection check on POST requests (excluding /cron/)
-    if (req.method === "POST" && !path.includes("/cron/")) {
-      const clientTimestampStr = req.headers.get("X-Client-Timestamp");
-      if (!clientTimestampStr) {
-        return jsonResponse(
-          {
-            error:
-              "Security Lock Active: Missing execution verification timestamp header.",
-          },
-          400,
-        );
-      }
-      const clientTimestamp = Number(clientTimestampStr);
-      const serverTimestamp = Date.now();
-      if (
-        !Number.isFinite(clientTimestamp) ||
-        Math.abs(serverTimestamp - clientTimestamp) > 60000
-      ) {
-        return jsonResponse(
-          {
-            error:
-              "Security Lock Active: Request timestamp skew exceeds 60-second tolerance.",
-          },
-          400,
-        );
-      }
+  // 60-second replay protection check on POST requests (excluding /cron/)
+  if (req.method === "POST" && !path.includes("/cron/")) {
+    const clientTimestampStr = req.headers.get("X-Client-Timestamp");
+    if (!clientTimestampStr) {
+      return new Response(
+        JSON.stringify({
+          error:
+            "Security Lock Active: Missing execution verification timestamp header.",
+        }),
+        { status: 400, headers: JSON_HEADERS },
+      );
     }
+    const clientTimestamp = Number(clientTimestampStr);
+    const serverTimestamp = Date.now();
+    if (
+      !Number.isFinite(clientTimestamp) ||
+      Math.abs(serverTimestamp - clientTimestamp) > 60000
+    ) {
+      return new Response(
+        JSON.stringify({
+          error:
+            "Security Lock Active: Request timestamp skew exceeds 60-second tolerance.",
+        }),
+        { status: 400, headers: JSON_HEADERS },
+      );
+    }
+  }
 
+  try {
     // 1. WEB3 STATE / REGION METADATA ENDPOINT
     if (path === "/api/v1/meta/location-data" && req.method === "GET") {
-      const jur = resolveJurisdiction(
-        url.searchParams.get("country"),
-        url.searchParams.get("state"),
+      const countryCode = (url.searchParams.get("country") || "US")
+        .trim()
+        .toUpperCase();
+      const jurisdiction =
+        JURISDICTION_MAP[countryCode] || {
+          countryCode: countryCode || "US",
+          countryName: countryCode === "US" ? "United States" : countryCode,
+          regions: [{ stateCode: "GLOBAL", stateName: "Global / General" }],
+        };
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          network: "SN_MAIN",
+          countryCode: jurisdiction.countryCode,
+          countryName: jurisdiction.countryName,
+          regions: jurisdiction.regions,
+        }),
+        { status: 200, headers: JSON_HEADERS },
       );
-      return jsonResponse({
-        success: true,
-        network: "SN_MAIN",
-        countryCode: jur.countryCode,
-        countryName: jur.countryName,
-        regions: jur.regions,
-        availableCountries: Object.values(JURISDICTION_MAP).map((c) => ({
-          countryCode: c.countryCode,
-          countryName: c.countryName,
-        })),
-      });
     }
 
     // 2. TELEGRAM MINI APP SILENT AUTHENTICATION SYNC (WEB3 ONLY)
@@ -688,32 +679,42 @@ serve(async (req: Request) => {
       const body = await req.json();
       const initData = String(body?.initData || "");
       const referredByToken = body?.referred_by_token;
-      const jur = resolveJurisdiction(
-        body?.country_code,
-        body?.state_code,
-        body?.state_name,
-      );
+      const requestedCountry =
+        String(body?.country_code || "US")
+          .trim()
+          .toUpperCase()
+          .slice(0, 5) || "US";
+      const requestedStateCode =
+        String(body?.state_code || "GLOBAL")
+          .trim()
+          .toUpperCase() || "GLOBAL";
+      const requestedStateName =
+        String(body?.state_name || "Global / General").trim() ||
+        "Global / General";
 
       if (!initData) {
-        return jsonResponse(
-          { error: "Missing native Telegram initData telemetry." },
-          400,
+        return new Response(
+          JSON.stringify({
+            error: "Missing native Telegram initData telemetry.",
+          }),
+          { status: 400, headers: JSON_HEADERS },
         );
       }
 
       const verified = await verifyTelegramInitData(initData);
       if (!verified.valid || !verified.user?.id) {
-        return jsonResponse(
-          {
+        return new Response(
+          JSON.stringify({
             error:
               "Identity intercept: Cryptographic Telegram initData verification failed.",
-          },
-          401,
+          }),
+          { status: 401, headers: JSON_HEADERS },
         );
       }
 
       const telegramId = verified.user.id;
       const username = verified.user.username || `TG_Pilot_${telegramId}`;
+      const regionId = normalizeRegionId(requestedCountry, requestedStateCode);
 
       let { data: pilot, error: fetchErr } = await supabase
         .from("leaderboard")
@@ -728,12 +729,12 @@ serve(async (req: Request) => {
       }
 
       if (pilot?.is_blacklisted) {
-        return jsonResponse(
-          {
+        return new Response(
+          JSON.stringify({
             error:
               "Flight clearance permanently revoked by central database integrity rules.",
-          },
-          403,
+          }),
+          { status: 403, headers: JSON_HEADERS },
         );
       }
 
@@ -753,11 +754,13 @@ serve(async (req: Request) => {
               user_id: secureUuid,
               telegram_id: telegramId,
               username,
-              country_code: jur.countryCode,
-              country_name: jur.countryName,
-              state_code: jur.stateCode,
-              state_name: jur.stateName,
-              region_tier: jur.regionId,
+              country_code: requestedCountry,
+              country_name:
+                JURISDICTION_MAP[requestedCountry]?.countryName ||
+                requestedCountry,
+              state_code: requestedStateCode,
+              state_name: requestedStateName,
+              region_tier: regionId,
               platform_origin: "WEB3_STARKNET",
               referred_by: safeReferredBy,
               cash: 0,
@@ -792,8 +795,7 @@ serve(async (req: Request) => {
             await supabase
               .from("leaderboard")
               .update({
-                real_money_wallet:
-                  Number(referrer.real_money_wallet || 0) + 0.002,
+                real_money_wallet: Number(referrer.real_money_wallet || 0) + 0.002,
                 updated_at: new Date().toISOString(),
               })
               .eq("user_id", referrer.user_id);
@@ -807,28 +809,35 @@ serve(async (req: Request) => {
           ? Number(pilot.daily_ad_views || 0)
           : 0;
 
-      return jsonResponse({
-        success: true,
-        network: "SN_MAIN",
-        user_id: pilot.user_id,
-        telegram_id: pilot.telegram_id,
-        starknet_wallet_address: pilot.starknet_wallet_address,
-        username: pilot.username || username,
-        real_money_wallet: Number(pilot.real_money_wallet || 0),
-        cash: Number(pilot.cash || 0),
-        arcade_cash: Number(pilot.arcade_cash ?? pilot.cash ?? 0),
-        high_score: Number(pilot.high_score || 0),
-        current_energy: Number(pilot.current_energy ?? 500),
-        daily_ad_views: effectiveDailyViews,
-        weekly_ad_views: Number(pilot.weekly_ad_views || 0),
-        weekly_pool_vouchers: Number(pilot.weekly_pool_vouchers || 0),
-        country_code: pilot.country_code || jur.countryCode,
-        country_name: pilot.country_name || jur.countryName,
-        state_code: pilot.state_code || jur.stateCode,
-        state_name: pilot.state_name || jur.stateName,
-        region_id: pilot.region_tier || jur.regionId,
-        origin: "WEB3_STARKNET",
-      });
+      return new Response(
+        JSON.stringify({
+          success: true,
+          network: "SN_MAIN",
+          user_id: pilot.user_id,
+          telegram_id: pilot.telegram_id,
+          starknet_wallet_address: pilot.starknet_wallet_address,
+          username: pilot.username || username,
+          real_money_wallet: Number(pilot.real_money_wallet || 0),
+          cash: Number(pilot.cash || 0),
+          arcade_cash: Number(pilot.arcade_cash ?? pilot.cash ?? 0),
+          high_score: Number(pilot.high_score || 0),
+          current_energy: Number(pilot.current_energy ?? 500),
+          daily_ad_views: effectiveDailyViews,
+          weekly_ad_views: Number(pilot.weekly_ad_views || 0),
+          weekly_pool_vouchers: Number(pilot.weekly_pool_vouchers || 0),
+          country_code: pilot.country_code || requestedCountry,
+          country_name:
+            pilot.country_name ||
+            JURISDICTION_MAP[pilot.country_code || requestedCountry]
+              ?.countryName ||
+            "United States",
+          state_code: pilot.state_code || requestedStateCode,
+          state_name: pilot.state_name || requestedStateName,
+          region_id: pilot.region_tier || regionId,
+          origin: "WEB3_STARKNET",
+        }),
+        { status: 200, headers: JSON_HEADERS },
+      );
     }
 
     // 3. BIND USER SELF-CUSTODIAL STARKNET WALLET (ARGENT / BRAAVOS / OKX)
@@ -836,9 +845,11 @@ serve(async (req: Request) => {
       const telegramInitData = req.headers.get("X-Telegram-Init-Data") || "";
       const verified = await verifyTelegramInitData(telegramInitData);
       if (!verified.valid || !verified.user?.id) {
-        return jsonResponse(
-          { error: "Access Denied: Invalid Telegram session signature." },
-          401,
+        return new Response(
+          JSON.stringify({
+            error: "Access Denied: Invalid Telegram session signature.",
+          }),
+          { status: 401, headers: JSON_HEADERS },
         );
       }
 
@@ -850,12 +861,12 @@ serve(async (req: Request) => {
       const starknetRegex = /^0x[0-9a-f]{50,64}$/;
 
       if (!userId || !starknetRegex.test(cleanAddr)) {
-        return jsonResponse(
-          {
+        return new Response(
+          JSON.stringify({
             error:
               "Invalid Starknet address. Must start with 0x followed by 50-64 hex characters.",
-          },
-          400,
+          }),
+          { status: 400, headers: JSON_HEADERS },
         );
       }
 
@@ -867,9 +878,11 @@ serve(async (req: Request) => {
         .maybeSingle();
 
       if (pilotError || !pilot || pilot.is_blacklisted) {
-        return jsonResponse(
-          { error: "Access Denied: Pilot profile verification failed." },
-          403,
+        return new Response(
+          JSON.stringify({
+            error: "Access Denied: Pilot profile verification failed.",
+          }),
+          { status: 403, headers: JSON_HEADERS },
         );
       }
 
@@ -883,19 +896,24 @@ serve(async (req: Request) => {
         .eq("user_id", pilot.user_id);
 
       if (updateError) {
-        return jsonResponse(
-          { error: `Database wallet sync failed: ${updateError.message}` },
-          500,
+        return new Response(
+          JSON.stringify({
+            error: `Database wallet sync failed: ${updateError.message}`,
+          }),
+          { status: 500, headers: JSON_HEADERS },
         );
       }
 
-      return jsonResponse({
-        success: true,
-        network: "SN_MAIN",
-        starknet_wallet_address: cleanAddr,
-        message:
-          "Starknet wallet bound successfully! Ready for Starknet Mainnet settlement.",
-      });
+      return new Response(
+        JSON.stringify({
+          success: true,
+          network: "SN_MAIN",
+          starknet_wallet_address: cleanAddr,
+          message:
+            "Starknet wallet bound successfully! Ready for Starknet Mainnet settlement.",
+        }),
+        { status: 200, headers: JSON_HEADERS },
+      );
     }
 
     // 4. VERIFY & RECORD REWARDED AD IMPRESSION (POOL + REVIVE + 30/70 SPLIT)
@@ -909,11 +927,21 @@ serve(async (req: Request) => {
       const adNetwork = String(body?.ad_network || "ADSGRAM")
         .trim()
         .toUpperCase();
-      const jur = resolveJurisdiction(
-        body?.country_code,
-        body?.state_code,
-        body?.state_name,
-      );
+      const countryCode =
+        String(body?.country_code || "US")
+          .trim()
+          .toUpperCase()
+          .slice(0, 5) || "US";
+      const countryName = String(
+        body?.country_name ||
+          JURISDICTION_MAP[countryCode]?.countryName ||
+          countryCode,
+      ).trim();
+      const stateCode =
+        String(body?.state_code || "GLOBAL")
+          .trim()
+          .toUpperCase() || "GLOBAL";
+      const stateName = String(body?.state_name || "Global / General").trim();
       const localDate = String(body?.local_date || getUtcDateKey()).trim();
       const eventId =
         String(body?.event_id || "").trim() ||
@@ -924,7 +952,10 @@ serve(async (req: Request) => {
       );
 
       if (!userId) {
-        return jsonResponse({ error: "Missing pilot user_id." }, 400);
+        return new Response(
+          JSON.stringify({ error: "Missing pilot user_id." }),
+          { status: 400, headers: JSON_HEADERS },
+        );
       }
 
       const telegramInitData = req.headers.get("X-Telegram-Init-Data") || "";
@@ -942,12 +973,12 @@ serve(async (req: Request) => {
             }).slice(0, 500),
           },
         ]);
-        return jsonResponse(
-          {
+        return new Response(
+          JSON.stringify({
             error:
               "Security Lock Active: Valid Telegram Mini App session required.",
-          },
-          401,
+          }),
+          { status: 401, headers: JSON_HEADERS },
         );
       }
 
@@ -961,15 +992,15 @@ serve(async (req: Request) => {
         .maybeSingle();
 
       if (pilotErr || !pilot || pilot.is_blacklisted) {
-        return jsonResponse(
-          {
-            error:
-              "Pilot profile unlinked or account permanently blacklisted.",
-          },
-          403,
+        return new Response(
+          JSON.stringify({
+            error: "Pilot profile unlinked or account permanently blacklisted.",
+          }),
+          { status: 403, headers: JSON_HEADERS },
         );
       }
 
+      const regionId = normalizeRegionId(countryCode, stateCode);
       const rpcPoolType =
         adType === "SUNDAY_GRAND" || adType === "SUNDAY_WEEKLY"
           ? "SUNDAY_WEEKLY"
@@ -983,10 +1014,10 @@ serve(async (req: Request) => {
           p_ad_network: adNetwork,
           p_pool_type: rpcPoolType,
           p_revenue_usd: grossRevenueUsd,
-          p_country_code: jur.countryCode,
-          p_country_name: jur.countryName,
-          p_state_code: jur.stateCode,
-          p_state_name: jur.stateName,
+          p_country_code: countryCode,
+          p_country_name: countryName,
+          p_state_code: stateCode,
+          p_state_name: stateName,
           p_local_date: localDate,
           p_voucher_code: null,
           p_daily_quota_cap: 5,
@@ -998,23 +1029,26 @@ serve(async (req: Request) => {
         throw new Error(`Ad impression RPC failed: ${rpcError.message}`);
       }
 
-      return jsonResponse({
-        success: true,
-        event_id: eventId,
-        region_id: jur.regionId,
-        is_revive: isRevive,
-        rpc: rpcResult,
-        player_revive_credit: Number(rpcResult?.player_revive_credit || 0),
-        treasury_share: Number(rpcResult?.treasury_share || 0),
-        state_pool_added: Number(rpcResult?.state_pool_added || 0),
-        nation_pool_added: Number(rpcResult?.nation_pool_added || 0),
-        real_money_wallet: Number(
-          rpcResult?.real_money_wallet ?? pilot.real_money_wallet ?? 0,
-        ),
-        daily_ad_views: Number(
-          rpcResult?.daily_ad_views ?? pilot.daily_ad_views ?? 0,
-        ),
-      });
+      return new Response(
+        JSON.stringify({
+          success: true,
+          event_id: eventId,
+          region_id: regionId,
+          is_revive: isRevive,
+          rpc: rpcResult,
+          player_revive_credit: Number(rpcResult?.player_revive_credit || 0),
+          treasury_share: Number(rpcResult?.treasury_share || 0),
+          state_pool_added: Number(rpcResult?.state_pool_added || 0),
+          nation_pool_added: Number(rpcResult?.nation_pool_added || 0),
+          real_money_wallet: Number(
+            rpcResult?.real_money_wallet ?? pilot.real_money_wallet ?? 0,
+          ),
+          daily_ad_views: Number(
+            rpcResult?.daily_ad_views ?? pilot.daily_ad_views ?? 0,
+          ),
+        }),
+        { status: 200, headers: JSON_HEADERS },
+      );
     }
 
     // 5. STARKNET MAINNET (SN_MAIN) SETTLEMENT & PAYOUT AUDIT LEDGER
@@ -1022,12 +1056,12 @@ serve(async (req: Request) => {
       const telegramInitData = req.headers.get("X-Telegram-Init-Data") || "";
       const verified = await verifyTelegramInitData(telegramInitData);
       if (!verified.valid || !verified.user?.id) {
-        return jsonResponse(
-          {
+        return new Response(
+          JSON.stringify({
             error:
               "Access Denied: Invalid Telegram session signature for Starknet settlement.",
-          },
-          401,
+          }),
+          { status: 401, headers: JSON_HEADERS },
         );
       }
 
@@ -1040,12 +1074,12 @@ serve(async (req: Request) => {
         .toLowerCase();
 
       if (!userId || !Number.isFinite(amount) || amount < 1.0) {
-        return jsonResponse(
-          {
+        return new Response(
+          JSON.stringify({
             error:
               "Minimum Starknet Mainnet settlement threshold is $1.00 USD equivalent (1.00+).",
-          },
-          400,
+          }),
+          { status: 400, headers: JSON_HEADERS },
         );
       }
 
@@ -1059,12 +1093,12 @@ serve(async (req: Request) => {
         .maybeSingle();
 
       if (userError || !user || user.is_blacklisted) {
-        return jsonResponse(
-          {
+        return new Response(
+          JSON.stringify({
             error:
               "Account ineligible, suspended, or not found in central registry.",
-          },
-          403,
+          }),
+          { status: 403, headers: JSON_HEADERS },
         );
       }
 
@@ -1075,43 +1109,43 @@ serve(async (req: Request) => {
       const starknetRegex = /^0x[0-9a-f]{50,64}$/;
 
       if (!recipientAddress || !starknetRegex.test(recipientAddress)) {
-        return jsonResponse(
-          {
+        return new Response(
+          JSON.stringify({
             error:
               "Settlement Refused: Valid Starknet Mainnet wallet address required.",
-          },
-          400,
+          }),
+          { status: 400, headers: JSON_HEADERS },
         );
       }
 
       if (boundAddr && recipientAddress !== boundAddr) {
-        return jsonResponse(
-          {
+        return new Response(
+          JSON.stringify({
             error:
               "Access Denied: Target address does not match bound Starknet wallet.",
-          },
-          403,
+          }),
+          { status: 403, headers: JSON_HEADERS },
         );
       }
 
       const currentWallet = Number(user.real_money_wallet || 0);
       if (currentWallet < 1.0 || amount > currentWallet) {
-        return jsonResponse(
-          {
+        return new Response(
+          JSON.stringify({
             error:
               "Insufficient wallet balance or below $1.00 minimum settlement threshold.",
-          },
-          400,
+          }),
+          { status: 400, headers: JSON_HEADERS },
         );
       }
 
       if (!STARKNET_ADMIN_PRIVATE_KEY || !STARKNET_ADMIN_ACCOUNT_ADDRESS) {
-        return jsonResponse(
-          {
+        return new Response(
+          JSON.stringify({
             error:
               "Edge Configuration Lock: Starknet Mainnet signer credentials not configured.",
-          },
-          500,
+          }),
+          { status: 500, headers: JSON_HEADERS },
         );
       }
 
@@ -1132,12 +1166,12 @@ serve(async (req: Request) => {
         .eq("real_money_wallet", user.real_money_wallet);
 
       if (balanceLockErr) {
-        return jsonResponse(
-          {
+        return new Response(
+          JSON.stringify({
             error:
               "Concurrent transaction conflict or balance protection block triggered.",
-          },
-          409,
+          }),
+          { status: 409, headers: JSON_HEADERS },
         );
       }
 
@@ -1198,15 +1232,18 @@ serve(async (req: Request) => {
           })
           .eq("tx_reference", initialTxRef);
 
-        return jsonResponse({
-          success: true,
-          network: "SN_MAIN",
-          tokenSymbol,
-          remaining_balance: newWalletBalance,
-          gateway_routed: gatewayLabel,
-          tx_reference: finalTxHash,
-          reference: finalTxHash,
-        });
+        return new Response(
+          JSON.stringify({
+            success: true,
+            network: "SN_MAIN",
+            tokenSymbol,
+            remaining_balance: newWalletBalance,
+            gateway_routed: gatewayLabel,
+            tx_reference: finalTxHash,
+            reference: finalTxHash,
+          }),
+          { status: 200, headers: JSON_HEADERS },
+        );
       } catch (starknetError: unknown) {
         const errMsg =
           starknetError instanceof Error
@@ -1228,12 +1265,12 @@ serve(async (req: Request) => {
           })
           .eq("user_id", user.user_id);
 
-        return jsonResponse(
-          {
+        return new Response(
+          JSON.stringify({
             error: `Starknet settlement reverted and wallet restored: ${errMsg}`,
             restored_balance: currentWallet,
-          },
-          500,
+          }),
+          { status: 500, headers: JSON_HEADERS },
         );
       }
     }
@@ -1242,11 +1279,12 @@ serve(async (req: Request) => {
     if (path === "/api/v1/admin/verify-vault" && req.method === "POST") {
       const body = await req.json();
       const adminSecret = String(body?.admin_secret || "");
+      const expectedVaultSecret = Deno.env.get("VAULT_ADMIN_SECRET");
 
       if (
-        !VAULT_ADMIN_SECRET ||
+        !expectedVaultSecret ||
         !adminSecret ||
-        adminSecret !== VAULT_ADMIN_SECRET
+        adminSecret !== expectedVaultSecret
       ) {
         await supabase.from("security_incident_logs").insert([
           {
@@ -1254,26 +1292,42 @@ serve(async (req: Request) => {
             payload_snapshot: JSON.stringify({ path, timestamp: Date.now() }),
           },
         ]);
-        return jsonResponse(
-          { error: "Access Denied: Invalid Vault Admin Secret." },
-          401,
+        return new Response(
+          JSON.stringify({ error: "Access Denied: Invalid Vault Admin Secret." }),
+          { status: 401, headers: JSON_HEADERS },
         );
       }
 
-      return jsonResponse({
-        success: true,
-        network: "SN_MAIN",
-        treasury_id: HOUSE_TREASURY_ID,
-        message: "Vault clearance verified.",
-      });
+      return new Response(
+        JSON.stringify({
+          success: true,
+          network: "SN_MAIN",
+          treasury_id: HOUSE_TREASURY_ID,
+          message: "Vault clearance verified.",
+        }),
+        { status: 200, headers: JSON_HEADERS },
+      );
     }
 
     // 7. GRANT KPIS ENDPOINT FOR OPERATOR VAULT
     if (path === "/api/v1/admin/grant-kpis" && req.method === "POST") {
-      if (!isAdminAuthorized(req)) {
-        return jsonResponse(
-          { error: "Unauthorized: Valid Vault Admin Secret required." },
-          401,
+      const authHeader = req.headers.get("Authorization") || "";
+      const bearerToken = authHeader.replace(/^Bearer\s+/i, "").trim();
+      const vaultAdminSecret = Deno.env.get("VAULT_ADMIN_SECRET");
+      const cronSecret = Deno.env.get("CRON_SECRET");
+
+      const authorized = Boolean(
+        bearerToken &&
+          ((vaultAdminSecret && bearerToken === vaultAdminSecret) ||
+            (cronSecret && bearerToken === cronSecret)),
+      );
+
+      if (!authorized) {
+        return new Response(
+          JSON.stringify({
+            error: "Unauthorized: Valid Vault Admin Secret required.",
+          }),
+          { status: 401, headers: JSON_HEADERS },
         );
       }
 
@@ -1301,19 +1355,21 @@ serve(async (req: Request) => {
         const cc = String(p.country_code || "US").toUpperCase();
         countryCounts.set(cc, (countryCounts.get(cc) || 0) + 1);
       }
-
       const countryBreakdown = Array.from(countryCounts.entries())
         .map(([country_code, count]) => ({ country_code, count }))
         .sort((a, b) => b.count - a.count);
 
-      return jsonResponse({
-        success: true,
-        network: "SN_MAIN",
-        total_users: totalUsers,
-        bound_starknet_wallets: boundWallets,
-        dau_24h: dau24h,
-        country_breakdown: countryBreakdown,
-      });
+      return new Response(
+        JSON.stringify({
+          success: true,
+          network: "SN_MAIN",
+          total_users: totalUsers,
+          bound_starknet_wallets: boundWallets,
+          dau_24h: dau24h,
+          country_breakdown: countryBreakdown,
+        }),
+        { status: 200, headers: JSON_HEADERS },
+      );
     }
 
     // 8. COMMUNITY REWARD EPOCH EXECUTION (CALLS execute_community_reward_epoch)
@@ -1321,8 +1377,18 @@ serve(async (req: Request) => {
       path === "/api/v1/cron/execute-draw" &&
       (req.method === "POST" || req.method === "GET")
     ) {
-      if (!isAdminAuthorized(req)) {
-        const authHeader = req.headers.get("Authorization") || "";
+      const authHeader = req.headers.get("Authorization") || "";
+      const bearerToken = authHeader.replace(/^Bearer\s+/i, "").trim();
+      const cronSecret = Deno.env.get("CRON_SECRET");
+      const vaultAdminSecret = Deno.env.get("VAULT_ADMIN_SECRET");
+
+      const isAuthorized = Boolean(
+        bearerToken &&
+          ((cronSecret && bearerToken === cronSecret) ||
+            (vaultAdminSecret && bearerToken === vaultAdminSecret)),
+      );
+
+      if (!isAuthorized) {
         await supabase.from("security_incident_logs").insert([
           {
             incident_type: "UNAUTHORIZED_DRAW_EXECUTION_BLOCKED",
@@ -1334,12 +1400,12 @@ serve(async (req: Request) => {
             }),
           },
         ]);
-        return jsonResponse(
-          {
+        return new Response(
+          JSON.stringify({
             error:
               "Unauthorized: Valid CRON_SECRET or VAULT_ADMIN_SECRET Bearer token required.",
-          },
-          401,
+          }),
+          { status: 401, headers: JSON_HEADERS },
         );
       }
 
@@ -1361,22 +1427,33 @@ serve(async (req: Request) => {
       );
 
       if (rpcError) {
-        return jsonResponse(
-          { error: `Community reward epoch RPC failed: ${rpcError.message}` },
-          500,
+        return new Response(
+          JSON.stringify({
+            error: `Community reward epoch RPC failed: ${rpcError.message}`,
+          }),
+          { status: 500, headers: JSON_HEADERS },
         );
       }
 
-      return jsonResponse({
-        success: true,
-        network: "SN_MAIN",
-        result: epochResult,
-      });
+      return new Response(
+        JSON.stringify({
+          success: true,
+          network: "SN_MAIN",
+          result: epochResult,
+        }),
+        { status: 200, headers: JSON_HEADERS },
+      );
     }
 
-    return jsonResponse({ error: `Route not found: ${path}` }, 404);
+    return new Response(
+      JSON.stringify({ error: `Route not found: ${path}` }),
+      { status: 404, headers: JSON_HEADERS },
+    );
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
-    return jsonResponse({ error: `Edge Gateway Fault: ${message}` }, 500);
+    return new Response(
+      JSON.stringify({ error: `Edge Gateway Fault: ${message}` }),
+      { status: 500, headers: JSON_HEADERS },
+    );
   }
 });
