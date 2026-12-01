@@ -2,7 +2,7 @@
 ========================================================================
     CD FLIGHT CORE TELEGRAM MINI APP & STARKNET MAINNET (SN_MAIN) ENGINE
     300 Stages (30,000 Pts/Stage) + Endless Mode Beyond Stage 300
-    Monetag First -> AdsGram Fallback (Numeric / int- Block IDs Only)
+    Primary Ad Network: Monetag (Zone 12268390) -> AdsGram Fallback
     Straight 70% User/Community / 30% House Split • Zero Credit on Failure
 ========================================================================
 */
@@ -18,9 +18,14 @@ const BASE_ROSTER_COUNT = 30;
 const COMMUNITY_SHARE_RATIO = 0.7;
 const HOUSE_SHARE_RATIO = 0.3;
 
-// Leave blank ("") unless you have a numeric AdsGram block ID (e.g. "12345") or "int-12345".
-// Monetag (window.show_12268390) runs first; AdsGram is used only if Monetag does not resolve
-// and a valid numeric or "int-<digits>" block ID is configured here.
+// Primary ad network (runs first on every ad action)
+const MONETAG_CONFIG = {
+  enabled: true,
+  zoneId: "12268390",
+  sdkFn: "show_12268390",
+};
+
+// Secondary fallback kept as-is while AdsGram is declined / under review
 const ADSGRAM_BLOCK_IDS = {
   POOL: "",
   WEEKLY: "",
@@ -726,8 +731,13 @@ function syncTelegramPilotWelcome() {
       window.CDEngine.user.id = `tg_${tgUser.id}`;
     }
   } else {
-    const idPart = window.CDEngine.user.id ? ` • ID:${window.CDEngine.user.id}` : "";
+    const idPart = window.CDEngine.user.id ? ` • ID:${window.CDEngine.user.id}` : " • ID:--";
     window.CDEngine.user.displayLabel = `${window.CDEngine.user.username || "Pilot"}${idPart}`;
+  }
+
+  const topIdentityChip = document.getElementById("hud-top-tg-identity");
+  if (topIdentityChip) {
+    topIdentityChip.innerText = window.CDEngine.user.displayLabel;
   }
 
   const welcomeEl = document.getElementById("pilot-welcome-tag");
@@ -759,14 +769,24 @@ function ensurePilotSessionId() {
   return window.CDEngine.user.id;
 }
 
-// Monetag runs first; AdsGram runs only if Monetag does not complete and a valid numeric / int- block ID is set.
+// Primary ad network is Monetag (MONETAG_CONFIG); AdsGram runs only as fallback if Monetag does not complete.
 // If no ad completes, nothing goes through.
 async function playAdWithMonetagFirstAndAdsGramFallback(stageKey) {
-  if (typeof window.show_12268390 === "function") {
+  const monetagFn =
+    MONETAG_CONFIG?.enabled && MONETAG_CONFIG?.sdkFn
+      ? window[MONETAG_CONFIG.sdkFn]
+      : null;
+
+  if (typeof monetagFn === "function") {
     try {
-      const monetagResult = await window.show_12268390();
+      const monetagResult = await monetagFn();
       if (monetagResult !== false) {
-        return { played: true, network: "MONETAG", stage: stageKey };
+        return {
+          played: true,
+          network: "MONETAG",
+          zone_id: MONETAG_CONFIG.zoneId,
+          stage: stageKey,
+        };
       }
     } catch (_) {}
   }
@@ -777,7 +797,12 @@ async function playAdWithMonetagFirstAndAdsGramFallback(stageKey) {
       const controller = window.Adsgram.init({ blockId: configuredBlockId });
       if (controller && typeof controller.show === "function") {
         await controller.show();
-        return { played: true, network: "ADSGRAM", stage: stageKey };
+        return {
+          played: true,
+          network: "ADSGRAM",
+          block_id: configuredBlockId,
+          stage: stageKey,
+        };
       }
     } catch (_) {}
   }
@@ -794,7 +819,7 @@ class CDFlightEngine {
       id: null,
       telegramId: null,
       username: "TMA_Pilot",
-      displayLabel: "Pilot",
+      displayLabel: "Pilot • ID:--",
       starknetWalletAddress: "",
       realMoneyWallet: Number(localStorage.getItem("cd_settled_usd_wallet") || "0") || 0.0,
       houseShareLedger: Number(localStorage.getItem("cd_house_share_usd") || "0") || 0.0,
@@ -853,7 +878,6 @@ class CDFlightEngine {
     const adStageKey = isRevive ? "REVIVE" : isSundayGrand ? "WEEKLY" : "POOL";
     const adPlay = await playAdWithMonetagFirstAndAdsGramFallback(adStageKey);
 
-    // If no ad played through, nothing goes through.
     if (!adPlay.played) {
       return {
         ok: false,
@@ -874,6 +898,7 @@ class CDFlightEngine {
       ad_type: adType,
       is_revive: Boolean(isRevive),
       ad_network: adPlay.network,
+      monetag_zone_id: MONETAG_CONFIG.zoneId,
       country_code: this.geo.countryCode,
       country_name: this.geo.countryName,
       state_code: this.geo.stateCode,
