@@ -602,7 +602,7 @@ async function verifyTelegramInitData(
 }
 
 function normalizeRegionId(countryCode: string, stateCode: string): string {
-  const cc = (countryCode || "US").trim().toUpperCase().slice(0, 5) || "US";
+  const cc = (countryCode || "NG").trim().toUpperCase().slice(0, 5) || "NG";
   const sc =
     (stateCode || "GLOBAL").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "") ||
     "GLOBAL";
@@ -621,7 +621,6 @@ serve(async (req: Request) => {
   const url = new URL(req.url);
   const path = url.pathname;
 
-  // 60-second replay protection check on POST requests (excluding /cron/)
   if (req.method === "POST" && !path.includes("/cron/")) {
     const clientTimestampStr = req.headers.get("X-Client-Timestamp");
     if (!clientTimestampStr) {
@@ -650,16 +649,15 @@ serve(async (req: Request) => {
   }
 
   try {
-    // 1. WEB3 STATE / REGION METADATA ENDPOINT
     if (path === "/api/v1/meta/location-data" && req.method === "GET") {
-      const countryCode = (url.searchParams.get("country") || "US")
+      const countryCode = (url.searchParams.get("country") || "NG")
         .trim()
         .toUpperCase();
       const jurisdiction =
         JURISDICTION_MAP[countryCode] || {
-          countryCode: countryCode || "US",
-          countryName: countryCode === "US" ? "United States" : countryCode,
-          regions: [{ stateCode: "GLOBAL", stateName: "Global / General" }],
+          countryCode: countryCode || "NG",
+          countryName: countryCode === "NG" ? "Nigeria" : countryCode,
+          regions: [{ stateCode: "GLOBAL", stateName: "National Corridor" }],
         };
 
       return new Response(
@@ -674,23 +672,22 @@ serve(async (req: Request) => {
       );
     }
 
-    // 2. TELEGRAM MINI APP SILENT AUTHENTICATION SYNC (WEB3 ONLY)
     if (path === "/api/v1/auth/telegram-sync" && req.method === "POST") {
       const body = await req.json();
       const initData = String(body?.initData || "");
       const referredByToken = body?.referred_by_token;
       const requestedCountry =
-        String(body?.country_code || "US")
+        String(body?.country_code || "NG")
           .trim()
           .toUpperCase()
-          .slice(0, 5) || "US";
+          .slice(0, 5) || "NG";
       const requestedStateCode =
         String(body?.state_code || "GLOBAL")
           .trim()
           .toUpperCase() || "GLOBAL";
       const requestedStateName =
-        String(body?.state_name || "Global / General").trim() ||
-        "Global / General";
+        String(body?.state_name || "National Corridor").trim() ||
+        "National Corridor";
 
       if (!initData) {
         return new Response(
@@ -795,7 +792,6 @@ serve(async (req: Request) => {
             await supabase
               .from("leaderboard")
               .update({
-                real_money_wallet: Number(referrer.real_money_wallet || 0) + 0.002,
                 updated_at: new Date().toISOString(),
               })
               .eq("user_id", referrer.user_id);
@@ -830,7 +826,7 @@ serve(async (req: Request) => {
             pilot.country_name ||
             JURISDICTION_MAP[pilot.country_code || requestedCountry]
               ?.countryName ||
-            "United States",
+            "Nigeria",
           state_code: pilot.state_code || requestedStateCode,
           state_name: pilot.state_name || requestedStateName,
           region_id: pilot.region_tier || regionId,
@@ -840,7 +836,6 @@ serve(async (req: Request) => {
       );
     }
 
-    // 3. BIND USER SELF-CUSTODIAL STARKNET WALLET (ARGENT / BRAAVOS / OKX)
     if (path === "/api/v1/auth/bind-starknet-wallet" && req.method === "POST") {
       const telegramInitData = req.headers.get("X-Telegram-Init-Data") || "";
       const verified = await verifyTelegramInitData(telegramInitData);
@@ -916,7 +911,6 @@ serve(async (req: Request) => {
       );
     }
 
-    // 4. VERIFY & RECORD REWARDED AD IMPRESSION (POOL + REVIVE + 30/70 SPLIT)
     if (path === "/api/v1/ads/verify-view" && req.method === "POST") {
       const body = await req.json();
       const userId = String(body?.user_id || "").trim();
@@ -924,14 +918,14 @@ serve(async (req: Request) => {
         .trim()
         .toUpperCase();
       const isRevive = Boolean(body?.is_revive);
-      const adNetwork = String(body?.ad_network || "ADSGRAM")
+      const adNetwork = String(body?.ad_network || "MONETAG")
         .trim()
         .toUpperCase();
       const countryCode =
-        String(body?.country_code || "US")
+        String(body?.country_code || "NG")
           .trim()
           .toUpperCase()
-          .slice(0, 5) || "US";
+          .slice(0, 5) || "NG";
       const countryName = String(
         body?.country_name ||
           JURISDICTION_MAP[countryCode]?.countryName ||
@@ -941,15 +935,17 @@ serve(async (req: Request) => {
         String(body?.state_code || "GLOBAL")
           .trim()
           .toUpperCase() || "GLOBAL";
-      const stateName = String(body?.state_name || "Global / General").trim();
+      const stateName = String(body?.state_name || "National Corridor").trim();
       const localDate = String(body?.local_date || getUtcDateKey()).trim();
       const eventId =
         String(body?.event_id || "").trim() ||
         `AD-${userId}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
-      const grossRevenueUsd = Math.max(
-        0.0001,
-        Number(body?.gross_revenue_usd ?? 0.002) || 0.002,
-      );
+
+      // Pass through actual verified revenue if provided; 0 when no verified revenue figure is attached.
+      // No artificial ceiling or fake payout when an ad does not go through.
+      const rawAmount = Number(body?.verified_revenue_usd ?? body?.revenue_usd ?? 0);
+      const actualRevenueUsd =
+        Number.isFinite(rawAmount) && rawAmount > 0 ? rawAmount : 0;
 
       if (!userId) {
         return new Response(
@@ -1013,7 +1009,7 @@ serve(async (req: Request) => {
           p_user_id: pilot.user_id,
           p_ad_network: adNetwork,
           p_pool_type: rpcPoolType,
-          p_revenue_usd: grossRevenueUsd,
+          p_revenue_usd: actualRevenueUsd,
           p_country_code: countryCode,
           p_country_name: countryName,
           p_state_code: stateCode,
@@ -1029,6 +1025,9 @@ serve(async (req: Request) => {
         throw new Error(`Ad impression RPC failed: ${rpcError.message}`);
       }
 
+      const userShare = Number((actualRevenueUsd * 0.7).toFixed(8));
+      const houseShare = Number((actualRevenueUsd * 0.3).toFixed(8));
+
       return new Response(
         JSON.stringify({
           success: true,
@@ -1036,10 +1035,9 @@ serve(async (req: Request) => {
           region_id: regionId,
           is_revive: isRevive,
           rpc: rpcResult,
-          player_revive_credit: Number(rpcResult?.player_revive_credit || 0),
-          treasury_share: Number(rpcResult?.treasury_share || 0),
-          state_pool_added: Number(rpcResult?.state_pool_added || 0),
-          nation_pool_added: Number(rpcResult?.nation_pool_added || 0),
+          gross_revenue_usd: actualRevenueUsd,
+          user_community_share: userShare,
+          house_share: houseShare,
           real_money_wallet: Number(
             rpcResult?.real_money_wallet ?? pilot.real_money_wallet ?? 0,
           ),
@@ -1051,7 +1049,6 @@ serve(async (req: Request) => {
       );
     }
 
-    // 5. STARKNET MAINNET (SN_MAIN) SETTLEMENT & PAYOUT AUDIT LEDGER
     if (path === "/api/v1/finance/withdraw" && req.method === "POST") {
       const telegramInitData = req.headers.get("X-Telegram-Init-Data") || "";
       const verified = await verifyTelegramInitData(telegramInitData);
@@ -1275,7 +1272,6 @@ serve(async (req: Request) => {
       }
     }
 
-    // 6. OPERATOR VAULT CLEARANCE VERIFICATION
     if (path === "/api/v1/admin/verify-vault" && req.method === "POST") {
       const body = await req.json();
       const adminSecret = String(body?.admin_secret || "");
@@ -1309,7 +1305,6 @@ serve(async (req: Request) => {
       );
     }
 
-    // 7. GRANT KPIS ENDPOINT FOR OPERATOR VAULT
     if (path === "/api/v1/admin/grant-kpis" && req.method === "POST") {
       const authHeader = req.headers.get("Authorization") || "";
       const bearerToken = authHeader.replace(/^Bearer\s+/i, "").trim();
@@ -1352,7 +1347,7 @@ serve(async (req: Request) => {
 
       const countryCounts = new Map<string, number>();
       for (const p of allPilots) {
-        const cc = String(p.country_code || "US").toUpperCase();
+        const cc = String(p.country_code || "NG").toUpperCase();
         countryCounts.set(cc, (countryCounts.get(cc) || 0) + 1);
       }
       const countryBreakdown = Array.from(countryCounts.entries())
@@ -1372,7 +1367,6 @@ serve(async (req: Request) => {
       );
     }
 
-    // 8. COMMUNITY REWARD EPOCH EXECUTION (CALLS execute_community_reward_epoch)
     if (
       path === "/api/v1/cron/execute-draw" &&
       (req.method === "POST" || req.method === "GET")
@@ -1457,3 +1451,4 @@ serve(async (req: Request) => {
     );
   }
 });
+
