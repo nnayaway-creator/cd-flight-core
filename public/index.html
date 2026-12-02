@@ -2,217 +2,123 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
-  />
-  <meta name="theme-color" content="#030305" />
-  <title>CD Flight Core - Telegram Mini App &amp; Starknet Mainnet</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#04060d" />
+  <title>CD Flight Core • Collective Disruptive</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
-  <script src="//libtl.com/sdk.js" data-zone="12268390" data-sdk="show_12268390"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://libtl.com/sdk.js" data-zone="12268390" data-sdk="show_12268390"></script>
   <style>
-    *, *::before, *::after {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
+    :root {
+      --bg-void: #04060d;
+      --bg-panel: rgba(10, 15, 28, 0.9);
+      --border-subtle: rgba(56, 189, 248, 0.24);
+      --accent-sky: #38bdf8;
+      --accent-amber: #fbbf24;
+      --accent-emerald: #10b981;
+      --accent-rose: #f43f5e;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
     }
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background-color: #030305;
-      color: #f1f5f9;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    * {
+      box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
       user-select: none;
-      -webkit-user-select: none;
     }
-    .app-shell {
-      display: flex;
-      flex-direction: column;
-      width: 100vw;
-      height: 100vh;
-      overflow: hidden;
-      background: #030305;
-    }
-    .hud-header {
+    html, body {
+      margin: 0;
+      padding: 0;
       width: 100%;
-      padding: 8px 10px 6px;
-      background: rgba(2, 6, 17, 0.94);
-      border-bottom: 1px solid rgba(30, 41, 59, 0.9);
-      z-index: 20;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .hud-top-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      font-size: 10px;
-    }
-    .hud-left-group,
-    .hud-right-group {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      min-width: 0;
-    }
-    .stage-pill {
-      padding: 2px 6px;
-      border-radius: 5px;
-      background: rgba(245, 158, 11, 0.18);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      color: #fcd34d;
-      font-weight: 800;
-      white-space: nowrap;
-      font-size: 9px;
-    }
-    .score-label {
-      color: #ffffff;
-      font-weight: 800;
-      white-space: nowrap;
+      height: 100%;
+      background: var(--bg-void);
+      color: var(--text-main);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       overflow: hidden;
-      text-overflow: ellipsis;
-      font-size: 10px;
     }
-    .best-label {
-      color: #7dd3fc;
-      font-weight: 700;
-      white-space: nowrap;
-      font-size: 9px;
+    .hidden {
+      display: none !important;
     }
-    .cash-label {
-      color: #34d399;
-      font-weight: 700;
-      white-space: nowrap;
-      font-size: 9px;
-    }
-    .btn-hud {
-      padding: 3px 7px;
-      border-radius: 5px;
-      font-size: 8px;
-      font-weight: 900;
-      text-transform: uppercase;
-      text-decoration: none;
-      cursor: pointer;
-      border: 1px solid transparent;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .btn-pause {
-      background: #1e293b;
-      border-color: #334155;
-      color: #fcd34d;
-    }
-    .pilot-hud-chip {
-      padding: 3px 7px;
-      border-radius: 5px;
-      background: rgba(16, 185, 129, 0.14);
-      border: 1px solid rgba(16, 185, 129, 0.38);
-      color: #6ee7b7;
-      font-size: 8px;
-      font-weight: 800;
-      white-space: nowrap;
-      max-width: 135px;
-      overflow: hidden;
-      text-overflow: ellipsis;
+    .pointer-events-none {
       pointer-events: none;
     }
-    .hud-sub-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      align-items: center;
-      font-size: 8px;
-    }
-    .hp-meta {
+    #app-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 4px;
-      font-size: 7.5px;
-      font-weight: 700;
-      color: #cbd5e1;
-      margin-bottom: 2px;
+      flex-direction: column;
+      background: radial-gradient(circle at 50% 20%, rgba(14, 165, 233, 0.14), var(--bg-void) 70%);
     }
-    .tickets-tag {
-      color: #fbbf24;
+    #hud-top-bar {
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 10px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 11px;
+    }
+    .hud-chip {
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
       white-space: nowrap;
     }
+    .hud-chip-amber {
+      color: var(--accent-amber);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+    .hud-chip-emerald {
+      color: var(--accent-emerald);
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+    #hud-sub-bar {
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      background: rgba(6, 10, 20, 0.85);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.14);
+      font-size: 10px;
+    }
     .hp-track {
-      width: 100%;
-      height: 6px;
-      background: #0f172a;
+      flex: 1;
+      height: 8px;
+      background: rgba(30, 41, 59, 0.9);
       border-radius: 999px;
       overflow: hidden;
-      border: 1px solid #1e293b;
+      border: 1px solid rgba(148, 163, 184, 0.25);
     }
     .hp-fill {
       height: 100%;
       width: 100%;
-      background: #10b981;
-      transition: width 0.14s ease;
+      background: linear-gradient(90deg, #10b981, #38bdf8);
+      transition: width 0.15s ease;
     }
-    .region-box {
-      text-align: right;
-      min-width: 0;
+    #boss-hud-bar {
+      z-index: 20;
+      padding: 5px 10px;
+      background: rgba(40, 8, 18, 0.88);
+      border-bottom: 1px solid rgba(244, 63, 94, 0.4);
+      font-size: 10px;
     }
-    .region-line {
-      color: #67e8f9;
-      font-weight: 700;
-      display: block;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      font-size: 8px;
-    }
-    .pool-held-line {
-      color: #94a3b8;
-      font-size: 7px;
-      display: block;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .boss-bar-wrap {
-      padding-top: 2px;
-    }
-    .boss-bar-wrap.hidden {
-      display: none;
-    }
-    .boss-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 7px;
-      font-weight: 900;
-      text-transform: uppercase;
-      color: #fb7185;
-      margin-bottom: 2px;
-    }
-    .boss-track {
-      width: 100%;
-      height: 6px;
-      background: #4c0519;
-      border-radius: 999px;
-      overflow: hidden;
-      border: 1px solid rgba(244, 63, 94, 0.45);
-    }
-    .boss-fill {
+    .boss-hp-fill {
       height: 100%;
       width: 100%;
-      background: #f43f5e;
-      transition: width 0.14s ease;
+      background: linear-gradient(90deg, #f43f5e, #fbbf24);
+      transition: width 0.12s ease;
     }
-    .game-stage {
+    #canvas-stage-wrap {
       position: relative;
       flex: 1;
       width: 100%;
       overflow: hidden;
-      background: #030305;
     }
     #game-canvas {
       display: block;
@@ -220,472 +126,247 @@
       height: 100%;
       touch-action: none;
     }
-    .overlay-screen {
+    .hud-btn {
+      padding: 5px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.92);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .hud-btn:active {
+      transform: scale(0.98);
+    }
+    .hud-btn-primary {
+      background: linear-gradient(90deg, #0284c7, #2563eb);
+      border-color: #7dd3fc;
+    }
+    .hud-btn-amber {
+      background: rgba(120, 53, 15, 0.85);
+      border-color: #fbbf24;
+      color: #fde68a;
+    }
+    #flight-status-overlay,
+    #pause-menu-overlay {
       position: absolute;
       inset: 0;
-      background: rgba(2, 4, 10, 0.78);
-      backdrop-filter: blur(3px);
-      -webkit-backdrop-filter: blur(3px);
+      z-index: 30;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 16px;
-      text-align: center;
-      z-index: 15;
-      transition: opacity 0.2s ease;
-    }
-    .overlay-screen.hidden,
-    .overlay-screen.pointer-events-none {
-      opacity: 0;
-      pointer-events: none;
+      background: rgba(4, 6, 13, 0.72);
+      backdrop-filter: blur(3px);
     }
     .overlay-card {
       width: 100%;
-      max-width: 340px;
-      background: #0a0d16;
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      border-radius: 16px;
+      max-width: 390px;
       padding: 16px;
+      border-radius: 12px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
       display: flex;
       flex-direction: column;
       gap: 10px;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.85);
+      text-align: center;
     }
-    .pilot-tag {
-      font-size: 9px;
-      font-weight: 900;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: #34d399;
-      word-break: break-word;
+    .overlay-title {
+      margin: 0;
+      font-size: 15px;
+      color: var(--accent-amber);
     }
-    .network-tag {
-      font-size: 8.5px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: #fbbf24;
-    }
-    .game-title {
-      font-size: 16px;
-      font-weight: 900;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: #ffffff;
-    }
-    .game-desc {
-      font-size: 9px;
-      color: #94a3b8;
+    .overlay-sub {
+      margin: 0;
+      font-size: 11px;
+      color: var(--text-muted);
       line-height: 1.45;
     }
-    .btn-primary {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: none;
-      background: #f59e0b;
-      color: #030305;
-      font-family: inherit;
-      font-size: 10px;
-      font-weight: 900;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      cursor: pointer;
+    .armory-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-top: 4px;
     }
-    .btn-primary:active,
-    .btn-revive:active,
-    .btn-secondary:active,
-    .btn-small:active {
-      transform: scale(0.97);
+    #bottom-fintech-sheet {
+      position: relative;
+      z-index: 25;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border-subtle);
+      transition: max-height 0.25s ease;
     }
-    .btn-revive {
-      width: 100%;
-      padding: 9px 12px;
-      border-radius: 10px;
-      background: rgba(16, 185, 129, 0.16);
-      border: 1px solid rgba(16, 185, 129, 0.45);
-      color: #6ee7b7;
-      font-family: inherit;
-      font-size: 8.5px;
-      font-weight: 900;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      cursor: pointer;
-    }
-    .btn-revive:disabled,
-    .btn-small:disabled,
-    .btn-primary:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-    .btn-secondary {
-      width: 100%;
-      padding: 9px 12px;
-      border-radius: 10px;
-      background: rgba(245, 158, 11, 0.16);
-      border: 1px solid rgba(245, 158, 11, 0.4);
-      color: #fcd34d;
-      font-family: inherit;
-      font-size: 9px;
-      font-weight: 900;
-      text-transform: uppercase;
-      cursor: pointer;
-    }
-    .bottom-sheet {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      z-index: 30;
-      background: #080b12;
-      border-top: 1px solid rgba(245, 158, 11, 0.35);
-      border-radius: 16px 16px 0 0;
-      max-height: 78vh;
-      display: flex;
-      flex-direction: column;
-      transition: transform 0.2s ease;
-    }
-    .bottom-sheet.collapsed .sheet-body {
+    #bottom-fintech-sheet.collapsed .sheet-body {
       display: none;
     }
-    .sheet-toggle {
-      width: 100%;
-      padding: 8px 12px;
-      background: #05070d;
-      border: none;
-      border-bottom: 1px solid rgba(30, 41, 59, 0.8);
-      border-radius: 16px 16px 0 0;
-      color: #fbbf24;
-      font-family: inherit;
-      font-size: 9px;
-      font-weight: 900;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
+    #bottom-fintech-sheet.expanded .sheet-body {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 44vh;
+      overflow-y: auto;
+      padding: 10px 12px 14px;
+    }
+    .sheet-handle {
+      width: 100%;
+      padding: 8px 10px;
+      border: none;
+      background: rgba(15, 23, 42, 0.95);
+      color: var(--accent-sky);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 800;
       cursor: pointer;
     }
-    .sheet-balance {
-      color: #34d399;
-      font-weight: 900;
-    }
-    .sheet-body {
-      padding: 10px 12px 16px;
-      overflow-y: auto;
+    .sheet-row {
       display: flex;
-      flex-direction: column;
-      gap: 10px;
-      font-size: 8px;
-    }
-    .panel-box {
-      padding: 9px;
-      border-radius: 10px;
-      background: rgba(3, 6, 14, 0.85);
-      border: 1px solid #1e293b;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-    }
-    .panel-head {
-      display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      font-size: 8px;
-      font-weight: 900;
-      text-transform: uppercase;
+      font-size: 11px;
     }
-    .cyan-title { color: #22d3ee; }
-    .amber-title { color: #fbbf24; }
-    .emerald-title { color: #34d399; }
-    .muted-note { color: #94a3b8; font-size: 7px; font-weight: 600; }
-    .grid-2 {
+    .sheet-grid-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 6px;
     }
-    .grid-3 {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 5px;
-    }
-    .field-label {
-      display: block;
-      font-size: 7px;
-      color: #94a3b8;
-      text-transform: uppercase;
-      margin-bottom: 2px;
-    }
-    .input-control,
-    .select-control {
+    select, input {
       width: 100%;
-      padding: 6px 7px;
-      border-radius: 6px;
-      background: #0f172a;
-      border: 1px solid #334155;
-      color: #ffffff;
-      font-family: inherit;
-      font-size: 8px;
-    }
-    .btn-small {
       padding: 6px 8px;
-      border-radius: 7px;
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(2, 6, 23, 0.9);
+      color: var(--text-main);
       font-family: inherit;
-      font-size: 7.5px;
-      font-weight: 900;
-      text-transform: uppercase;
-      cursor: pointer;
-      border: 1px solid transparent;
-    }
-    .btn-pool {
-      background: rgba(16, 185, 129, 0.18);
-      border-color: rgba(16, 185, 129, 0.45);
-      color: #6ee7b7;
-    }
-    .btn-weekly {
-      background: rgba(245, 158, 11, 0.18);
-      border-color: rgba(245, 158, 11, 0.45);
-      color: #fcd34d;
-    }
-    .btn-armory {
-      background: #0f172a;
-      border-color: #334155;
-      color: #e2e8f0;
-      text-align: center;
-    }
-    .btn-bind {
-      background: #0ea5e9;
-      color: #030305;
-      white-space: nowrap;
-    }
-    .btn-settle {
-      background: #10b981;
-      color: #030305;
-      white-space: nowrap;
-    }
-    .flex-row {
-      display: flex;
-      gap: 6px;
-      align-items: center;
+      font-size: 11px;
     }
   </style>
 </head>
 <body>
-  <div class="app-shell">
-    <header class="hud-header">
-      <div class="hud-top-row">
-        <div class="hud-left-group">
-          <span id="hud-stage-name" class="stage-pill">STAGE 1/300</span>
-          <span id="hud-live-score" class="score-label">Score: 0</span>
-        </div>
-        <div class="hud-right-group">
-          <span class="best-label">BEST: <strong id="hud-high-score">0</strong></span>
-          <span class="cash-label">CASH: <strong id="hud-arcade-cash">0</strong></span>
-          <button type="button" onclick="toggleGamePause()" class="btn-hud btn-pause">PAUSE</button>
-          <span id="hud-top-tg-identity" class="pilot-hud-chip">@Pilot • ID:--</span>
-        </div>
-      </div>
-      <div class="hud-sub-row">
-        <div>
-          <div class="hp-meta">
-            <span id="hud-hp-label">HP 120/120</span>
-            <span id="hud-daily-tickets-left" class="tickets-tag">5/5 DAILY POOL TICKETS</span>
-          </div>
-          <div class="hp-track">
-            <div id="hud-hp-fill" class="hp-fill"></div>
-          </div>
-        </div>
-        <div class="region-box">
-          <span id="hud-location-region" class="region-line">
-            Nigeria • National Corridor (NG:GLOBAL)
-          </span>
-          <span class="pool-held-line">
-            <strong id="hud-pilot-badge">Pilot</strong> •
-            State/Region: <strong id="hud-regional-tickets">0 Held</strong> •
-            Weekly: <strong id="hud-national-tickets">0 Held</strong>
-          </span>
-        </div>
-      </div>
-      <div id="boss-hud-bar" class="boss-bar-wrap hidden">
-        <div class="boss-meta">
-          <span id="boss-hud-name">BOSS</span>
-          <span>HOSTILE CORE</span>
-        </div>
-        <div class="boss-track">
-          <div id="boss-hud-fill" class="boss-fill"></div>
-        </div>
-      </div>
+  <div id="app-shell">
+    <header id="hud-top-bar">
+      <span id="hud-top-tg-identity" class="hud-chip">Pilot • ID:--</span>
+      <span id="hud-stage-name" class="hud-chip hud-chip-amber">STAGE 1/300</span>
+      <span id="hud-live-score" class="hud-chip">Score: 0</span>
+      <span class="hud-chip">Best: <strong id="hud-high-score">0</strong></span>
+      <span class="hud-chip hud-chip-emerald">Cash: <strong id="hud-arcade-cash">0</strong></span>
+      <button type="button" class="hud-btn" onclick="toggleGamePause()">PAUSE</button>
     </header>
 
-    <main class="game-stage">
+    <div id="hud-sub-bar">
+      <span id="hud-hp-label">HP 120/120</span>
+      <div class="hp-track">
+        <div id="hud-hp-fill" class="hp-fill"></div>
+      </div>
+      <span id="hud-daily-tickets-left" class="hud-chip hud-chip-amber">5/5 DAILY POOL TICKETS</span>
+    </div>
+
+    <div id="boss-hud-bar" class="hidden">
+      <div style="display:flex;justify-content:space-between;margin-bottom:3px;">
+        <span id="boss-hud-name" style="font-weight:800;color:#fda4af;">BOSS</span>
+        <span style="color:#fde68a;">DEFEAT TO ADVANCE</span>
+      </div>
+      <div class="hp-track" style="height:6px;">
+        <div id="boss-hud-fill" class="boss-hp-fill"></div>
+      </div>
+    </div>
+
+    <main id="canvas-stage-wrap">
       <canvas id="game-canvas"></canvas>
-      <div id="flight-status-overlay" class="overlay-screen">
+
+      <div id="flight-status-overlay">
         <div class="overlay-card">
-          <div id="pilot-welcome-tag" class="pilot-tag">WELCOME BACK, Pilot</div>
-          <div class="network-tag">STARKNET MAINNET TELEGRAM MINI APP</div>
-          <h1 class="game-title">CD FLIGHT CORE</h1>
-          <p class="game-desc">
-            300 Stages (30,000 Pts/Stage) • Defeat Each Boss to Advance • 70% Community / 30% House Ad Split • $1.00 Min USDC/STRK Settlement.
+          <p id="pilot-welcome-tag" class="overlay-sub" style="color:#38bdf8;font-weight:700;">
+            WELCOME BACK, Pilot • ID:--
           </p>
-          <button type="button" onclick="startJetGame()" class="btn-primary">
-            LAUNCH FLIGHT SORTIE
+          <h1 class="overlay-title">CD FLIGHT CORE • COLLECTIVE DISRUPTIVE</h1>
+          <p class="overlay-sub">
+            300 Campaign Stages + Endless Loop • 50% Eased Difficulty • 70% Community / 30% House Split • Zero Credit on Failed Ads
+          </p>
+          <button type="button" class="hud-btn hud-btn-primary" style="padding:9px;font-size:12px;" onclick="startJetGame()">
+            LAUNCH SORTIE
           </button>
-          <button id="btn-revive-ad" type="button" onclick="watchAdToReviveJet()" class="btn-revive">
+          <button id="btn-revive-ad" type="button" class="hud-btn hud-btn-amber" style="padding:8px;" onclick="watchAdToReviveJet()">
             WATCH AD TO REVIVE (70% PILOT / 30% HOUSE)
           </button>
+          <div class="armory-grid">
+            <button type="button" class="hud-btn" onclick="buyArmoryUpgrade('laser')">UPGRADE LASER</button>
+            <button type="button" class="hud-btn" onclick="buyArmoryUpgrade('hull')">UPGRADE HULL</button>
+            <button type="button" class="hud-btn" onclick="buyArmoryUpgrade('repair')">REPAIR +30% HP</button>
+            <button type="button" class="hud-btn" onclick="buyArmoryUpgrade('shield')">SHIELD +1</button>
+          </div>
         </div>
       </div>
 
-      <div id="pause-menu-overlay" class="overlay-screen hidden">
+      <div id="pause-menu-overlay" class="hidden">
         <div class="overlay-card">
-          <div class="network-tag">FLIGHT PAUSED</div>
-          <button type="button" onclick="toggleGamePause()" class="btn-primary">
-            RESUME SORTIE
+          <h2 class="overlay-title">SORTIE PAUSED</h2>
+          <p id="hud-pilot-badge" class="overlay-sub">Pilot • ID:--</p>
+          <button type="button" class="hud-btn hud-btn-primary" style="padding:8px;" onclick="toggleGamePause()">
+            RESUME FLIGHT
           </button>
-          <button type="button" onclick="restartGameSession()" class="btn-secondary">
-            RESTART RUN
+          <button type="button" class="hud-btn hud-btn-amber" style="padding:8px;" onclick="restartGameSession()">
+            RESTART SORTIE
           </button>
         </div>
       </div>
     </main>
 
-    <section id="bottom-fintech-sheet" class="bottom-sheet collapsed">
-      <button type="button" onclick="toggleFintechSheet()" class="sheet-toggle">
-        <span id="sheet-handle-text">▲ TAP TO UNFOLD STARKNET &amp; POOL HUB ▲</span>
-        <span id="hud-settlement-balance" class="sheet-balance">$0.0000 USD</span>
+    <section id="bottom-fintech-sheet" class="collapsed">
+      <button type="button" class="sheet-handle" onclick="toggleFintechSheet()">
+        <span id="sheet-handle-text">▲ TAP TO UNFOLD STARKNET & POOL HUB ▲</span>
       </button>
       <div class="sheet-body">
-        <div class="panel-box">
-          <div class="panel-head">
-            <span class="cyan-title">Nation &amp; State/Region Pool</span>
-            <span class="muted-note">70% Community / 30% House</span>
-          </div>
-          <div class="grid-2">
-            <div>
-              <label for="pilot-country-select" class="field-label">Nation</label>
-              <select id="pilot-country-select" onchange="handleNationOrStateChange()" class="select-control">
-                <option value="NG">Nigeria (NG)</option>
-                <option value="US">United States (US)</option>
-                <option value="GH">Ghana (GH)</option>
-                <option value="KE">Kenya (KE)</option>
-                <option value="ZA">South Africa (ZA)</option>
-                <option value="GB">United Kingdom (GB)</option>
-                <option value="DE">Germany (DE)</option>
-                <option value="CA">Canada (CA)</option>
-                <option value="BR">Brazil (BR)</option>
-                <option value="IN">India (IN)</option>
-                <option value="AR">Argentina (AR)</option>
-                <option value="AU">Australia (AU)</option>
-                <option value="AT">Austria (AT)</option>
-                <option value="BE">Belgium (BE)</option>
-                <option value="BO">Bolivia (BO)</option>
-                <option value="CL">Chile (CL)</option>
-                <option value="CN">China (CN)</option>
-                <option value="CO">Colombia (CO)</option>
-                <option value="CR">Costa Rica (CR)</option>
-                <option value="CZ">Czechia (CZ)</option>
-                <option value="DK">Denmark (DK)</option>
-                <option value="EC">Ecuador (EC)</option>
-                <option value="EG">Egypt (EG)</option>
-                <option value="FI">Finland (FI)</option>
-                <option value="FR">France (FR)</option>
-                <option value="GR">Greece (GR)</option>
-                <option value="HU">Hungary (HU)</option>
-                <option value="ID">Indonesia (ID)</option>
-                <option value="IE">Ireland (IE)</option>
-                <option value="IT">Italy (IT)</option>
-                <option value="JP">Japan (JP)</option>
-                <option value="KR">South Korea (KR)</option>
-                <option value="MY">Malaysia (MY)</option>
-                <option value="MX">Mexico (MX)</option>
-                <option value="MA">Morocco (MA)</option>
-                <option value="NL">Netherlands (NL)</option>
-                <option value="NZ">New Zealand (NZ)</option>
-                <option value="NO">Norway (NO)</option>
-                <option value="PE">Peru (PE)</option>
-                <option value="PH">Philippines (PH)</option>
-                <option value="PL">Poland (PL)</option>
-                <option value="PT">Portugal (PT)</option>
-                <option value="RO">Romania (RO)</option>
-                <option value="SA">Saudi Arabia (SA)</option>
-                <option value="SG">Singapore (SG)</option>
-                <option value="ES">Spain (ES)</option>
-                <option value="SE">Sweden (SE)</option>
-                <option value="CH">Switzerland (CH)</option>
-                <option value="TH">Thailand (TH)</option>
-                <option value="AE">United Arab Emirates (AE)</option>
-              </select>
-            </div>
-            <div>
-              <label for="pilot-state-select" class="field-label">State / Region</label>
-              <select id="pilot-state-select" onchange="handleNationOrStateChange()" class="select-control"></select>
-            </div>
-          </div>
-          <div class="grid-2">
-            <button type="button" onclick="claimDailyPoolAd()" class="btn-small btn-pool">
-              Claim State/Region Pool Ad
-            </button>
-            <button type="button" onclick="claimSundayWeeklyAd()" class="btn-small btn-weekly">
-              Claim Weekly Pool Ad
-            </button>
-          </div>
+        <div class="sheet-row">
+          <span id="hud-location-region">Nigeria • National Corridor (NG:GLOBAL)</span>
+          <span class="hud-chip hud-chip-emerald">Settled: <strong id="hud-settlement-balance">$0.0000 USD</strong></span>
         </div>
-
-        <div class="panel-box">
-          <div class="panel-head">
-            <span class="amber-title">Hangar Armory (Arcade Cash)</span>
-            <span class="muted-note">Tight Cash Economy</span>
-          </div>
-          <div class="grid-3">
-            <button type="button" onclick="buyArmoryUpgrade('laser')" class="btn-small btn-armory">Laser +LVL</button>
-            <button type="button" onclick="buyArmoryUpgrade('hull')" class="btn-small btn-armory">Hull +25 HP</button>
-            <button type="button" onclick="buyArmoryUpgrade('repair')" class="btn-small btn-armory">Repair Hull</button>
-            <button type="button" onclick="buyArmoryUpgrade('shield')" class="btn-small btn-armory">Shield +LVL</button>
-            <button type="button" onclick="buyArmoryUpgrade('magnet')" class="btn-small btn-armory">Magnet +LVL</button>
-            <button type="button" onclick="buyArmoryUpgrade('combo_tech')" class="btn-small btn-armory">Combo +5%</button>
-          </div>
+        <div class="sheet-row">
+          <span>Regional Tickets: <strong id="hud-regional-tickets">0 Held</strong></span>
+          <span>National Tickets: <strong id="hud-national-tickets">0 Held</strong></span>
         </div>
-
-        <div class="panel-box">
-          <div class="panel-head">
-            <span class="emerald-title">Starknet Mainnet (SN_MAIN)</span>
-            <span id="starknet-bound-badge" class="tickets-tag">NO STARKNET WALLET BOUND</span>
-          </div>
-          <div class="flex-row">
-            <input
-              id="starknet-wallet-input"
-              type="text"
-              placeholder="0x... Starknet Wallet Address"
-              class="input-control"
-            />
-            <button type="button" onclick="bindStarknetWalletFromUi()" class="btn-small btn-bind">
-              Bind
-            </button>
-          </div>
-          <div class="grid-3">
-            <input
-              id="starknet-withdraw-amount"
-              type="number"
-              step="0.01"
-              min="1.00"
-              value="1.00"
-              placeholder="Min $1.00"
-              class="input-control"
-            />
-            <select id="starknet-withdraw-token" class="select-control">
-              <option value="USDC">USDC</option>
-              <option value="STRK">STRK</option>
-            </select>
-            <button type="button" onclick="claimStarknetSettlement()" class="btn-small btn-settle">
-              Settle ($1+)
-            </button>
-          </div>
+        <div class="sheet-grid-2">
+          <select id="pilot-country-select" onchange="handleNationOrStateChange()">
+            <option value="NG">Nigeria (NG)</option>
+            <option value="US">United States (US)</option>
+            <option value="GH">Ghana (GH)</option>
+            <option value="KE">Kenya (KE)</option>
+            <option value="ZA">South Africa (ZA)</option>
+            <option value="GB">United Kingdom (GB)</option>
+          </select>
+          <select id="pilot-state-select" onchange="handleNationOrStateChange()">
+            <option value="GLOBAL">National Corridor (GLOBAL)</option>
+          </select>
         </div>
+        <div class="sheet-grid-2">
+          <button type="button" class="hud-btn hud-btn-primary" onclick="claimDailyPoolAd()">
+            CLAIM POOL AD (70/30)
+          </button>
+          <button type="button" class="hud-btn hud-btn-amber" onclick="claimSundayWeeklyAd()">
+            WEEKLY POOL AD (70/30)
+          </button>
+        </div>
+        <div class="sheet-row">
+          <span id="starknet-bound-badge" class="hud-chip">NO STARKNET WALLET BOUND</span>
+          <button type="button" class="hud-btn" onclick="bindStarknetWalletFromUi()">BIND SN_MAIN WALLET</button>
+        </div>
+        <input id="starknet-wallet-input" type="text" placeholder="Starknet Mainnet 0x address..." />
+        <div class="sheet-grid-2">
+          <input id="starknet-withdraw-amount" type="number" step="0.1" min="1" value="1.00" placeholder="Amount USD (min $1.00)" />
+          <select id="starknet-withdraw-token">
+            <option value="USDC">USDC (SN_MAIN)</option>
+            <option value="STRK">STRK (SN_MAIN)</option>
+          </select>
+        </div>
+        <button type="button" class="hud-btn hud-btn-primary" style="padding:8px;" onclick="claimStarknetSettlement()">
+          SETTLE ON STARKNET MAINNET (MIN $1.00)
+        </button>
       </div>
     </section>
   </div>
 
-  <script src="app.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>
