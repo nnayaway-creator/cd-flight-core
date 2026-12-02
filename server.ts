@@ -16,6 +16,7 @@ const STARKNET_ADMIN_ACCOUNT_ADDRESS = Deno.env.get(
 );
 const CD_REWARD_POOL_CONTRACT =
   Deno.env.get("CD_REWARD_POOL_CONTRACT") || "";
+
 const STARKNET_USDC_CONTRACT =
   "0x053c91253bc9682c04929ca02ed00b3e423f6710d2ee7e0d5ebb06c3cc4b7fff";
 const STARKNET_STRK_CONTRACT =
@@ -621,34 +622,34 @@ serve(async (req: Request) => {
   const url = new URL(req.url);
   const path = url.pathname;
 
-  if (req.method === "POST" && !path.includes("/cron/")) {
-    const clientTimestampStr = req.headers.get("X-Client-Timestamp");
-    if (!clientTimestampStr) {
-      return new Response(
-        JSON.stringify({
-          error:
-            "Security Lock Active: Missing execution verification timestamp header.",
-        }),
-        { status: 400, headers: JSON_HEADERS },
-      );
-    }
-    const clientTimestamp = Number(clientTimestampStr);
-    const serverTimestamp = Date.now();
-    if (
-      !Number.isFinite(clientTimestamp) ||
-      Math.abs(serverTimestamp - clientTimestamp) > 60000
-    ) {
-      return new Response(
-        JSON.stringify({
-          error:
-            "Security Lock Active: Request timestamp skew exceeds 60-second tolerance.",
-        }),
-        { status: 400, headers: JSON_HEADERS },
-      );
-    }
-  }
-
   try {
+    if (req.method === "POST" && !path.includes("/cron/")) {
+      const clientTimestampStr = req.headers.get("X-Client-Timestamp");
+      if (!clientTimestampStr) {
+        return new Response(
+          JSON.stringify({
+            error:
+              "Security Lock Active: Missing execution verification timestamp header.",
+          }),
+          { status: 400, headers: JSON_HEADERS },
+        );
+      }
+      const clientTimestamp = Number(clientTimestampStr);
+      const serverTimestamp = Date.now();
+      if (
+        !Number.isFinite(clientTimestamp) ||
+        Math.abs(serverTimestamp - clientTimestamp) > 60000
+      ) {
+        return new Response(
+          JSON.stringify({
+            error:
+              "Security Lock Active: Request timestamp skew exceeds 60-second tolerance.",
+          }),
+          { status: 400, headers: JSON_HEADERS },
+        );
+      }
+    }
+
     if (path === "/api/v1/meta/location-data" && req.method === "GET") {
       const countryCode = (url.searchParams.get("country") || "NG")
         .trim()
@@ -659,7 +660,6 @@ serve(async (req: Request) => {
           countryName: countryCode === "NG" ? "Nigeria" : countryCode,
           regions: [{ stateCode: "GLOBAL", stateName: "National Corridor" }],
         };
-
       return new Response(
         JSON.stringify({
           success: true,
@@ -787,7 +787,6 @@ serve(async (req: Request) => {
             .select("user_id, real_money_wallet, is_blacklisted")
             .eq("user_id", safeReferredBy)
             .maybeSingle();
-
           if (referrer && !referrer.is_blacklisted) {
             await supabase
               .from("leaderboard")
@@ -921,6 +920,9 @@ serve(async (req: Request) => {
       const adNetwork = String(body?.ad_network || "MONETAG")
         .trim()
         .toUpperCase();
+      const rewardEventType = String(body?.reward_event_type || "valued")
+        .trim()
+        .toLowerCase();
       const countryCode =
         String(body?.country_code || "NG")
           .trim()
@@ -941,15 +943,22 @@ serve(async (req: Request) => {
         String(body?.event_id || "").trim() ||
         `AD-${userId}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
 
-      // Pass through actual verified revenue if provided; 0 when no verified revenue figure is attached.
-      // No artificial ceiling or fake payout when an ad does not go through.
-      const rawAmount = Number(body?.verified_revenue_usd ?? body?.revenue_usd ?? 0);
+      const rawAmount = Number(
+        body?.verified_revenue_usd ??
+          body?.revenue_usd ??
+          body?.estimated_price ??
+          0,
+      );
       const actualRevenueUsd =
-        Number.isFinite(rawAmount) && rawAmount > 0 ? rawAmount : 0;
+        rewardEventType !== "non_valued" &&
+        Number.isFinite(rawAmount) &&
+        rawAmount > 0
+          ? rawAmount
+          : 0;
 
       if (!userId) {
         return new Response(
-          JSON.stringify({ error: "Missing pilot user_id." }),
+          JSON.stringify({ error: "Missing pilot user_id.", credited: false }),
           { status: 400, headers: JSON_HEADERS },
         );
       }
@@ -973,6 +982,7 @@ serve(async (req: Request) => {
           JSON.stringify({
             error:
               "Security Lock Active: Valid Telegram Mini App session required.",
+            credited: false,
           }),
           { status: 401, headers: JSON_HEADERS },
         );
@@ -991,8 +1001,27 @@ serve(async (req: Request) => {
         return new Response(
           JSON.stringify({
             error: "Pilot profile unlinked or account permanently blacklisted.",
+            credited: false,
           }),
           { status: 403, headers: JSON_HEADERS },
+        );
+      }
+
+      if (actualRevenueUsd <= 0) {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            credited: false,
+            event_id: eventId,
+            gross_revenue_usd: 0,
+            user_community_share: 0,
+            house_share: 0,
+            real_money_wallet: Number(pilot.real_money_wallet ?? 0),
+            daily_ad_views: Number(pilot.daily_ad_views ?? 0),
+            error:
+              "Ad did not produce verified positive revenue or was not valued, so nothing was credited.",
+          }),
+          { status: 200, headers: JSON_HEADERS },
         );
       }
 
@@ -1031,6 +1060,7 @@ serve(async (req: Request) => {
       return new Response(
         JSON.stringify({
           success: true,
+          credited: true,
           event_id: eventId,
           region_id: regionId,
           is_revive: isRevive,
@@ -1310,7 +1340,6 @@ serve(async (req: Request) => {
       const bearerToken = authHeader.replace(/^Bearer\s+/i, "").trim();
       const vaultAdminSecret = Deno.env.get("VAULT_ADMIN_SECRET");
       const cronSecret = Deno.env.get("CRON_SECRET");
-
       const authorized = Boolean(
         bearerToken &&
           ((vaultAdminSecret && bearerToken === vaultAdminSecret) ||
@@ -1319,9 +1348,7 @@ serve(async (req: Request) => {
 
       if (!authorized) {
         return new Response(
-          JSON.stringify({
-            error: "Unauthorized: Valid Vault Admin Secret required.",
-          }),
+          JSON.stringify({ error: "Unauthorized: Valid Vault Admin Secret required." }),
           { status: 401, headers: JSON_HEADERS },
         );
       }
@@ -1375,7 +1402,6 @@ serve(async (req: Request) => {
       const bearerToken = authHeader.replace(/^Bearer\s+/i, "").trim();
       const cronSecret = Deno.env.get("CRON_SECRET");
       const vaultAdminSecret = Deno.env.get("VAULT_ADMIN_SECRET");
-
       const isAuthorized = Boolean(
         bearerToken &&
           ((cronSecret && bearerToken === cronSecret) ||
@@ -1451,4 +1477,3 @@ serve(async (req: Request) => {
     );
   }
 });
-
