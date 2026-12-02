@@ -16,6 +16,9 @@ const STARKNET_ADMIN_ACCOUNT_ADDRESS = Deno.env.get(
 );
 const CD_REWARD_POOL_CONTRACT =
   Deno.env.get("CD_REWARD_POOL_CONTRACT") || "";
+const MONETAG_DEFAULT_VALUED_USD = Number(
+  Deno.env.get("MONETAG_DEFAULT_VALUED_USD") || "0.002",
+);
 
 const STARKNET_USDC_CONTRACT =
   "0x053c91253bc9682c04929ca02ed00b3e423f6710d2ee7e0d5ebb06c3cc4b7fff";
@@ -672,6 +675,117 @@ serve(async (req: Request) => {
       );
     }
 
+    // Monetag Server-to-Server Postback Receiver (GET)
+    // Configure in Monetag SSP:
+    // https://cd-flight-core.nnayaway-creator.deno.net/api/v1/ads/monetag-postback?ymid={ymid}&zone_id={zone_id}&sub_zone_id={sub_zone_id}&request_var={request_var}&telegram_id={telegram_id}&event_type={event_type}&reward_event_type={reward_event_type}&estimated_price={estimated_price}
+    if (path === "/api/v1/ads/monetag-postback" && req.method === "GET") {
+      const ymid = String(url.searchParams.get("ymid") || "").trim();
+      const telegramIdParam = Number(url.searchParams.get("telegram_id") || 0);
+      const requestVar = String(url.searchParams.get("request_var") || "POOL")
+        .trim()
+        .toUpperCase();
+      const rewardEventType = String(
+        url.searchParams.get("reward_event_type") || "",
+      )
+        .trim()
+        .toLowerCase();
+      const estimatedPrice = Number(
+        url.searchParams.get("estimated_price") || 0,
+      );
+
+      if (rewardEventType !== "valued" || !ymid) {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            credited: false,
+            reason: "Ignored non_valued or missing ymid postback.",
+          }),
+          { status: 200, headers: JSON_HEADERS },
+        );
+      }
+
+      if (!Number.isFinite(telegramIdParam) || telegramIdParam <= 0) {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            credited: false,
+            reason: "No telegram_id attached to postback.",
+          }),
+          { status: 200, headers: JSON_HEADERS },
+        );
+      }
+
+      const { data: pilot } = await supabase
+        .from("leaderboard")
+        .select(
+          "user_id, telegram_id, is_blacklisted, country_code, country_name, state_code, state_name",
+        )
+        .eq("telegram_id", telegramIdParam)
+        .maybeSingle();
+
+      if (!pilot || pilot.is_blacklisted) {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            credited: false,
+            reason: "Pilot not found or blacklisted.",
+          }),
+          { status: 200, headers: JSON_HEADERS },
+        );
+      }
+
+      const revenueUsd =
+        Number.isFinite(estimatedPrice) && estimatedPrice > 0
+          ? estimatedPrice
+          : MONETAG_DEFAULT_VALUED_USD;
+      const isRevive = requestVar.includes("REVIVE");
+      const rpcPoolType = requestVar.includes("WEEKLY")
+        ? "SUNDAY_WEEKLY"
+        : "DAILY_REGIONAL";
+      const cc = String(pilot.country_code || "NG").toUpperCase();
+
+      const { error: rpcError } = await supabase.rpc(
+        "record_verified_ad_impression",
+        {
+          p_event_id: ymid,
+          p_user_id: pilot.user_id,
+          p_ad_network: "MONETAG",
+          p_pool_type: rpcPoolType,
+          p_revenue_usd: revenueUsd,
+          p_country_code: cc,
+          p_country_name:
+            pilot.country_name ||
+            JURISDICTION_MAP[cc]?.countryName ||
+            "Nigeria",
+          p_state_code: String(pilot.state_code || "GLOBAL").toUpperCase(),
+          p_state_name: pilot.state_name || "National Corridor",
+          p_local_date: getUtcDateKey(),
+          p_voucher_code: null,
+          p_daily_quota_cap: 5,
+          p_is_revive: isRevive,
+        },
+      );
+
+      if (rpcError) {
+        return new Response(
+          JSON.stringify({ success: false, error: rpcError.message }),
+          { status: 500, headers: JSON_HEADERS },
+        );
+      }
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          credited: true,
+          ymid,
+          gross_revenue_usd: revenueUsd,
+          user_community_share: Number((revenueUsd * 0.7).toFixed(8)),
+          house_share: Number((revenueUsd * 0.3).toFixed(8)),
+        }),
+        { status: 200, headers: JSON_HEADERS },
+      );
+    }
+
     if (path === "/api/v1/auth/telegram-sync" && req.method === "POST") {
       const body = await req.json();
       const initData = String(body?.initData || "");
@@ -920,7 +1034,7 @@ serve(async (req: Request) => {
       const adNetwork = String(body?.ad_network || "MONETAG")
         .trim()
         .toUpperCase();
-      const rewardEventType = String(body?.reward_event_type || "valued")
+      const rewardEventType = String(body?.reward_event_type || "")
         .trim()
         .toLowerCase();
       const countryCode =
@@ -940,26 +1054,29 @@ serve(async (req: Request) => {
       const stateName = String(body?.state_name || "National Corridor").trim();
       const localDate = String(body?.local_date || getUtcDateKey()).trim();
       const eventId =
-        String(body?.event_id || "").trim() ||
+        String(body?.event_id || body?.ymid || "").trim() ||
         `AD-${userId}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
-
-      const rawAmount = Number(
-        body?.verified_revenue_usd ??
-          body?.revenue_usd ??
-          body?.estimated_price ??
-          0,
-      );
-      const actualRevenueUsd =
-        rewardEventType !== "non_valued" &&
-        Number.isFinite(rawAmount) &&
-        rawAmount > 0
-          ? rawAmount
-          : 0;
 
       if (!userId) {
         return new Response(
           JSON.stringify({ error: "Missing pilot user_id.", credited: false }),
           { status: 400, headers: JSON_HEADERS },
+        );
+      }
+
+      if (rewardEventType !== "valued") {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            credited: false,
+            event_id: eventId,
+            gross_revenue_usd: 0,
+            user_community_share: 0,
+            house_share: 0,
+            error:
+              "Ad did not return reward_event_type='valued', so nothing was credited.",
+          }),
+          { status: 200, headers: JSON_HEADERS },
         );
       }
 
@@ -993,7 +1110,6 @@ serve(async (req: Request) => {
         .select(
           "user_id, telegram_id, is_blacklisted, daily_ad_views, last_ad_local_date, real_money_wallet, current_energy",
         )
-        .eq("user_id", userId)
         .eq("telegram_id", verifiedTg.user.id)
         .maybeSingle();
 
@@ -1007,6 +1123,18 @@ serve(async (req: Request) => {
         );
       }
 
+      // Use Monetag's estimated_price when provided; fall back to MONETAG_DEFAULT_VALUED_USD only for confirmed 'valued' impressions
+      const rawAmount = Number(
+        body?.verified_revenue_usd ??
+          body?.revenue_usd ??
+          body?.estimated_price ??
+          0,
+      );
+      const actualRevenueUsd =
+        Number.isFinite(rawAmount) && rawAmount > 0
+          ? rawAmount
+          : MONETAG_DEFAULT_VALUED_USD;
+
       if (actualRevenueUsd <= 0) {
         return new Response(
           JSON.stringify({
@@ -1019,7 +1147,7 @@ serve(async (req: Request) => {
             real_money_wallet: Number(pilot.real_money_wallet ?? 0),
             daily_ad_views: Number(pilot.daily_ad_views ?? 0),
             error:
-              "Ad did not produce verified positive revenue or was not valued, so nothing was credited.",
+              "Ad did not produce positive revenue, so nothing was credited.",
           }),
           { status: 200, headers: JSON_HEADERS },
         );
@@ -1115,7 +1243,6 @@ serve(async (req: Request) => {
         .select(
           "user_id, telegram_id, real_money_wallet, is_blacklisted, starknet_wallet_address, username",
         )
-        .eq("user_id", userId)
         .eq("telegram_id", verified.user.id)
         .maybeSingle();
 
