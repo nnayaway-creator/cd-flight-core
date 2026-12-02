@@ -364,64 +364,112 @@ function ensurePilotSessionId() {
   return window.CDEngine.user.id;
 }
 
+// Track pending preloaded ymid per stageKey so preload and show use matching ymid + requestVar
+const monetagPreloadState = {
+  POOL: { ymid: "", ready: false },
+  WEEKLY: { ymid: "", ready: false },
+  REVIVE: { ymid: "", ready: false },
+};
+
+async function waitForMonetagSdk(maxWaitMs = 4500) {
+  const sdkName = MONETAG_CONFIG.sdkFn;
+  if (typeof window[sdkName] === "function") return window[sdkName];
+  const started = Date.now();
+  while (Date.now() - started < maxWaitMs) {
+    await new Promise((r) => setTimeout(r, 150));
+    if (typeof window[sdkName] === "function") return window[sdkName];
+  }
+  return null;
+}
+
+function buildAdEventId(stageKey) {
+  return `TMA-${stageKey}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 // Monetag-only rewarded ad helper (Zone 12268390)
-// Requires valued completion; if ad fails or is not valued, nothing goes through.
-async function preloadMonetagRewardAd(stageKey = "POOL", ymid = "") {
-  const monetagFn =
-    MONETAG_CONFIG?.enabled && MONETAG_CONFIG?.sdkFn
-      ? window[MONETAG_CONFIG.sdkFn]
-      : null;
+// Preloads with matching ymid + requestVar per Monetag TMA SDK docs
+async function preloadMonetagRewardAd(stageKey = "POOL") {
+  const monetagFn = await waitForMonetagSdk(3500);
   if (typeof monetagFn !== "function") return false;
+  const eventId = buildAdEventId(stageKey);
   try {
     await monetagFn({
       type: "preload",
-      timeout: 5,
-      ymid: ymid || undefined,
+      timeout: 6,
+      ymid: eventId,
       requestVar: stageKey,
     });
+    monetagPreloadState[stageKey] = { ymid: eventId, ready: true };
     return true;
   } catch (_) {
+    monetagPreloadState[stageKey] = { ymid: "", ready: false };
     return false;
   }
 }
 
-async function playMonetagRewardedAd(stageKey, eventId = "") {
-  const monetagFn =
-    MONETAG_CONFIG?.enabled && MONETAG_CONFIG?.sdkFn
-      ? window[MONETAG_CONFIG.sdkFn]
-      : null;
-
+async function playMonetagRewardedAd(stageKey) {
+  const monetagFn = await waitForMonetagSdk(4500);
   if (typeof monetagFn !== "function") {
-    return { played: false, network: "NONE", stage: stageKey };
+    return {
+      played: false,
+      network: "NONE",
+      stage: stageKey,
+      eventId: buildAdEventId(stageKey),
+      reason: "Monetag SDK (show_12268390) did not load yet. Check connection or disable ad blocker.",
+    };
   }
+
+  const cached = monetagPreloadState[stageKey];
+  const eventId = cached?.ready && cached?.ymid ? cached.ymid : buildAdEventId(stageKey);
+  monetagPreloadState[stageKey] = { ymid: "", ready: false };
 
   try {
     const monetagResult = await monetagFn({
-      ymid: eventId || undefined,
+      type: "end",
+      timeout: 8,
+      ymid: eventId,
       requestVar: stageKey,
     });
+
     const isValued =
       monetagResult && typeof monetagResult === "object"
         ? monetagResult.reward_event_type === "valued"
         : monetagResult !== false;
 
     if (!isValued) {
-      return { played: false, network: "MONETAG", stage: stageKey };
+      // Queue next ad in background
+      preloadMonetagRewardAd(stageKey);
+      return {
+        played: false,
+        network: "MONETAG",
+        stage: stageKey,
+        eventId,
+        reason: `Monetag returned '${monetagResult?.reward_event_type || "non_valued"}' (early close or unmonetized view).`,
+      };
     }
+
+    // Queue next ad in background for instant next click
+    preloadMonetagRewardAd(stageKey);
 
     return {
       played: true,
       network: "MONETAG",
       zone_id: MONETAG_CONFIG.zoneId,
       stage: stageKey,
-      reward_event_type:
-        typeof monetagResult === "object" && monetagResult?.reward_event_type
-          ? monetagResult.reward_event_type
-          : "valued",
+      eventId,
+      reward_event_type: monetagResult?.reward_event_type || "valued",
       estimated_revenue_usd: Number(monetagResult?.estimated_price || 0),
     };
-  } catch (_) {
-    return { played: false, network: "NONE", stage: stageKey };
+  } catch (err) {
+    preloadMonetagRewardAd(stageKey);
+    const msg = err?.message || String(err || "Ad feed unavailable or timed out");
+    return {
+      played: false,
+      network: "MONETAG",
+      stage: stageKey,
+      eventId,
+      reason: `Monetag ad unavailable (${msg}).`,
+    };
   }
 }
 
@@ -491,20 +539,22 @@ class CDFlightEngine {
   async dispatchVerifiedAdReward(isSundayGrand = false, isRevive = false) {
     const pilotId = ensurePilotSessionId();
     const adStageKey = isRevive ? "REVIVE" : isSundayGrand ? "WEEKLY" : "POOL";
-    const eventId = `TMA-${adStageKey}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
-    const adPlay = await playMonetagRewardedAd(adStageKey, eventId);
+    const adPlay = await playMonetagRewardedAd(adStageKey);
     if (!adPlay.played) {
       return {
         ok: false,
-        error: "Monetag ad did not complete or was not valued, so nothing was credited.",
+        error: `${adPlay.reason || "Monetag ad did not complete or was not valued."} Nothing was credited.`,
       };
     }
 
+    const eventId = adPlay.eventId || buildAdEventId(adStageKey);
     const adType = isRevive ? "RESPAWN_REVIVE" : isSundayGrand ? "SUNDAY_GRAND" : "DAILY_REGIONAL";
     const payload = {
       event_id: eventId,
+      ymid: eventId,
       user_id: pilotId,
+      telegram_id: this.user.telegramId || window.Telegram?.WebApp?.initDataUnsafe?.user?.id || null,
       ad_type: adType,
       is_revive: Boolean(isRevive),
       ad_network: "MONETAG",
@@ -523,7 +573,7 @@ class CDFlightEngine {
 
     try {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 4500);
+      const timer = setTimeout(() => controller.abort(), 5000);
       const resp = await fetch(`${this.backendUrl}/api/v1/ads/verify-view`, {
         method: "POST",
         headers: {
@@ -1000,7 +1050,7 @@ function triggerGameOverOverlay() {
         ? `WATCH AD TO REVIVE AGAIN (#${reviveCountThisRun + 1} • 70/30)`
         : "WATCH AD TO REVIVE (70% PILOT / 30% HOUSE)";
   }
-  preloadMonetagRewardAd("REVIVE", ensurePilotSessionId());
+  preloadMonetagRewardAd("REVIVE");
   startAmbientHangarLoop();
 }
 
@@ -1794,7 +1844,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   syncScoreAndCashHud();
   syncHpAndBossHud();
   startAmbientHangarLoop();
-  preloadMonetagRewardAd("POOL", ensurePilotSessionId());
+  preloadMonetagRewardAd("POOL");
 
   const reviveBtn = document.getElementById("btn-revive-ad");
   if (reviveBtn) {
@@ -1854,3 +1904,4 @@ window.addEventListener("DOMContentLoaded", async () => {
     });
   }
 });
+
