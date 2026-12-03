@@ -4,17 +4,22 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-const TELEGRAM_BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
-const MONETAG_POSTBACK_SECRET = Deno.env.get("MONETAG_POSTBACK_SECRET") || "";
+// All Environment Variables synced with Deno Deploy (cd-flight-core)
+const CRON_SECRET = Deno.env.get("CRON_SECRET") || "";
+const HMAC_SERVER_SECRET = Deno.env.get("HMAC_SERVER_SECRET") || "";
+const STARKNET_ADMIN_ACCOUNT_ADDRESS =
+  Deno.env.get("STARKNET_ADMIN_ACCOUNT_ADDRESS") || "";
+const STARKNET_ADMIN_PRIVATE_KEY =
+  Deno.env.get("STARKNET_ADMIN_PRIVATE_KEY") || "";
 const STARKNET_RPC_URL =
   Deno.env.get("STARKNET_RPC_URL") ||
   "https://starknet-mainnet.public.blastapi.io/rpc/v0_7";
-const STARKNET_PAYOUT_SIGNER_KEY =
-  Deno.env.get("STARKNET_PAYOUT_SIGNER_KEY") || "";
-const STARKNET_PAYOUT_ACCOUNT_ADDRESS =
-  Deno.env.get("STARKNET_PAYOUT_ACCOUNT_ADDRESS") || "";
+const SUPABASE_SERVICE_ROLE_KEY =
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
+const TELEGRAM_BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
+const VAULT_ADMIN_SECRET = Deno.env.get("VAULT_ADMIN_SECRET") || "";
+const MONETAG_POSTBACK_SECRET = Deno.env.get("MONETAG_POSTBACK_SECRET") || "";
 
 const DAILY_POOL_TICKET_CAP = 5;
 const MIN_WITHDRAWAL_USD = 1.0;
@@ -107,7 +112,7 @@ function corsHeaders() {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers":
-      "Content-Type, Authorization, X-Client-Timestamp, X-Telegram-Init-Data",
+      "Content-Type, Authorization, X-Client-Timestamp, X-Telegram-Init-Data, X-Cron-Secret, X-Vault-Secret",
   };
 }
 
@@ -682,9 +687,8 @@ async function handleFinanceWithdraw(req: Request) {
     starknet_address: walletAddr,
     network: "SN_MAIN",
     rpc_configured: Boolean(STARKNET_RPC_URL),
-    signer_configured: Boolean(
-      STARKNET_PAYOUT_SIGNER_KEY && STARKNET_PAYOUT_ACCOUNT_ADDRESS
-    ),
+    admin_account_configured: Boolean(STARKNET_ADMIN_ACCOUNT_ADDRESS),
+    admin_signer_configured: Boolean(STARKNET_ADMIN_PRIVATE_KEY),
     status: "QUEUED_SN_MAIN",
     created_at: new Date().toISOString(),
   };
@@ -704,6 +708,23 @@ async function handleFinanceWithdraw(req: Request) {
     amount,
     starknet_address: walletAddr,
     remaining_balance: nextBal,
+  });
+}
+
+async function handleCronTick(req: Request) {
+  const url = new URL(req.url);
+  const providedSecret = String(
+    req.headers.get("X-Cron-Secret") || url.searchParams.get("secret") || ""
+  ).trim();
+  if (CRON_SECRET && providedSecret !== CRON_SECRET) {
+    return jsonResponse({ success: false, error: "Unauthorized cron tick." }, 401);
+  }
+  return jsonResponse({
+    success: true,
+    cron_secret_configured: Boolean(CRON_SECRET),
+    hmac_secret_configured: Boolean(HMAC_SERVER_SECRET),
+    vault_secret_configured: Boolean(VAULT_ADMIN_SECRET),
+    utc_date: getUtcDateStr(),
   });
 }
 
@@ -736,6 +757,9 @@ Deno.serve(async (req: Request) => {
     }
     if (path === "/api/v1/finance/withdraw" && req.method === "POST") {
       return await handleFinanceWithdraw(req);
+    }
+    if (path === "/api/v1/cron/tick" && (req.method === "GET" || req.method === "POST")) {
+      return await handleCronTick(req);
     }
 
     return jsonResponse(
