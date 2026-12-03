@@ -95,7 +95,6 @@ const supabase =
       })
     : null;
 
-// In-memory store fallback when Supabase table rows aren't present yet
 const memoryStore = {
   users: new Map<string, Record<string, unknown>>(),
   postbacks: new Map<string, Record<string, unknown>>(),
@@ -137,9 +136,10 @@ function isValidStarknetAddress(addr: string) {
 }
 
 function computeRewardSplit(estimatedPriceUsd: number) {
-  const gross = Number.isFinite(estimatedPriceUsd) && estimatedPriceUsd > 0
-    ? estimatedPriceUsd
-    : 0;
+  const gross =
+    Number.isFinite(estimatedPriceUsd) && estimatedPriceUsd > 0
+      ? estimatedPriceUsd
+      : 0;
   const communityShare = Number((gross * COMMUNITY_SHARE_RATIO).toFixed(8));
   const houseShare = Number((gross * HOUSE_SHARE_RATIO).toFixed(8));
   return {
@@ -149,7 +149,6 @@ function computeRewardSplit(estimatedPriceUsd: number) {
   };
 }
 
-// Parses ymid built by client: CD_<STAGE>_<PILOT>_<TS>_<NONCE>
 function parseAdEventId(ymid: string) {
   const clean = String(ymid || "").trim();
   if (!clean) return { stageKey: "", pilotId: "" };
@@ -306,7 +305,9 @@ async function handleTelegramSync(req: Request) {
 
   const fallbackId = String(body.user_id || "").trim();
   const telegramId = tgUser?.id ? Number(tgUser.id) : null;
-  const pilotUserId = telegramId ? `tg_${telegramId}` : fallbackId || "pilot_guest";
+  const pilotUserId = telegramId
+    ? `tg_${telegramId}`
+    : fallbackId || "pilot_guest";
   const userRow = await getOrCreatePilotUser(pilotUserId);
 
   const today = getUtcDateStr();
@@ -317,9 +318,15 @@ async function handleTelegramSync(req: Request) {
 
   if (telegramId) userRow.telegram_id = telegramId;
   if (tgUser?.username) userRow.username = tgUser.username;
-  if (body.country_code) userRow.country_code = String(body.country_code).toUpperCase();
-  if (body.state_code) userRow.state_code = String(body.state_code).toUpperCase();
-  if (body.state_name) userRow.state_name = String(body.state_name);
+  if (body.country_code) {
+    userRow.country_code = String(body.country_code).toUpperCase();
+  }
+  if (body.state_code) {
+    userRow.state_code = String(body.state_code).toUpperCase();
+  }
+  if (body.state_name) {
+    userRow.state_name = String(body.state_name);
+  }
 
   await savePilotUser(userRow);
 
@@ -341,7 +348,6 @@ async function handleTelegramSync(req: Request) {
   });
 }
 
-// Monetag S2S Postback handler (/api/v1/ads/postback)
 async function handleMonetagPostback(req: Request) {
   const url = new URL(req.url);
   const query = url.searchParams;
@@ -351,7 +357,10 @@ async function handleMonetagPostback(req: Request) {
   }
 
   const secret = String(
-    query.get("secret") || body.secret || req.headers.get("X-Postback-Secret") || ""
+    query.get("secret") ||
+      body.secret ||
+      req.headers.get("X-Postback-Secret") ||
+      ""
   ).trim();
 
   if (MONETAG_POSTBACK_SECRET && secret !== MONETAG_POSTBACK_SECRET) {
@@ -413,7 +422,8 @@ async function handleMonetagPostback(req: Request) {
       credited: false,
       ymid,
       reward_event_type: rewardEventType || "unvalued",
-      message: "Postback recorded without credit because reward_event_type is not valued.",
+      message:
+        "Postback recorded without credit because reward_event_type is not valued.",
     });
   }
 
@@ -441,7 +451,6 @@ async function handleMonetagPostback(req: Request) {
   });
 }
 
-// Client + Server verification endpoint (/api/v1/ads/verify-view)
 async function handleVerifyAdView(req: Request) {
   const payload = await req.json().catch(() => ({}));
   const eventId = String(payload.event_id || payload.ymid || "").trim();
@@ -464,7 +473,6 @@ async function handleVerifyAdView(req: Request) {
     );
   }
 
-  // Strict zero-credit rule: only valued events are eligible
   if (rewardEventType !== "valued") {
     return jsonResponse(
       {
@@ -477,7 +485,6 @@ async function handleVerifyAdView(req: Request) {
     );
   }
 
-  // Idempotency guard per event_id
   if (memoryStore.verifiedEvents.has(eventId)) {
     const prev = memoryStore.verifiedEvents.get(eventId)!;
     const u = await getOrCreatePilotUser(pilotUserId);
@@ -515,7 +522,11 @@ async function handleVerifyAdView(req: Request) {
   }
 
   const currentDailyViews = Number(userRow.daily_ad_views || 0);
-  if (!isRevive && adType === "DAILY_REGIONAL" && currentDailyViews >= DAILY_POOL_TICKET_CAP) {
+  if (
+    !isRevive &&
+    adType === "DAILY_REGIONAL" &&
+    currentDailyViews >= DAILY_POOL_TICKET_CAP
+  ) {
     return jsonResponse(
       {
         success: false,
@@ -534,7 +545,6 @@ async function handleVerifyAdView(req: Request) {
     userRow.weekly_pool_vouchers = Number(userRow.weekly_pool_vouchers || 0) + 1;
   }
 
-  // Only credit user wallet if postback confirmed or valued revenue > 0
   const shouldCreditUser = split.communityShare > 0;
   if (shouldCreditUser) {
     userRow.real_money_wallet = Number(
@@ -595,7 +605,8 @@ async function handleBindStarknetWallet(req: Request) {
     return jsonResponse(
       {
         success: false,
-        error: "Invalid Starknet Mainnet address. Expected 0x followed by 50-64 hex chars.",
+        error:
+          "Invalid Starknet Mainnet address. Expected 0x followed by 50-64 hex chars.",
       },
       400
     );
@@ -737,7 +748,8 @@ Deno.serve(async (req: Request) => {
       200
     );
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Internal server error";
+    const message =
+      err instanceof Error ? err.message : "Internal server error";
     return jsonResponse({ success: false, error: message }, 500);
   }
 });
