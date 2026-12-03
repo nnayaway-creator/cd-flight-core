@@ -2,8 +2,8 @@
  * CD FLIGHT CORE - TELEGRAM MINI APP & STARKNET MAINNET (SN_MAIN) ENGINE
  * 300 Stages (30,000 Pts/Stage) + Endless Mode Beyond Stage 300
  * Primary Ad Network: Monetag (Zone 12268390, SDK: show_12268390)
- * Straight 70% User/Community / 30% House Engagement Reward Pool | Zero Credit on Failure
- * 50% Stage Difficulty Reduction + COLLECTIVE DISRUPTIVE Canvas Backdrop
+ * Straight 70% User/Community / 30% House Engagement Reward Pool
+ * Strict Zero-Credit Rule on Failure
  */
 
 const BACKEND_EDGE_URL = "https://cd-flight-core.nnayaway-creator.deno.net";
@@ -21,11 +21,8 @@ const TOTAL_CAMPAIGN_STAGES = 300;
 const BASE_ROSTER_COUNT = 30;
 const COMMUNITY_SHARE_RATIO = 0.7;
 const HOUSE_SHARE_RATIO = 0.3;
-
-// 50% stage difficulty reduction factor
 const STAGE_DIFFICULTY_SCALE = 0.5;
 
-// Primary ad network: Monetag Zone 12268390
 const MONETAG_CONFIG = {
   enabled: true,
   zoneId: "12268390",
@@ -178,6 +175,7 @@ function buildStageProfile(stageNum) {
   const isMajor = Boolean(baseBoss.isMajor || s % 6 === 0);
   const rawEscalation = (s - 1) * 0.16 + cycleIndex * 0.4;
   const hpScale = 1 + rawEscalation * STAGE_DIFFICULTY_SCALE;
+
   return {
     stage: s,
     cycleIndex,
@@ -210,6 +208,7 @@ class RetroAudioSynth {
   constructor() {
     this.ctx = null;
   }
+
   init() {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -219,6 +218,7 @@ class RetroAudioSynth {
       this.ctx.resume().catch(() => {});
     }
   }
+
   playLaser() {
     this.init();
     if (!this.ctx) return;
@@ -236,6 +236,7 @@ class RetroAudioSynth {
       osc.stop(this.ctx.currentTime + 0.09);
     } catch (_) {}
   }
+
   playBlast() {
     this.init();
     if (!this.ctx) return;
@@ -253,6 +254,7 @@ class RetroAudioSynth {
       osc.stop(this.ctx.currentTime + 0.18);
     } catch (_) {}
   }
+
   playPowerup() {
     this.init();
     if (!this.ctx) return;
@@ -270,6 +272,7 @@ class RetroAudioSynth {
       osc.stop(this.ctx.currentTime + 0.18);
     } catch (_) {}
   }
+
   playCrash() {
     this.init();
     if (!this.ctx) return;
@@ -316,28 +319,24 @@ function getMaxPlayerHp(stageNum, hullLevel = 1) {
 
 function syncTelegramPilotWelcome() {
   const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
-  if (tgUser?.id) {
-    if (window.CDEngine?.user) {
-      window.CDEngine.user.telegramId = tgUser.id;
-    }
+  if (tgUser?.id && window.CDEngine?.user) {
+    window.CDEngine.user.telegramId = tgUser.id;
     userTelegramId = tgUser.id;
     const handle = tgUser.username ? `@${tgUser.username}` : "";
     const fullName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ").trim();
     const derivedName = handle || fullName || `Pilot_${tgUser.id}`;
     const displayLabel = handle
-      ? `${handle} • ID:${tgUser.id}`
+      ? `${handle} ID:${tgUser.id}`
       : fullName
-      ? `${fullName} • ID:${tgUser.id}`
+      ? `${fullName} ID:${tgUser.id}`
       : `ID:${tgUser.id}`;
-    if (window.CDEngine?.user) {
-      window.CDEngine.user.username = derivedName;
-      window.CDEngine.user.displayLabel = displayLabel;
-      if (!window.CDEngine.user.id || String(window.CDEngine.user.id).startsWith("pilot_")) {
-        window.CDEngine.user.id = `tg_${tgUser.id}`;
-      }
+    window.CDEngine.user.username = derivedName;
+    window.CDEngine.user.displayLabel = displayLabel;
+    if (!window.CDEngine.user.id || String(window.CDEngine.user.id).startsWith("pilot_")) {
+      window.CDEngine.user.id = `tg_${tgUser.id}`;
     }
   } else if (window.CDEngine?.user) {
-    const idPart = window.CDEngine.user.id ? ` • ID:${window.CDEngine.user.id}` : " • ID:--";
+    const idPart = window.CDEngine.user.id ? ` ID:${window.CDEngine.user.id}` : " ID:--";
     window.CDEngine.user.displayLabel = `${window.CDEngine.user.username || "Pilot"}${idPart}`;
   }
 
@@ -380,15 +379,12 @@ async function waitForMonetagSdk(maxWaitMs = MONETAG_CONFIG.waitTimeoutMs) {
   return null;
 }
 
-// Encodes pilot/session/stage into ymid so Monetag S2S postback & client verify-view stay linked
-function buildAdEventId(stageKey, pilotId = "") {
-  const cleanPilot = String(pilotId || "anon").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 24) || "anon";
-  const cleanStage = String(stageKey || "POOL").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 16) || "POOL";
+function buildAdEventId(stageKey) {
   const nonce =
     typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
       ? crypto.randomUUID().replace(/-/g, "").slice(0, 12)
       : Math.random().toString(36).slice(2, 14);
-  return `CD_${cleanStage}_${cleanPilot}_${Date.now()}_${nonce}`;
+  return `CD-${stageKey}-${Date.now()}-${nonce}`;
 }
 
 function buildAdRequestVar(stageKey, pilotId) {
@@ -396,7 +392,7 @@ function buildAdRequestVar(stageKey, pilotId) {
 }
 
 async function playMonetagRewardedAd(stageKey, pilotId = "") {
-  const freshEventId = buildAdEventId(stageKey, pilotId);
+  const freshEventId = buildAdEventId(stageKey);
   const requestVar = buildAdRequestVar(stageKey, pilotId);
   const monetagFn = await waitForMonetagSdk(MONETAG_CONFIG.waitTimeoutMs);
 
@@ -484,7 +480,6 @@ class CDFlightEngine {
       window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) || null;
     this.network = STARKNET_NETWORK_ID;
     this.fallbackAdProvider = null;
-
     this.user = {
       id: null,
       telegramId: null,
@@ -497,7 +492,6 @@ class CDFlightEngine {
       lastAdLocalDate: getUtcDateStr(),
       currentEnergy: 500,
     };
-
     this.geo = {
       countryCode: "NG",
       countryName: "Nigeria",
@@ -505,7 +499,6 @@ class CDFlightEngine {
       stateName: "National Corridor",
       regionId: "NG:GLOBAL",
     };
-
     this.armory = {
       laser: 1,
       hull: 1,
@@ -541,7 +534,6 @@ class CDFlightEngine {
         return;
       }
     } catch (_) {}
-
     const fallback = NATION_STATE_CATALOG[cc] || NATION_STATE_CATALOG.NG;
     populateStateRegionSelector(fallback.countryCode, fallback.regions);
   }
@@ -550,7 +542,7 @@ class CDFlightEngine {
     if (typeof this.fallbackAdProvider !== "function") {
       return null;
     }
-    const fallbackEventId = buildAdEventId(`${stageKey}_FB`, pilotId);
+    const fallbackEventId = buildAdEventId(`${stageKey}_FB`);
     const requestVar = buildAdRequestVar(`${stageKey}_FB`, pilotId);
     try {
       const fbRes = await this.fallbackAdProvider({
@@ -629,7 +621,7 @@ class CDFlightEngine {
         };
       }
 
-      const eventId = adPlay.eventId || buildAdEventId(adStageKey, pilotId);
+      const eventId = adPlay.eventId || buildAdEventId(adStageKey);
       const adType = isRevive
         ? "RESPAWN_REVIVE"
         : isSundayGrand
@@ -773,7 +765,9 @@ class CDFlightEngine {
 
     ensurePilotSessionId();
     if (!Number.isFinite(numAmt) || numAmt < MIN_WITHDRAWAL_USD) {
-      throw new Error(`Minimum Starknet Mainnet withdrawal is $${MIN_WITHDRAWAL_USD.toFixed(2)}.`);
+      throw new Error(
+        `Minimum Starknet Mainnet withdrawal is $${MIN_WITHDRAWAL_USD.toFixed(2)}.`
+      );
     }
     if (!/^0x[0-9a-f]{50,64}$/.test(walletAddr)) {
       throw new Error("Bind or enter a valid Starknet Mainnet wallet address first.");
@@ -805,7 +799,10 @@ class CDFlightEngine {
     if (typeof data.remaining_balance === "number") {
       this.user.realMoneyWallet = data.remaining_balance;
     } else {
-      this.user.realMoneyWallet = Math.max(0, Number(this.user.realMoneyWallet || 0) - numAmt);
+      this.user.realMoneyWallet = Math.max(
+        0,
+        Number(this.user.realMoneyWallet || 0) - numAmt
+      );
     }
     localStorage.setItem("cd_settled_usd_wallet", String(this.user.realMoneyWallet));
     syncWalletAndPoolHud();
@@ -822,7 +819,6 @@ let ambientLoopId = null;
 let gameActive = false;
 let gamePaused = false;
 let reviveCountThisRun = 0;
-
 let highScore = Number(localStorage.getItem("cd_jet_high_score") || "0") || 0;
 let arcadeCash = Number(localStorage.getItem("cd_jet_arcade_cash") || "0") || 0;
 let liveScore = 0;
@@ -830,7 +826,6 @@ let comboCount = 1;
 let comboDecayTimer = 0;
 let currentStage = 1;
 let stageBanner = { text: "", alpha: 0, yOffset: 0 };
-
 let playerMaxHp = getBasePlayerHpForStage(1);
 let playerHp = playerMaxHp;
 let playerInvulnFrames = 0;
@@ -842,7 +837,6 @@ let weaponMode = "PLASMA";
 let shieldActive = false;
 let spawnFrameCounter = 0;
 let gameSessionStartTime = 0;
-
 let bossSpawnedForStage = {};
 let bossDefeatedForStage = {};
 let bullets = [];
@@ -852,7 +846,6 @@ let activeBoss = null;
 let particles = [];
 let stars = [];
 let floatingTexts = [];
-
 let userRegionalTickets = 0;
 let userNationalTickets = 0;
 let remainingDailyTickets = DAILY_POOL_TICKET_CAP;
@@ -865,9 +858,11 @@ function drawCollectiveDisruptiveBackdrop() {
   ctx.textBaseline = "middle";
   const mainFontSize = Math.max(18, Math.min(34, Math.round(canvas.width * 0.068)));
   const subFontSize = Math.max(10, Math.min(16, Math.round(canvas.width * 0.033)));
+
   ctx.font = `900 ${mainFontSize}px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`;
   ctx.fillStyle = "rgba(56, 189, 248, 0.08)";
   ctx.fillText("COLLECTIVE DISRUPTIVE", canvas.width * 0.5, canvas.height * 0.44);
+
   ctx.font = `700 ${subFontSize}px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`;
   ctx.fillStyle = "rgba(251, 191, 36, 0.08)";
   ctx.fillText(
@@ -890,6 +885,7 @@ function setupCanvas() {
   );
   jetX = canvas.width / 2;
   jetY = canvas.height - 92;
+
   if (stars.length === 0) {
     for (let i = 0; i < 75; i++) {
       stars.push({
@@ -937,9 +933,12 @@ function addLiveScore(points) {
 function buyArmoryUpgrade(itemKey) {
   const cost = getArmoryCost(itemKey);
   if (arcadeCash < cost) {
-    alert(`Need ${cost.toLocaleString()} Arcade Cash (Current: ${arcadeCash.toLocaleString()}).`);
+    alert(
+      `Need ${cost.toLocaleString()} Arcade Cash (Current: ${arcadeCash.toLocaleString()}).`
+    );
     return;
   }
+
   if (itemKey === "repair") {
     if (playerHp >= playerMaxHp) {
       alert("Hull HP is already at maximum.");
@@ -952,6 +951,7 @@ function buyArmoryUpgrade(itemKey) {
     arcadeCash -= cost;
     localStorage.setItem("cd_jet_arcade_cash", String(arcadeCash));
     window.CDEngine.armory[itemKey] += 1;
+
     if (itemKey === "hull") {
       const prevMax = playerMaxHp;
       playerMaxHp = getMaxPlayerHp(currentStage, window.CDEngine.armory.hull);
@@ -961,9 +961,11 @@ function buyArmoryUpgrade(itemKey) {
       );
     }
   }
+
   if (itemKey === "shield") {
     shieldActive = true;
   }
+
   if (window.audioSynth) window.audioSynth.playPowerup();
   syncScoreAndCashHud();
   syncHpAndBossHud();
@@ -991,6 +993,7 @@ function syncHpAndBossHud() {
     );
     hpFill.style.width = `${pct}%`;
   }
+
   const bossBarWrap = document.getElementById("boss-hud-bar");
   const bossNameEl = document.getElementById("boss-hud-name");
   const bossHpFill = document.getElementById("boss-hud-fill");
@@ -1028,16 +1031,19 @@ function syncWalletAndPoolHud() {
   syncTelegramPilotWelcome();
   syncScoreAndCashHud();
   syncLocationAndPoolHud();
+
   const balNode = document.getElementById("hud-settlement-balance");
   if (balNode) {
     balNode.innerText = `$${Number(
       window.CDEngine.user.realMoneyWallet || 0
     ).toFixed(4)} USD`;
   }
+
   const walletInput = document.getElementById("starknet-wallet-input");
   if (walletInput && window.CDEngine.user.starknetWalletAddress && !walletInput.value) {
     walletInput.value = window.CDEngine.user.starknetWalletAddress;
   }
+
   const boundBadge = document.getElementById("starknet-bound-badge");
   if (boundBadge) {
     const addr = window.CDEngine.user.starknetWalletAddress;
@@ -1050,12 +1056,15 @@ function syncWalletAndPoolHud() {
 function populateStateRegionSelector(countryCode, regionsList) {
   const countrySel = document.getElementById("pilot-country-select");
   if (countrySel && countryCode) countrySel.value = countryCode;
+
   const stateSel = document.getElementById("pilot-state-select");
   if (!stateSel) return;
+
   const list =
     Array.isArray(regionsList) && regionsList.length > 0
       ? regionsList
       : (NATION_STATE_CATALOG[countryCode] || NATION_STATE_CATALOG.NG).regions;
+
   stateSel.innerHTML = "";
   list.forEach((r) => {
     const opt = document.createElement("option");
@@ -1063,13 +1072,14 @@ function populateStateRegionSelector(countryCode, regionsList) {
     opt.innerText = `${r.stateName} (${r.stateCode})`;
     stateSel.appendChild(opt);
   });
+
   if (list.some((r) => r.stateCode === window.CDEngine.geo.stateCode)) {
     stateSel.value = window.CDEngine.geo.stateCode;
   } else {
     stateSel.value = list[0]?.stateCode || "GLOBAL";
+    window.CDEngine.geo.stateCode = stateSel.value;
+    window.CDEngine.geo.stateName = list[0]?.stateName || "National Corridor";
   }
-  window.CDEngine.geo.stateCode = stateSel.value;
-  window.CDEngine.geo.stateName = list[0]?.stateName || "National Corridor";
   window.CDEngine.geo.regionId = window.CDEngine.getRegionId();
   syncLocationAndPoolHud();
 }
@@ -1079,11 +1089,13 @@ async function handleNationOrStateChange() {
   const stateSel = document.getElementById("pilot-state-select");
   const cc = (countrySel?.value || "NG").toUpperCase();
   const catalogEntry = NATION_STATE_CATALOG[cc] || NATION_STATE_CATALOG.NG;
+
   if (cc !== window.CDEngine.geo.countryCode) {
     window.CDEngine.geo.countryCode = cc;
     window.CDEngine.geo.countryName = catalogEntry.countryName;
     await window.CDEngine.syncLocationCatalog(cc);
   }
+
   const sc = (stateSel?.value || "GLOBAL").toUpperCase();
   const matched =
     catalogEntry.regions.find((r) => r.stateCode === sc) || catalogEntry.regions[0];
@@ -1097,6 +1109,7 @@ function _spawnBossForCurrentStage(stageNum) {
   const profile = getProfileForStage(stageNum);
   const stageTag =
     stageNum > TOTAL_CAMPAIGN_STAGES ? `[S${stageNum}∞]` : `[S${stageNum}]`;
+
   activeBoss = {
     stage: stageNum,
     name: `${profile.bossName} ${stageTag}`,
@@ -1113,6 +1126,7 @@ function _spawnBossForCurrentStage(stageNum) {
       STAGE_DIFFICULTY_SCALE,
     fireCooldown: Math.round(26 / STAGE_DIFFICULTY_SCALE),
   };
+
   stageBanner.text = `STAGE ${stageNum} BOSS: ${profile.bossName} — DEFEAT TO ADVANCE!`;
   stageBanner.alpha = 1.0;
   stageBanner.yOffset = (canvas?.height || 500) * 0.42;
@@ -1154,6 +1168,7 @@ function damagePlayerJet(amount) {
     });
     return;
   }
+
   const scaledDamage = Math.max(1, Math.round(amount * STAGE_DIFFICULTY_SCALE));
   playerHp = Math.max(0, playerHp - scaledDamage);
   playerInvulnFrames = 24;
@@ -1161,6 +1176,7 @@ function damagePlayerJet(amount) {
   comboCount = 1;
   if (window.audioSynth) window.audioSynth.playCrash();
   syncHpAndBossHud();
+
   if (playerHp <= 0) {
     triggerGameOverOverlay();
   }
@@ -1179,7 +1195,7 @@ function triggerGameOverOverlay() {
     reviveBtn.disabled = false;
     reviveBtn.innerText =
       reviveCountThisRun > 0
-        ? `WATCH AD TO REVIVE AGAIN (#${reviveCountThisRun + 1} • 70/30)`
+        ? `WATCH AD TO REVIVE AGAIN (#${reviveCountThisRun + 1} 70/30)`
         : "WATCH AD TO REVIVE (70% COMMUNITY / 30% HOUSE)";
   }
   startAmbientHangarLoop();
@@ -1191,6 +1207,7 @@ async function watchAdToReviveJet() {
     btn.disabled = true;
     btn.innerText = "PLAYING & VERIFYING REVIVE AD...";
   }
+
   const res = await window.CDEngine.dispatchVerifiedAdReward(false, true);
   if (!res.ok) {
     alert(res.error || "Ad did not complete or was not valued. Nothing was credited.");
@@ -1198,11 +1215,12 @@ async function watchAdToReviveJet() {
       btn.disabled = false;
       btn.innerText =
         reviveCountThisRun > 0
-          ? `WATCH AD TO REVIVE AGAIN (#${reviveCountThisRun + 1} • 70/30)`
+          ? `WATCH AD TO REVIVE AGAIN (#${reviveCountThisRun + 1} 70/30)`
           : "WATCH AD TO REVIVE (70% COMMUNITY / 30% HOUSE)";
     }
     return;
   }
+
   if (ambientLoopId) cancelAnimationFrame(ambientLoopId);
   reviveCountThisRun += 1;
   playerMaxHp = getMaxPlayerHp(currentStage, window.CDEngine.armory.hull);
@@ -1212,6 +1230,7 @@ async function watchAdToReviveJet() {
   enemyBullets = [];
   gameActive = true;
   gamePaused = false;
+
   const overlay = document.getElementById("flight-status-overlay");
   if (overlay) {
     overlay.classList.add("hidden");
@@ -1227,6 +1246,7 @@ function startJetGame() {
   setupCanvas();
   if (ambientLoopId) cancelAnimationFrame(ambientLoopId);
   if (gameLoopId) cancelAnimationFrame(gameLoopId);
+
   gameActive = true;
   gamePaused = false;
   reviveCountThisRun = 0;
@@ -1249,9 +1269,11 @@ function startJetGame() {
   playerMaxHp = getMaxPlayerHp(1, window.CDEngine.armory.hull);
   playerHp = playerMaxHp;
   playerInvulnFrames = 35;
+
   stageBanner.text = `SORTIE LAUNCHED — ${window.CDEngine.user.displayLabel}`;
   stageBanner.alpha = 1.0;
   stageBanner.yOffset = canvas.height * 0.45;
+
   const overlay = document.getElementById("flight-status-overlay");
   if (overlay) {
     overlay.classList.add("hidden");
@@ -1259,6 +1281,7 @@ function startJetGame() {
   }
   const pauseMenu = document.getElementById("pause-menu-overlay");
   if (pauseMenu) pauseMenu.classList.add("hidden");
+
   syncScoreAndCashHud();
   syncHpAndBossHud();
   runCanvasGameLoop();
@@ -1333,6 +1356,7 @@ function drawPlayerJetWithThrusters() {
   if (playerInvulnFrames > 0 && Math.floor(playerInvulnFrames / 4) % 2 === 0) {
     ctx.globalAlpha = 0.55;
   }
+
   const flicker = 9 + Math.sin(spawnFrameCounter * 0.85) * 5 + Math.random() * 4;
   const innerFlicker = flicker * 0.55;
 
@@ -1399,6 +1423,7 @@ function drawPlayerJetWithThrusters() {
     ctx.arc(0, -2, 30, 0, Math.PI * 2);
     ctx.stroke();
   }
+
   ctx.restore();
 }
 
@@ -1411,6 +1436,7 @@ function startAmbientHangarLoop() {
     vy: 0.35,
     spin: 0.2,
   };
+
   const tickAmbient = () => {
     if (gameActive || !canvas || !ctx) return;
     spawnFrameCounter++;
@@ -1418,9 +1444,11 @@ function startAmbientHangarLoop() {
       canvas.width / 2 +
       Math.sin(spawnFrameCounter * 0.025) * Math.min(48, canvas.width * 0.14);
     jetY = canvas.height - 102;
+
     ctx.fillStyle = "#04060d";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     drawCollectiveDisruptiveBackdrop();
+
     for (const st of stars) {
       st.y += st.speed * 0.75;
       if (st.y > canvas.height) {
@@ -1432,6 +1460,7 @@ function startAmbientHangarLoop() {
       ctx.fillRect(st.x, st.y, st.r, st.r);
     }
     ctx.globalAlpha = 1.0;
+
     ambientSat.x += ambientSat.vx;
     ambientSat.y += ambientSat.vy;
     ambientSat.spin += 0.01;
@@ -1443,6 +1472,7 @@ function startAmbientHangarLoop() {
     drawPlayerJetWithThrusters();
     ambientLoopId = requestAnimationFrame(tickAmbient);
   };
+
   ambientLoopId = requestAnimationFrame(tickAmbient);
 }
 
@@ -1505,11 +1535,13 @@ function runCanvasGameLoop() {
   if (playerInvulnFrames > 0) playerInvulnFrames--;
 
   const profile = getProfileForStage(currentStage);
+
   ctx.save();
   if (screenShakeFrames > 0) {
     screenShakeFrames--;
     ctx.translate((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4);
   }
+
   ctx.fillStyle = "#04060d";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   drawCollectiveDisruptiveBackdrop();
@@ -1533,14 +1565,56 @@ function runCanvasGameLoop() {
   if (spawnFrameCounter % fireInterval === 0) {
     const dmg = 13 + ((window.CDEngine.armory.laser || 1) - 1) * 3.5;
     if (weaponMode === "LASER") {
-      bullets.push({ x: jetX - 11, y: jetY - 20, vx: 0, vy: -14, dmg, color: "#38bdf8" });
-      bullets.push({ x: jetX + 11, y: jetY - 20, vx: 0, vy: -14, dmg, color: "#38bdf8" });
+      bullets.push({
+        x: jetX - 11,
+        y: jetY - 20,
+        vx: 0,
+        vy: -14,
+        dmg,
+        color: "#38bdf8",
+      });
+      bullets.push({
+        x: jetX + 11,
+        y: jetY - 20,
+        vx: 0,
+        vy: -14,
+        dmg,
+        color: "#38bdf8",
+      });
     } else if (weaponMode === "SPREAD") {
-      bullets.push({ x: jetX - 8, y: jetY - 20, vx: -2.2, vy: -12.5, dmg, color: "#f59e0b" });
-      bullets.push({ x: jetX, y: jetY - 22, vx: 0, vy: -13.5, dmg, color: "#fde047" });
-      bullets.push({ x: jetX + 8, y: jetY - 20, vx: 2.2, vy: -12.5, dmg, color: "#f59e0b" });
+      bullets.push({
+        x: jetX - 8,
+        y: jetY - 20,
+        vx: -2.2,
+        vy: -12.5,
+        dmg,
+        color: "#f59e0b",
+      });
+      bullets.push({
+        x: jetX,
+        y: jetY - 22,
+        vx: 0,
+        vy: -13.5,
+        dmg,
+        color: "#fde047",
+      });
+      bullets.push({
+        x: jetX + 8,
+        y: jetY - 20,
+        vx: 2.2,
+        vy: -12.5,
+        dmg,
+        color: "#f59e0b",
+      });
     } else {
-      bullets.push({ x: jetX, y: jetY - 20, vx: 0, vy: -12.5, dmg, color: "#34d399" });
+      bullets.push({
+        x: jetX,
+        y: jetY - 20,
+        vx: 0,
+        vy: -12.5,
+        dmg,
+        color: "#34d399",
+      });
     }
   }
 
@@ -1558,6 +1632,7 @@ function runCanvasGameLoop() {
           10,
           Math.round((28 + (currentStage % BASE_ROSTER_COUNT) * 11) * stageHpFactor)
         );
+
     entities.push({
       x: Math.random() * (canvas.width - 56) + 28,
       y: -36,
@@ -1600,6 +1675,7 @@ function runCanvasGameLoop() {
     b.y += b.vy;
     ctx.fillStyle = b.color;
     ctx.fillRect(b.x - 2, b.y - 7, 4, 12);
+
     if (b.y < -20 || b.x < -20 || b.x > canvas.width + 20) {
       bullets.splice(i, 1);
       continue;
@@ -1657,6 +1733,7 @@ function runCanvasGameLoop() {
     ) {
       activeBoss.vx *= -1;
     }
+
     ctx.save();
     ctx.translate(activeBoss.x, activeBoss.y);
     ctx.fillStyle = activeBoss.color;
@@ -1714,10 +1791,12 @@ function runCanvasGameLoop() {
     ctx.beginPath();
     ctx.arc(eb.x, eb.y, 4.5, 0, Math.PI * 2);
     ctx.fill();
+
     if (eb.y > canvas.height + 20) {
       enemyBullets.splice(i, 1);
       continue;
     }
+
     if (Math.hypot(eb.x - jetX, eb.y - jetY) < 20) {
       enemyBullets.splice(i, 1);
       damagePlayerJet(eb.dmg);
@@ -1729,9 +1808,11 @@ function runCanvasGameLoop() {
     ent.x += ent.vx;
     ent.y += ent.vy;
     if (ent.spin) ent.x += Math.sin(spawnFrameCounter * 0.07 + i) * 0.65;
+
     if (ent.x < ent.r + 12 || ent.x > canvas.width - ent.r - 12) {
       ent.vx *= -1;
     }
+
     if (ent.type === "ENEMY" && ent.y > 40 && ent.y < canvas.height * 0.65) {
       ent.fireTimer--;
       if (ent.fireTimer <= 0) {
@@ -1858,6 +1939,7 @@ function runCanvasGameLoop() {
   }
 
   ctx.restore();
+
   if (gameActive && !gamePaused) {
     gameLoopId = requestAnimationFrame(runCanvasGameLoop);
   }
@@ -1921,6 +2003,7 @@ async function claimStarknetSettlement() {
   const tokenSymbol = tokenSel?.value === "STRK" ? "STRK" : "USDC";
   const walletAddr =
     walletInput?.value?.trim() || window.CDEngine.user.starknetWalletAddress;
+
   try {
     const res = await window.CDEngine.dispatchStarknetWithdrawal(
       amount,
@@ -1939,6 +2022,7 @@ async function executeTelegramSilentAuthentication() {
   const initData = window.Telegram?.WebApp?.initData || "";
   syncTelegramPilotWelcome();
   if (!initData) return;
+
   try {
     const urlParams = new URLSearchParams(window.location.search);
     const refParam = urlParams.get("ref") || null;
@@ -1961,6 +2045,7 @@ async function executeTelegramSilentAuthentication() {
       signal: controller.signal,
     });
     clearTimeout(timer);
+
     const data = await resp.json();
     if (resp.ok && data.success) {
       window.CDEngine.user.id = data.user_id || ensurePilotSessionId();
@@ -1984,6 +2069,7 @@ async function executeTelegramSilentAuthentication() {
         DAILY_POOL_TICKET_CAP - window.CDEngine.user.dailyAdViews
       );
       userNationalTickets = Number(data.weekly_pool_vouchers || 0);
+
       if (data.starknet_wallet_address) {
         window.CDEngine.user.starknetWalletAddress = data.starknet_wallet_address;
         userStarknetWalletAddress = data.starknet_wallet_address;
@@ -2000,6 +2086,7 @@ async function executeTelegramSilentAuthentication() {
         window.CDEngine.geo.stateName = data.state_name || data.state_code;
         window.CDEngine.geo.regionId = window.CDEngine.getRegionId();
       }
+
       await window.CDEngine.syncLocationCatalog(window.CDEngine.geo.countryCode);
       syncWalletAndPoolHud();
     }
