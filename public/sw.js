@@ -1,22 +1,22 @@
-const CACHE_NAME = "cd-flight-core-tma-v4";
-const APP_SHELL_ASSETS = [
-  "/",
-  "/index.html",
-  "/Style.css",
-  "/style.css",
-  "/app.js",
-  "/manifest.json",
-  "/Hustle-Control-Vault-9284.html",
-  "/icon-192.png",
-  "/icon-512.png",
-  "/icon-180.png",
-  "/icon-192-maskable.png"
+const CACHE_NAME = "cd-flight-core-v1";
+const AD_SDK_HOSTS = [
+  "ad.gigapub.tech",
+  "giga.pub",
+  "gigapub",
+  "js.onclckvd.com",
+  "onclicka",
+  "libtl.com",
+  "adsgram.ai",
+  "monetag",
+  "richads",
 ];
 
+function isAdSdkUrl(urlStr) {
+  const lower = String(urlStr || "").toLowerCase();
+  return AD_SDK_HOSTS.some((h) => lower.includes(h));
+}
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL_ASSETS).catch(() => {}))
-  );
   self.skipWaiting();
 });
 
@@ -30,15 +30,9 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
 
-  // Never cache dynamic API, Supabase, or Deno edge traffic
-  if (
-    url.pathname.includes("/api/") ||
-    url.hostname.includes("supabase.co") ||
-    url.hostname.includes("deno.net")
-  ) {
+  if (url.hostname.includes("supabase.co") || url.hostname.includes("deno.net")) {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 4500);
     event.respondWith(
@@ -52,7 +46,7 @@ self.addEventListener("fetch", (event) => {
           return new Response(
             JSON.stringify({
               success: false,
-              error: "Edge telemetry network offline or timed out. Reconnecting..."
+              error: "Edge telemetry network offline or timed out. Reconnecting...",
             }),
             { status: 503, headers: { "Content-Type": "application/json" } }
           );
@@ -61,16 +55,13 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Stale-while-revalidate for Telegram WebApp, Starknet & verified ad SDKs
   if (
     url.hostname.includes("telegram.org") ||
     url.hostname.includes("tailwindcss.com") ||
     url.hostname.includes("jsdelivr.net") ||
     url.hostname.includes("esm.sh") ||
     url.hostname.includes("starknet") ||
-    url.hostname.includes("libtl.com") ||
-    url.hostname.includes("adsgram.ai") ||
-    url.hostname.includes("monetag")
+    isAdSdkUrl(event.request.url)
   ) {
     event.respondWith(
       caches.match(event.request).then((cachedResponse) => {
@@ -83,13 +74,9 @@ self.addEventListener("fetch", (event) => {
             return networkResponse;
           })
           .catch(() => {
-            if (
-              event.request.url.includes("libtl") ||
-              event.request.url.includes("adsgram") ||
-              event.request.url.includes("monetag")
-            ) {
+            if (isAdSdkUrl(event.request.url)) {
               return new Response("/* Ad SDK offline fallback */", {
-                headers: { "Content-Type": "application/javascript" }
+                headers: { "Content-Type": "application/javascript" },
               });
             }
             if (
@@ -98,7 +85,7 @@ self.addEventListener("fetch", (event) => {
               event.request.url.includes("telegram.org")
             ) {
               return new Response("/* TMA / Starknet SDK offline fallback */", {
-                headers: { "Content-Type": "application/javascript" }
+                headers: { "Content-Type": "application/javascript" },
               });
             }
             return new Response("", { status: 204 });
@@ -109,7 +96,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Same-origin static assets
   if (url.origin === self.location.origin) {
     event.respondWith(
       fetch(event.request)
