@@ -1,7 +1,11 @@
 /*
  * CD FLIGHT CORE - TELEGRAM MINI APP & STARKNET MAINNET (SN_MAIN) ENGINE
  * 300 Stages (30,000 Pts/Stage) + Endless Mode Beyond Stage 300
- * Primary Ad Network: Monetag (Zone 12268390, SDK: show_12268390)
+ * Ad Waterfall Order:
+ *   1. GigaPub (Primary: id=9489, https://ad.gigapub.tech/script?id=9489, window.showGiga)
+ *   2. OnClickA (Fallback #1: https://js.onclckvd.com/in-stream-ad-admanager/tma.js, window.initCdTma)
+ *   3. Monetag (Fallback #2: Zone 12268390, show_12268390)
+ *   4. RichAds (Fallback #3: placeholder ready for RichAds credentials)
  * Straight 70% User/Community / 30% House Engagement Reward Pool
  * Strict Zero-Credit Rule on Failure
  */
@@ -23,12 +27,39 @@ const COMMUNITY_SHARE_RATIO = 0.7;
 const HOUSE_SHARE_RATIO = 0.3;
 const STAGE_DIFFICULTY_SCALE = 0.5;
 
+const GIGAPUB_CONFIG = {
+  enabled: true,
+  projectId: "9489",
+  scriptUrl: "https://ad.gigapub.tech/script?id=9489",
+  sdkFn: "showGiga",
+  waitTimeoutMs: 4500,
+  adTimeoutMs: 9000,
+};
+
+const ONCLICKA_CONFIG = {
+  enabled: true,
+  spotId: "475050",
+  scriptUrl: "https://js.onclckvd.com/in-stream-ad-admanager/tma.js",
+  initFn: "initCdTma",
+  waitTimeoutMs: 4500,
+  adTimeoutMs: 9000,
+};
+
 const MONETAG_CONFIG = {
   enabled: true,
   zoneId: "12268390",
   sdkFn: "show_12268390",
+  scriptUrl: "https://libtl.com/sdk.js",
   waitTimeoutMs: 4500,
   adTimeoutSec: 8,
+};
+
+const RICHADS_CONFIG = {
+  enabled: false, // Placeholder: set to true and add blockId/scriptUrl when RichAds is ready
+  blockId: "",
+  scriptUrl: "",
+  waitTimeoutMs: 4500,
+  adTimeoutMs: 9000,
 };
 
 const NATION_STATE_CATALOG = {
@@ -36,60 +67,379 @@ const NATION_STATE_CATALOG = {
     countryCode: "NG",
     countryName: "Nigeria",
     regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "LA", stateName: "Lagos State" },
       { stateCode: "AN", stateName: "Anambra State" },
-      { stateCode: "KN", stateName: "Kano State" },
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
       { stateCode: "FC", stateName: "Abuja FCT" },
+      { stateCode: "AB", stateName: "Abia State" },
+      { stateCode: "AD", stateName: "Adamawa State" },
+      { stateCode: "AK", stateName: "Akwa Ibom State" },
+      { stateCode: "BA", stateName: "Bauchi State" },
+      { stateCode: "BY", stateName: "Bayelsa State" },
+      { stateCode: "BE", stateName: "Benue State" },
+      { stateCode: "BO", stateName: "Borno State" },
+      { stateCode: "CR", stateName: "Cross River State" },
+      { stateCode: "DE", stateName: "Delta State" },
+      { stateCode: "EB", stateName: "Ebonyi State" },
+      { stateCode: "ED", stateName: "Edo State" },
+      { stateCode: "EK", stateName: "Ekiti State" },
+      { stateCode: "EN", stateName: "Enugu State" },
+      { stateCode: "GM", stateName: "Gombe State" },
+      { stateCode: "IM", stateName: "Imo State" },
+      { stateCode: "JG", stateName: "Jigawa State" },
+      { stateCode: "KD", stateName: "Kaduna State" },
+      { stateCode: "KN", stateName: "Kano State" },
+      { stateCode: "KT", stateName: "Katsina State" },
+      { stateCode: "KE", stateName: "Kebbi State" },
+      { stateCode: "KG", stateName: "Kogi State" },
+      { stateCode: "KW", stateName: "Kwara State" },
+      { stateCode: "LA", stateName: "Lagos State" },
+      { stateCode: "NA", stateName: "Nasarawa State" },
+      { stateCode: "NI", stateName: "Niger State" },
+      { stateCode: "OG", stateName: "Ogun State" },
+      { stateCode: "ON", stateName: "Ondo State" },
+      { stateCode: "OS", stateName: "Osun State" },
+      { stateCode: "OY", stateName: "Oyo State" },
+      { stateCode: "PL", stateName: "Plateau State" },
+      { stateCode: "RV", stateName: "Rivers State" },
+      { stateCode: "SO", stateName: "Sokoto State" },
+      { stateCode: "TA", stateName: "Taraba State" },
+      { stateCode: "YO", stateName: "Yobe State" },
+      { stateCode: "ZA", stateName: "Zamfara State" },
     ],
   },
   US: {
     countryCode: "US",
     countryName: "United States",
     regions: [
-      { stateCode: "GLOBAL", stateName: "Global / General" },
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
       { stateCode: "CA", stateName: "California" },
       { stateCode: "NY", stateName: "New York" },
       { stateCode: "TX", stateName: "Texas" },
+      { stateCode: "FL", stateName: "Florida" },
+      { stateCode: "IL", stateName: "Illinois" },
+      { stateCode: "GA", stateName: "Georgia" },
+      { stateCode: "WA", stateName: "Washington" },
+      { stateCode: "OH", stateName: "Ohio" },
+      { stateCode: "PA", stateName: "Pennsylvania" },
+      { stateCode: "NC", stateName: "North Carolina" },
+      { stateCode: "NJ", stateName: "New Jersey" },
+      { stateCode: "MA", stateName: "Massachusetts" },
+      { stateCode: "AZ", stateName: "Arizona" },
+      { stateCode: "CO", stateName: "Colorado" },
+      { stateCode: "MD", stateName: "Maryland" },
+      { stateCode: "MN", stateName: "Minnesota" },
+      { stateCode: "VA", stateName: "Virginia" },
     ],
   },
   GH: {
     countryCode: "GH",
     countryName: "Ghana",
     regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "AA", stateName: "Greater Accra" },
+      { stateCode: "AA", stateName: "Greater Accra Region" },
       { stateCode: "AH", stateName: "Ashanti Region" },
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "WP", stateName: "Western Region" },
+      { stateCode: "WNR", stateName: "Western North Region" },
+      { stateCode: "CP", stateName: "Central Region" },
+      { stateCode: "ER", stateName: "Eastern Region" },
+      { stateCode: "VR", stateName: "Volta Region" },
+      { stateCode: "OR", stateName: "Oti Region" },
+      { stateCode: "BR", stateName: "Bono Region" },
+      { stateCode: "BE", stateName: "Bono East Region" },
+      { stateCode: "AF", stateName: "Ahafo Region" },
+      { stateCode: "NR", stateName: "Northern Region" },
+      { stateCode: "SR", stateName: "Savannah Region" },
+      { stateCode: "NER", stateName: "North East Region" },
+      { stateCode: "UE", stateName: "Upper East Region" },
+      { stateCode: "UW", stateName: "Upper West Region" },
     ],
   },
   KE: {
     countryCode: "KE",
     countryName: "Kenya",
     regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
       { stateCode: "30", stateName: "Nairobi County" },
       { stateCode: "21", stateName: "Mombasa County" },
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "32", stateName: "Nakuru County" },
+      { stateCode: "42", stateName: "Kisumu County" },
+      { stateCode: "07", stateName: "Kiambu County" },
+      { stateCode: "27", stateName: "Uasin Gishu County" },
+      { stateCode: "19", stateName: "Nyeri County" },
+      { stateCode: "16", stateName: "Machakos County" },
+      { stateCode: "03", stateName: "Kilifi County" },
     ],
   },
   ZA: {
     countryCode: "ZA",
     countryName: "South Africa",
     regions: [
+      { stateCode: "GP", stateName: "Gauteng Province" },
+      { stateCode: "WC", stateName: "Western Cape Province" },
       { stateCode: "GLOBAL", stateName: "National Corridor" },
-      { stateCode: "GP", stateName: "Gauteng" },
-      { stateCode: "WC", stateName: "Western Cape" },
+      { stateCode: "KZN", stateName: "KwaZulu-Natal Province" },
+      { stateCode: "EC", stateName: "Eastern Cape Province" },
+      { stateCode: "FS", stateName: "Free State Province" },
+      { stateCode: "LP", stateName: "Limpopo Province" },
+      { stateCode: "MP", stateName: "Mpumalanga Province" },
+      { stateCode: "NW", stateName: "North West Province" },
+      { stateCode: "NC", stateName: "Northern Cape Province" },
     ],
   },
   GB: {
     countryCode: "GB",
     countryName: "United Kingdom",
     regions: [
-      { stateCode: "GLOBAL", stateName: "National Corridor" },
       { stateCode: "LND", stateName: "London Core" },
-      { stateCode: "MAN", stateName: "Manchester" },
+      { stateCode: "MAN", stateName: "Greater Manchester" },
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "BHM", stateName: "Birmingham & West Midlands" },
+      { stateCode: "LIV", stateName: "Liverpool & Merseyside" },
+      { stateCode: "LDS", stateName: "Leeds & West Yorkshire" },
+      { stateCode: "BRS", stateName: "Bristol & South West" },
+      { stateCode: "SCT", stateName: "Scotland (Edinburgh & Glasgow)" },
+      { stateCode: "WLS", stateName: "Wales (Cardiff)" },
+      { stateCode: "NIR", stateName: "Northern Ireland (Belfast)" },
+    ],
+  },
+  DE: {
+    countryCode: "DE",
+    countryName: "Germany",
+    regions: [
+      { stateCode: "BE", stateName: "Berlin" },
+      { stateCode: "BY", stateName: "Bavaria" },
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "HH", stateName: "Hamburg" },
+      { stateCode: "NW", stateName: "North Rhine-Westphalia" },
+      { stateCode: "BW", stateName: "Baden-Wurttemberg" },
+      { stateCode: "HE", stateName: "Hesse" },
+      { stateCode: "NI", stateName: "Lower Saxony" },
+      { stateCode: "SN", stateName: "Saxony" },
+    ],
+  },
+  CA: {
+    countryCode: "CA",
+    countryName: "Canada",
+    regions: [
+      { stateCode: "ON", stateName: "Ontario" },
+      { stateCode: "BC", stateName: "British Columbia" },
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "QC", stateName: "Quebec" },
+      { stateCode: "AB", stateName: "Alberta" },
+      { stateCode: "MB", stateName: "Manitoba" },
+      { stateCode: "SK", stateName: "Saskatchewan" },
+      { stateCode: "NS", stateName: "Nova Scotia" },
+      { stateCode: "NB", stateName: "New Brunswick" },
+    ],
+  },
+  BR: {
+    countryCode: "BR",
+    countryName: "Brazil",
+    regions: [
+      { stateCode: "SP", stateName: "Sao Paulo" },
+      { stateCode: "RJ", stateName: "Rio de Janeiro" },
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "MG", stateName: "Minas Gerais" },
+      { stateCode: "BA", stateName: "Bahia" },
+      { stateCode: "PR", stateName: "Parana" },
+      { stateCode: "RS", stateName: "Rio Grande do Sul" },
+      { stateCode: "PE", stateName: "Pernambuco" },
+      { stateCode: "DF", stateName: "Distrito Federal (Brasilia)" },
+    ],
+  },
+  IN: {
+    countryCode: "IN",
+    countryName: "India",
+    regions: [
+      { stateCode: "MH", stateName: "Maharashtra" },
+      { stateCode: "DL", stateName: "Delhi Core" },
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "KA", stateName: "Karnataka" },
+      { stateCode: "TN", stateName: "Tamil Nadu" },
+      { stateCode: "TS", stateName: "Telangana" },
+      { stateCode: "GJ", stateName: "Gujarat" },
+      { stateCode: "UP", stateName: "Uttar Pradesh" },
+      { stateCode: "WB", stateName: "West Bengal" },
+      { stateCode: "RJ", stateName: "Rajasthan" },
+    ],
+  },
+  RW: {
+    countryCode: "RW",
+    countryName: "Rwanda",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "KGL", stateName: "Kigali City" },
+      { stateCode: "EAST", stateName: "Eastern Province" },
+      { stateCode: "WEST", stateName: "Western Province" },
+      { stateCode: "NORTH", stateName: "Northern Province" },
+      { stateCode: "SOUTH", stateName: "Southern Province" },
+    ],
+  },
+  TZ: {
+    countryCode: "TZ",
+    countryName: "Tanzania",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "DAR", stateName: "Dar es Salaam Region" },
+      { stateCode: "ARU", stateName: "Arusha Region" },
+      { stateCode: "MWZ", stateName: "Mwanza Region" },
+      { stateCode: "DOD", stateName: "Dodoma Region" },
+      { stateCode: "KLM", stateName: "Kilimanjaro Region" },
+      { stateCode: "ZNZ", stateName: "Zanzibar Region" },
+    ],
+  },
+  UG: {
+    countryCode: "UG",
+    countryName: "Uganda",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "KLA", stateName: "Kampala District" },
+      { stateCode: "ENT", stateName: "Wakiso / Entebbe" },
+      { stateCode: "GUL", stateName: "Northern Region (Gulu)" },
+      { stateCode: "MBR", stateName: "Western Region (Mbarara)" },
+      { stateCode: "JIN", stateName: "Eastern Region (Jinja)" },
+    ],
+  },
+  EG: {
+    countryCode: "EG",
+    countryName: "Egypt",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "CAI", stateName: "Cairo Governorate" },
+      { stateCode: "ALX", stateName: "Alexandria Governorate" },
+      { stateCode: "GZA", stateName: "Giza Governorate" },
+      { stateCode: "DKH", stateName: "Dakahlia Governorate" },
+      { stateCode: "LUX", stateName: "Luxor Governorate" },
+    ],
+  },
+  MA: {
+    countryCode: "MA",
+    countryName: "Morocco",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "CAS", stateName: "Casablanca-Settat" },
+      { stateCode: "RAB", stateName: "Rabat-Sale-Kenitra" },
+      { stateCode: "MAR", stateName: "Marrakech-Safi" },
+      { stateCode: "FES", stateName: "Fes-Meknes" },
+      { stateCode: "TNG", stateName: "Tanger-Tetouan-Al Hoceima" },
+    ],
+  },
+  FR: {
+    countryCode: "FR",
+    countryName: "France",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "IDF", stateName: "Ile-de-France" },
+      { stateCode: "ARA", stateName: "Auvergne-Rhone-Alpes" },
+      { stateCode: "PAC", stateName: "Provence-Alpes-Cote d'Azur" },
+      { stateCode: "NAQ", stateName: "Nouvelle-Aquitaine" },
+      { stateCode: "OCC", stateName: "Occitanie" },
+      { stateCode: "BRE", stateName: "Brittany" },
+    ],
+  },
+  ES: {
+    countryCode: "ES",
+    countryName: "Spain",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "MD", stateName: "Community of Madrid" },
+      { stateCode: "CT", stateName: "Catalonia" },
+      { stateCode: "AN", stateName: "Andalusia" },
+      { stateCode: "VC", stateName: "Valencian Community" },
+      { stateCode: "PV", stateName: "Basque Country" },
+      { stateCode: "GA", stateName: "Galicia" },
+    ],
+  },
+  IT: {
+    countryCode: "IT",
+    countryName: "Italy",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "LOM", stateName: "Lombardy" },
+      { stateCode: "LAZ", stateName: "Lazio" },
+      { stateCode: "CAM", stateName: "Campania" },
+      { stateCode: "PIE", stateName: "Piedmont" },
+      { stateCode: "VEN", stateName: "Veneto" },
+      { stateCode: "SIC", stateName: "Sicily" },
+    ],
+  },
+  AE: {
+    countryCode: "AE",
+    countryName: "United Arab Emirates",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "DXB", stateName: "Dubai Emirate" },
+      { stateCode: "AUH", stateName: "Abu Dhabi Emirate" },
+      { stateCode: "SHJ", stateName: "Sharjah Emirate" },
+      { stateCode: "AJM", stateName: "Ajman Emirate" },
+      { stateCode: "RAK", stateName: "Ras Al Khaimah" },
+    ],
+  },
+  JP: {
+    countryCode: "JP",
+    countryName: "Japan",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "TYO", stateName: "Tokyo Metropolis" },
+      { stateCode: "OSA", stateName: "Osaka Prefecture" },
+      { stateCode: "AIC", stateName: "Aichi Prefecture" },
+      { stateCode: "KNG", stateName: "Kanagawa Prefecture" },
+      { stateCode: "HKD", stateName: "Hokkaido Prefecture" },
+      { stateCode: "FUK", stateName: "Fukuoka Prefecture" },
+    ],
+  },
+  KR: {
+    countryCode: "KR",
+    countryName: "South Korea",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "SEL", stateName: "Seoul Special City" },
+      { stateCode: "BUS", stateName: "Busan Metropolitan City" },
+      { stateCode: "ICN", stateName: "Incheon Metropolitan City" },
+      { stateCode: "GGD", stateName: "Gyeonggi Province" },
+      { stateCode: "DG", stateName: "Daegu Metropolitan City" },
+    ],
+  },
+  AU: {
+    countryCode: "AU",
+    countryName: "Australia",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "NSW", stateName: "New South Wales" },
+      { stateCode: "VIC", stateName: "Victoria" },
+      { stateCode: "QLD", stateName: "Queensland" },
+      { stateCode: "WA", stateName: "Western Australia" },
+      { stateCode: "SA", stateName: "South Australia" },
+      { stateCode: "ACT", stateName: "Australian Capital Territory" },
+    ],
+  },
+  MX: {
+    countryCode: "MX",
+    countryName: "Mexico",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "CMX", stateName: "Ciudad de Mexico" },
+      { stateCode: "JAL", stateName: "Jalisco" },
+      { stateCode: "NLE", stateName: "Nuevo Leon" },
+      { stateCode: "MEX", stateName: "Estado de Mexico" },
+      { stateCode: "YUC", stateName: "Yucatan" },
+      { stateCode: "ROO", stateName: "Quintana Roo" },
+    ],
+  },
+  AR: {
+    countryCode: "AR",
+    countryName: "Argentina",
+    regions: [
+      { stateCode: "GLOBAL", stateName: "National Corridor" },
+      { stateCode: "BUE", stateName: "Buenos Aires" },
+      { stateCode: "CBA", stateName: "Cordoba" },
+      { stateCode: "SF", stateName: "Santa Fe" },
+      { stateCode: "MZA", stateName: "Mendoza" },
+      { stateCode: "SAL", stateName: "Salta" },
     ],
   },
 };
+
 
 const BASE_30_ENEMY_PROFILES = [
   { escortName: "Ion Dart", vanguardName: "Relay Skiff", rgb: [56, 189, 248], escortHull: "DART", vanguardHull: "SKIFF", fireMode: "SINGLE" },
@@ -198,17 +548,12 @@ const STAGE_300_PROFILES = Array.from({ length: TOTAL_CAMPAIGN_STAGES }, (_, idx
 
 function getProfileForStage(stageNum) {
   const s = Math.max(1, stageNum);
-  if (s <= TOTAL_CAMPAIGN_STAGES) {
-    return STAGE_300_PROFILES[s - 1];
-  }
+  if (s <= TOTAL_CAMPAIGN_STAGES) return STAGE_300_PROFILES[s - 1];
   return buildStageProfile(s);
 }
 
 class RetroAudioSynth {
-  constructor() {
-    this.ctx = null;
-  }
-
+  constructor() { this.ctx = null; }
   init() {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -218,7 +563,6 @@ class RetroAudioSynth {
       this.ctx.resume().catch(() => {});
     }
   }
-
   playLaser() {
     this.init();
     if (!this.ctx) return;
@@ -236,7 +580,6 @@ class RetroAudioSynth {
       osc.stop(this.ctx.currentTime + 0.09);
     } catch (_) {}
   }
-
   playBlast() {
     this.init();
     if (!this.ctx) return;
@@ -254,7 +597,6 @@ class RetroAudioSynth {
       osc.stop(this.ctx.currentTime + 0.18);
     } catch (_) {}
   }
-
   playPowerup() {
     this.init();
     if (!this.ctx) return;
@@ -272,7 +614,6 @@ class RetroAudioSynth {
       osc.stop(this.ctx.currentTime + 0.18);
     } catch (_) {}
   }
-
   playCrash() {
     this.init();
     if (!this.ctx) return;
@@ -297,22 +638,20 @@ window.audioSynth = new RetroAudioSynth();
 let userTelegramId = null;
 let userStarknetWalletAddress = null;
 let activeAdRequestInFlight = false;
+let onclickaShowFn = null;
 
 function getUtcDateStr() {
   return new Date().toISOString().slice(0, 10);
 }
-
 function getStageThresholdScore(stageNum) {
   return Math.max(1, stageNum) * STAGE_CYCLE_POINTS;
 }
-
 function getBasePlayerHpForStage(stageNum) {
   const s = Math.max(1, stageNum);
   const cappedStage = Math.min(s, TOTAL_CAMPAIGN_STAGES);
   const extraBeyond300 = Math.max(0, s - TOTAL_CAMPAIGN_STAGES);
   return 120 + (cappedStage - 1) * 8 + extraBeyond300 * 150;
 }
-
 function getMaxPlayerHp(stageNum, hullLevel = 1) {
   return getBasePlayerHpForStage(stageNum) + Math.max(0, hullLevel - 1) * 25;
 }
@@ -368,15 +707,21 @@ function ensurePilotSessionId() {
   return window.CDEngine.user.id;
 }
 
-async function waitForMonetagSdk(maxWaitMs = MONETAG_CONFIG.waitTimeoutMs) {
-  const sdkName = MONETAG_CONFIG.sdkFn;
-  if (typeof window[sdkName] === "function") return window[sdkName];
+async function waitForGlobalFn(fnName, maxWaitMs = 4500) {
+  if (typeof window[fnName] === "function") return window[fnName];
   const started = Date.now();
   while (Date.now() - started < maxWaitMs) {
     await new Promise((resolve) => setTimeout(resolve, 150));
-    if (typeof window[sdkName] === "function") return window[sdkName];
+    if (typeof window[fnName] === "function") return window[fnName];
   }
   return null;
+}
+
+function withTimeout(promise, ms, label) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error(`${label} timed out`)), ms)),
+  ]);
 }
 
 function buildAdEventId(stageKey) {
@@ -387,25 +732,211 @@ function buildAdEventId(stageKey) {
   return `CD-${stageKey}-${Date.now()}-${nonce}`;
 }
 
-function buildAdRequestVar(stageKey, pilotId) {
-  return `${stageKey}:${MONETAG_CONFIG.zoneId}:${pilotId || "anon"}:${Date.now()}`;
+function buildAdRequestVar(stageKey, pilotId, placementTag) {
+  return `${stageKey}:${placementTag}:${pilotId || "anon"}:${Date.now()}`;
 }
 
-async function playMonetagRewardedAd(stageKey, pilotId = "") {
+// 1. Primary Ad Network: GigaPub (id=9489)
+async function playGigaPubRewardedAd(stageKey, pilotId = "") {
   const freshEventId = buildAdEventId(stageKey);
-  const requestVar = buildAdRequestVar(stageKey, pilotId);
-  const monetagFn = await waitForMonetagSdk(MONETAG_CONFIG.waitTimeoutMs);
-
-  if (typeof monetagFn !== "function") {
+  const requestVar = buildAdRequestVar(stageKey, pilotId, GIGAPUB_CONFIG.projectId);
+  if (!GIGAPUB_CONFIG.enabled || !GIGAPUB_CONFIG.projectId) {
     return {
       played: false,
-      network: "NONE",
+      network: "GIGAPUB",
+      zoneId: GIGAPUB_CONFIG.projectId,
+      stage: stageKey,
+      eventId: freshEventId,
+      requestVar,
+      reward_event_type: "disabled",
+      estimated_revenue_usd: 0,
+      reason: "GigaPub disabled.",
+    };
+  }
+
+  const gigaFn = await waitForGlobalFn(GIGAPUB_CONFIG.sdkFn, GIGAPUB_CONFIG.waitTimeoutMs);
+  if (typeof gigaFn !== "function") {
+    return {
+      played: false,
+      network: "GIGAPUB",
+      zoneId: GIGAPUB_CONFIG.projectId,
       stage: stageKey,
       eventId: freshEventId,
       requestVar,
       reward_event_type: "unavailable",
       estimated_revenue_usd: 0,
-      reason: "Monetag SDK (show_12268390) unavailable or timed out on current connection.",
+      reason: "GigaPub SDK (showGiga) unavailable or timed out.",
+    };
+  }
+
+  try {
+    const gigaResult = await withTimeout(
+      Promise.resolve(gigaFn({ projectId: GIGAPUB_CONFIG.projectId, ymid: freshEventId, userId: pilotId, requestVar })),
+      GIGAPUB_CONFIG.adTimeoutMs,
+      "GigaPub"
+    );
+
+    const rawEventType =
+      gigaResult && typeof gigaResult === "object"
+        ? String(gigaResult.reward_event_type || gigaResult.status || "").toLowerCase()
+        : "";
+    if (["closed", "skipped", "error", "unvalued", "failed", "cancelled"].includes(rawEventType)) {
+      return {
+        played: false,
+        network: "GIGAPUB",
+        zoneId: GIGAPUB_CONFIG.projectId,
+        stage: stageKey,
+        eventId: freshEventId,
+        requestVar,
+        reward_event_type: rawEventType || "unvalued",
+        estimated_revenue_usd: 0,
+        reason: `GigaPub ad not valued (${rawEventType}). Zero credit applied.`,
+      };
+    }
+
+    const rawPrice = Number(
+      gigaResult?.estimated_price ??
+        gigaResult?.revenue_usd ??
+        gigaResult?.reward_amount ??
+        0
+    );
+    const estimatedRevenueUsd = Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : 0;
+
+    return {
+      played: true,
+      network: "GIGAPUB",
+      zoneId: GIGAPUB_CONFIG.projectId,
+      stage: stageKey,
+      eventId: freshEventId,
+      requestVar,
+      reward_event_type: "valued",
+      estimated_revenue_usd: estimatedRevenueUsd,
+    };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err?.message || err || "Ad failed");
+    return {
+      played: false,
+      network: "GIGAPUB",
+      zoneId: GIGAPUB_CONFIG.projectId,
+      stage: stageKey,
+      eventId: freshEventId,
+      requestVar,
+      reward_event_type: "error",
+      estimated_revenue_usd: 0,
+      reason: `GigaPub ad did not complete (${msg}). Zero credit applied.`,
+    };
+  }
+}
+
+// 2. Fallback #1: OnClickA TMA (https://js.onclckvd.com/in-stream-ad-admanager/tma.js)
+async function playOnClickARewardedAd(stageKey, pilotId = "") {
+  const freshEventId = buildAdEventId(stageKey);
+  const requestVar = buildAdRequestVar(stageKey, pilotId, ONCLICKA_CONFIG.spotId || "ONCLICKA");
+  if (!ONCLICKA_CONFIG.enabled || !ONCLICKA_CONFIG.spotId) {
+    return {
+      played: false,
+      network: "ONCLICKA",
+      zoneId: ONCLICKA_CONFIG.spotId,
+      stage: stageKey,
+      eventId: freshEventId,
+      requestVar,
+      reward_event_type: "unconfigured",
+      estimated_revenue_usd: 0,
+      reason: "OnClickA spotId not configured yet.",
+    };
+  }
+
+  try {
+    if (typeof onclickaShowFn !== "function") {
+      const initFn = await waitForGlobalFn(ONCLICKA_CONFIG.initFn, ONCLICKA_CONFIG.waitTimeoutMs);
+      if (typeof initFn === "function") {
+        onclickaShowFn = await withTimeout(
+          Promise.resolve(initFn({ id: ONCLICKA_CONFIG.spotId })),
+          ONCLICKA_CONFIG.waitTimeoutMs,
+          "OnClickA init"
+        );
+      } else if (typeof window.show === "function") {
+        onclickaShowFn = window.show;
+      }
+    }
+
+    if (typeof onclickaShowFn !== "function") {
+      return {
+        played: false,
+        network: "ONCLICKA",
+        zoneId: ONCLICKA_CONFIG.spotId,
+        stage: stageKey,
+        eventId: freshEventId,
+        requestVar,
+        reward_event_type: "unavailable",
+        estimated_revenue_usd: 0,
+        reason: "OnClickA show method unavailable.",
+      };
+    }
+
+    const res = await withTimeout(
+      Promise.resolve(onclickaShowFn({ ymid: freshEventId, userId: pilotId, requestVar })),
+      ONCLICKA_CONFIG.adTimeoutMs,
+      "OnClickA"
+    );
+
+    const rawPrice = Number(res?.estimated_price ?? res?.revenue_usd ?? res?.reward_amount ?? 0);
+    return {
+      played: true,
+      network: "ONCLICKA",
+      zoneId: ONCLICKA_CONFIG.spotId,
+      stage: stageKey,
+      eventId: freshEventId,
+      requestVar,
+      reward_event_type: "valued",
+      estimated_revenue_usd: Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : 0,
+    };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err?.message || err || "Ad failed");
+    return {
+      played: false,
+      network: "ONCLICKA",
+      zoneId: ONCLICKA_CONFIG.spotId,
+      stage: stageKey,
+      eventId: freshEventId,
+      requestVar,
+      reward_event_type: "error",
+      estimated_revenue_usd: 0,
+      reason: `OnClickA ad did not complete (${msg}). Zero credit applied.`,
+    };
+  }
+}
+
+// 3. Fallback #2: Monetag (Zone 12268390, show_12268390)
+async function playMonetagRewardedAd(stageKey, pilotId = "") {
+  const freshEventId = buildAdEventId(stageKey);
+  const requestVar = buildAdRequestVar(stageKey, pilotId, MONETAG_CONFIG.zoneId);
+  if (!MONETAG_CONFIG.enabled) {
+    return {
+      played: false,
+      network: "MONETAG",
+      zoneId: MONETAG_CONFIG.zoneId,
+      stage: stageKey,
+      eventId: freshEventId,
+      requestVar,
+      reward_event_type: "disabled",
+      estimated_revenue_usd: 0,
+      reason: "Monetag disabled.",
+    };
+  }
+
+  const monetagFn = await waitForGlobalFn(MONETAG_CONFIG.sdkFn, MONETAG_CONFIG.waitTimeoutMs);
+  if (typeof monetagFn !== "function") {
+    return {
+      played: false,
+      network: "MONETAG",
+      zoneId: MONETAG_CONFIG.zoneId,
+      stage: stageKey,
+      eventId: freshEventId,
+      requestVar,
+      reward_event_type: "unavailable",
+      estimated_revenue_usd: 0,
+      reason: "Monetag SDK (show_12268390) unavailable or timed out.",
     };
   }
 
@@ -426,12 +957,13 @@ async function playMonetagRewardedAd(stageKey, pilotId = "") {
       return {
         played: false,
         network: "MONETAG",
+        zoneId: MONETAG_CONFIG.zoneId,
         stage: stageKey,
         eventId: freshEventId,
         requestVar,
         reward_event_type: rewardEventType || "unvalued",
         estimated_revenue_usd: 0,
-        reason: `Ad not valued (reward_event_type="${rewardEventType || "none"}"). Zero credit applied.`,
+        reason: `Monetag not valued (${rewardEventType || "none"}). Zero credit applied.`,
       };
     }
 
@@ -446,7 +978,7 @@ async function playMonetagRewardedAd(stageKey, pilotId = "") {
     return {
       played: true,
       network: "MONETAG",
-      zone_id: MONETAG_CONFIG.zoneId,
+      zoneId: MONETAG_CONFIG.zoneId,
       stage: stageKey,
       eventId: freshEventId,
       requestVar,
@@ -454,15 +986,11 @@ async function playMonetagRewardedAd(stageKey, pilotId = "") {
       estimated_revenue_usd: estimatedRevenueUsd,
     };
   } catch (err) {
-    const msg =
-      err instanceof Error
-        ? err.message
-        : typeof err === "string"
-        ? err
-        : err?.message || "Ad request rejected or timed out";
+    const msg = err instanceof Error ? err.message : String(err?.message || err || "Ad failed");
     return {
       played: false,
       network: "MONETAG",
+      zoneId: MONETAG_CONFIG.zoneId,
       stage: stageKey,
       eventId: freshEventId,
       requestVar,
@@ -473,12 +1001,107 @@ async function playMonetagRewardedAd(stageKey, pilotId = "") {
   }
 }
 
+// 4. Fallback #3: RichAds (Placeholder until RichAds credentials are added)
+async function playRichAdsRewardedAd(stageKey, pilotId = "") {
+  const freshEventId = buildAdEventId(stageKey);
+  const requestVar = buildAdRequestVar(stageKey, pilotId, RICHADS_CONFIG.blockId || "RICHADS");
+  if (!RICHADS_CONFIG.enabled || !RICHADS_CONFIG.blockId) {
+    return {
+      played: false,
+      network: "RICHADS",
+      zoneId: RICHADS_CONFIG.blockId,
+      stage: stageKey,
+      eventId: freshEventId,
+      requestVar,
+      reward_event_type: "unconfigured",
+      estimated_revenue_usd: 0,
+      reason: "RichAds placeholder not configured yet.",
+    };
+  }
+
+  const richFn =
+    typeof window.showRichAdsAd === "function"
+      ? window.showRichAdsAd
+      : window.TelegramAdsController && typeof window.TelegramAdsController.trigger === "function"
+      ? (opts) => window.TelegramAdsController.trigger(opts)
+      : null;
+
+  if (typeof richFn !== "function") {
+    return {
+      played: false,
+      network: "RICHADS",
+      zoneId: RICHADS_CONFIG.blockId,
+      stage: stageKey,
+      eventId: freshEventId,
+      requestVar,
+      reward_event_type: "unavailable",
+      estimated_revenue_usd: 0,
+      reason: "RichAds SDK unavailable.",
+    };
+  }
+
+  try {
+    const res = await withTimeout(
+      Promise.resolve(richFn({ blockId: RICHADS_CONFIG.blockId, ymid: freshEventId, userId: pilotId, requestVar })),
+      RICHADS_CONFIG.adTimeoutMs,
+      "RichAds"
+    );
+    const ok =
+      res === undefined ||
+      res === true ||
+      res?.completed === true ||
+      String(res?.reward_event_type || "").toLowerCase() === "valued";
+    if (!ok) {
+      return {
+        played: false,
+        network: "RICHADS",
+        zoneId: RICHADS_CONFIG.blockId,
+        stage: stageKey,
+        eventId: freshEventId,
+        requestVar,
+        reward_event_type: "unvalued",
+        estimated_revenue_usd: 0,
+        reason: "RichAds not valued. Zero credit applied.",
+      };
+    }
+    const rawPrice = Number(res?.estimated_price ?? res?.revenue_usd ?? 0);
+    return {
+      played: true,
+      network: "RICHADS",
+      zoneId: RICHADS_CONFIG.blockId,
+      stage: stageKey,
+      eventId: freshEventId,
+      requestVar,
+      reward_event_type: "valued",
+      estimated_revenue_usd: Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : 0,
+    };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err?.message || err || "Ad failed");
+    return {
+      played: false,
+      network: "RICHADS",
+      zoneId: RICHADS_CONFIG.blockId,
+      stage: stageKey,
+      eventId: freshEventId,
+      requestVar,
+      reward_event_type: "error",
+      estimated_revenue_usd: 0,
+      reason: `RichAds ad did not complete (${msg}). Zero credit applied.`,
+    };
+  }
+}
+
 class CDFlightEngine {
   constructor() {
     this.backendUrl = BACKEND_EDGE_URL;
-    this.supabase =
-      window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) || null;
+    this.supabase = window.supabase?.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) || null;
     this.network = STARKNET_NETWORK_ID;
+    this.adWaterfall = [
+      playGigaPubRewardedAd,
+      playOnClickARewardedAd,
+      playMonetagRewardedAd,
+      playRichAdsRewardedAd,
+    ];
     this.fallbackAdProvider = null;
     this.user = {
       id: null,
@@ -538,95 +1161,76 @@ class CDFlightEngine {
     populateStateRegionSelector(fallback.countryCode, fallback.regions);
   }
 
-  async runFallbackAdHook(stageKey, pilotId, monetagFailureReason) {
-    if (typeof this.fallbackAdProvider !== "function") {
-      return null;
+  async runAdWaterfall(stageKey, pilotId) {
+    let lastAttempt = null;
+    for (const playFn of this.adWaterfall) {
+      if (typeof playFn !== "function") continue;
+      const attempt = await playFn(stageKey, pilotId);
+      if (attempt && attempt.played === true && String(attempt.reward_event_type).toLowerCase() === "valued") {
+        return attempt;
+      }
+      if (attempt) lastAttempt = attempt;
     }
-    const fallbackEventId = buildAdEventId(`${stageKey}_FB`);
-    const requestVar = buildAdRequestVar(`${stageKey}_FB`, pilotId);
-    try {
+
+    if (typeof this.fallbackAdProvider === "function") {
+      const fbEventId = buildAdEventId(`${stageKey}_HOOK`);
+      const fbReqVar = buildAdRequestVar(`${stageKey}_HOOK`, pilotId, "HOOK");
       const fbRes = await this.fallbackAdProvider({
         stageKey,
         pilotId,
-        eventId: fallbackEventId,
-        requestVar,
-        monetagReason: monetagFailureReason,
+        eventId: fbEventId,
+        requestVar: fbReqVar,
         communityShareRatio: COMMUNITY_SHARE_RATIO,
         houseShareRatio: HOUSE_SHARE_RATIO,
       });
-      if (!fbRes || typeof fbRes !== "object") return null;
-      const fbType = String(fbRes.reward_event_type || "").toLowerCase();
-      if (fbRes.played !== true || fbType !== "valued") {
+      if (fbRes && fbRes.played === true && String(fbRes.reward_event_type || "").toLowerCase() === "valued") {
+        const amt = Number(fbRes.estimated_revenue_usd ?? fbRes.estimated_price ?? 0);
         return {
-          played: false,
-          network: String(fbRes.network || "FALLBACK").toUpperCase(),
+          played: true,
+          network: String(fbRes.network || "CUSTOM_HOOK").toUpperCase(),
+          zoneId: String(fbRes.zoneId || ""),
           stage: stageKey,
-          eventId: String(fbRes.eventId || fallbackEventId),
-          requestVar,
-          reward_event_type: fbType || "unvalued",
-          estimated_revenue_usd: 0,
-          reason: fbRes.reason || "Fallback provider did not return a valued event.",
+          eventId: String(fbRes.eventId || fbEventId),
+          requestVar: String(fbRes.requestVar || fbReqVar),
+          reward_event_type: "valued",
+          estimated_revenue_usd: Number.isFinite(amt) && amt > 0 ? amt : 0,
         };
       }
-      const amt = Number(fbRes.estimated_revenue_usd ?? fbRes.estimated_price ?? 0);
-      return {
-        played: true,
-        network: String(fbRes.network || "FALLBACK").toUpperCase(),
-        stage: stageKey,
-        eventId: String(fbRes.eventId || fallbackEventId),
-        requestVar,
-        reward_event_type: "valued",
-        estimated_revenue_usd: Number.isFinite(amt) && amt > 0 ? amt : 0,
-      };
-    } catch (fbErr) {
-      return {
-        played: false,
-        network: "FALLBACK",
-        stage: stageKey,
-        eventId: fallbackEventId,
-        requestVar,
-        reward_event_type: "error",
-        estimated_revenue_usd: 0,
-        reason: fbErr?.message || "Fallback provider error.",
-      };
     }
+
+    return (
+      lastAttempt || {
+        played: false,
+        network: "NONE",
+        stage: stageKey,
+        eventId: buildAdEventId(stageKey),
+        requestVar: "",
+        reward_event_type: "unavailable",
+        estimated_revenue_usd: 0,
+        reason: "No ad network in waterfall returned a valued view. Zero credit applied.",
+      }
+    );
   }
 
   async dispatchVerifiedAdReward(isSundayGrand = false, isRevive = false) {
     if (activeAdRequestInFlight) {
-      return {
-        ok: false,
-        error: "An ad verification request is already in progress.",
-      };
+      return { ok: false, error: "An ad verification request is already in progress." };
     }
     activeAdRequestInFlight = true;
     try {
       const pilotId = ensurePilotSessionId();
       const adStageKey = isRevive ? "REVIVE" : isSundayGrand ? "WEEKLY" : "POOL";
-      let adPlay = await playMonetagRewardedAd(adStageKey, pilotId);
-
-      if (!adPlay.played) {
-        const fbAttempt = await this.runFallbackAdHook(adStageKey, pilotId, adPlay.reason);
-        if (fbAttempt) {
-          adPlay = fbAttempt;
-        }
-      }
+      const adPlay = await this.runAdWaterfall(adStageKey, pilotId);
 
       if (!adPlay.played || String(adPlay.reward_event_type).toLowerCase() !== "valued") {
         return {
           ok: false,
-          error:
-            adPlay.reason ||
-            "Ad did not complete or was not valued. Nothing was credited.",
+          error: adPlay.reason || "Ad did not complete or was not valued. Nothing was credited.",
         };
       }
 
       const eventId = adPlay.eventId || buildAdEventId(adStageKey);
-      const adType = isRevive
-        ? "RESPAWN_REVIVE"
-        : isSundayGrand
-        ? "SUNDAY_GRAND"
-        : "DAILY_REGIONAL";
+      const adType = isRevive ? "RESPAWN_REVIVE" : isSundayGrand ? "SUNDAY_GRAND" : "DAILY_REGIONAL";
 
       const payload = {
         event_id: eventId,
@@ -639,7 +1243,9 @@ class CDFlightEngine {
           null,
         ad_type: adType,
         is_revive: Boolean(isRevive),
-        ad_network: adPlay.network || "MONETAG",
+        ad_network: adPlay.network || "GIGAPUB",
+        ad_placement_id: adPlay.zoneId || GIGAPUB_CONFIG.projectId,
+        gigapub_project_id: GIGAPUB_CONFIG.projectId,
         monetag_zone_id: MONETAG_CONFIG.zoneId,
         reward_event_type: "valued",
         estimated_price: Number(adPlay.estimated_revenue_usd || 0),
@@ -690,9 +1296,7 @@ class CDFlightEngine {
       }
       if (typeof result.house_share === "number") {
         this.user.houseShareLedger = Number(
-          (
-            Number(this.user.houseShareLedger || 0) + Number(result.house_share || 0)
-          ).toFixed(8)
+          (Number(this.user.houseShareLedger || 0) + Number(result.house_share || 0)).toFixed(8)
         );
         localStorage.setItem("cd_house_share_usd", String(this.user.houseShareLedger));
       }
@@ -703,10 +1307,7 @@ class CDFlightEngine {
         } else {
           this.user.dailyAdViews = Number(this.user.dailyAdViews || 0) + 1;
         }
-        remainingDailyTickets = Math.max(
-          0,
-          DAILY_POOL_TICKET_CAP - this.user.dailyAdViews
-        );
+        remainingDailyTickets = Math.max(0, DAILY_POOL_TICKET_CAP - this.user.dailyAdViews);
         userRegionalTickets += 1;
         userNationalTickets += 1;
       } else if (!isRevive && isSundayGrand) {
@@ -744,10 +1345,7 @@ class CDFlightEngine {
           "X-Client-Timestamp": String(Date.now()),
           "X-Telegram-Init-Data": window.Telegram?.WebApp?.initData || "",
         },
-        body: JSON.stringify({
-          user_id: pilotId,
-          starknet_address: cleanAddr,
-        }),
+        body: JSON.stringify({ user_id: pilotId, starknet_address: cleanAddr }),
       });
       const data = await resp.json();
       if (resp.ok && data?.success) return data;
@@ -765,9 +1363,7 @@ class CDFlightEngine {
 
     ensurePilotSessionId();
     if (!Number.isFinite(numAmt) || numAmt < MIN_WITHDRAWAL_USD) {
-      throw new Error(
-        `Minimum Starknet Mainnet withdrawal is $${MIN_WITHDRAWAL_USD.toFixed(2)}.`
-      );
+      throw new Error(`Minimum Starknet Mainnet withdrawal is $${MIN_WITHDRAWAL_USD.toFixed(2)}.`);
     }
     if (!/^0x[0-9a-f]{50,64}$/.test(walletAddr)) {
       throw new Error("Bind or enter a valid Starknet Mainnet wallet address first.");
@@ -799,10 +1395,7 @@ class CDFlightEngine {
     if (typeof data.remaining_balance === "number") {
       this.user.realMoneyWallet = data.remaining_balance;
     } else {
-      this.user.realMoneyWallet = Math.max(
-        0,
-        Number(this.user.realMoneyWallet || 0) - numAmt
-      );
+      this.user.realMoneyWallet = Math.max(0, Number(this.user.realMoneyWallet || 0) - numAmt);
     }
     localStorage.setItem("cd_settled_usd_wallet", String(this.user.realMoneyWallet));
     syncWalletAndPoolHud();
@@ -865,11 +1458,7 @@ function drawCollectiveDisruptiveBackdrop() {
 
   ctx.font = `700 ${subFontSize}px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`;
   ctx.fillStyle = "rgba(251, 191, 36, 0.08)";
-  ctx.fillText(
-    "CD FLIGHT CORE",
-    canvas.width * 0.5,
-    canvas.height * 0.44 + mainFontSize * 0.9
-  );
+  ctx.fillText("CD FLIGHT CORE", canvas.width * 0.5, canvas.height * 0.44 + mainFontSize * 0.9);
   ctx.restore();
 }
 
@@ -879,10 +1468,7 @@ function setupCanvas() {
   ctx = canvas.getContext("2d");
   const rect = canvas.parentElement?.getBoundingClientRect();
   canvas.width = Math.max(300, Math.floor(rect?.width || window.innerWidth || 360));
-  canvas.height = Math.max(
-    420,
-    Math.floor(rect?.height || window.innerHeight * 0.72 || 560)
-  );
+  canvas.height = Math.max(420, Math.floor(rect?.height || window.innerHeight * 0.72 || 560));
   jetX = canvas.width / 2;
   jetY = canvas.height - 92;
 
@@ -933,9 +1519,7 @@ function addLiveScore(points) {
 function buyArmoryUpgrade(itemKey) {
   const cost = getArmoryCost(itemKey);
   if (arcadeCash < cost) {
-    alert(
-      `Need ${cost.toLocaleString()} Arcade Cash (Current: ${arcadeCash.toLocaleString()}).`
-    );
+    alert(`Need ${cost.toLocaleString()} Arcade Cash (Current: ${arcadeCash.toLocaleString()}).`);
     return;
   }
 
@@ -955,16 +1539,11 @@ function buyArmoryUpgrade(itemKey) {
     if (itemKey === "hull") {
       const prevMax = playerMaxHp;
       playerMaxHp = getMaxPlayerHp(currentStage, window.CDEngine.armory.hull);
-      playerHp = Math.min(
-        playerMaxHp,
-        playerHp + Math.max(0, playerMaxHp - prevMax)
-      );
+      playerHp = Math.min(playerMaxHp, playerHp + Math.max(0, playerMaxHp - prevMax));
     }
   }
 
-  if (itemKey === "shield") {
-    shieldActive = true;
-  }
+  if (itemKey === "shield") shieldActive = true;
 
   if (window.audioSynth) window.audioSynth.playPowerup();
   syncScoreAndCashHud();
@@ -982,15 +1561,10 @@ function syncScoreAndCashHud() {
 
 function syncHpAndBossHud() {
   const hpLabel = document.getElementById("hud-hp-label");
-  if (hpLabel) {
-    hpLabel.innerText = `HP ${Math.max(0, Math.ceil(playerHp))}/${playerMaxHp}`;
-  }
+  if (hpLabel) hpLabel.innerText = `HP ${Math.max(0, Math.ceil(playerHp))}/${playerMaxHp}`;
   const hpFill = document.getElementById("hud-hp-fill");
   if (hpFill) {
-    const pct = Math.max(
-      0,
-      Math.min(100, (playerHp / Math.max(1, playerMaxHp)) * 100)
-    );
+    const pct = Math.max(0, Math.min(100, (playerHp / Math.max(1, playerMaxHp)) * 100));
     hpFill.style.width = `${pct}%`;
   }
 
@@ -1001,10 +1575,7 @@ function syncHpAndBossHud() {
     if (activeBoss && activeBoss.hp > 0) {
       bossBarWrap.classList.remove("hidden");
       bossNameEl.innerText = activeBoss.name;
-      const bPct = Math.max(
-        0,
-        Math.min(100, (activeBoss.hp / Math.max(1, activeBoss.maxHp)) * 100)
-      );
+      const bPct = Math.max(0, Math.min(100, (activeBoss.hp / Math.max(1, activeBoss.maxHp)) * 100));
       bossHpFill.style.width = `${bPct}%`;
     } else {
       bossBarWrap.classList.add("hidden");
@@ -1034,9 +1605,7 @@ function syncWalletAndPoolHud() {
 
   const balNode = document.getElementById("hud-settlement-balance");
   if (balNode) {
-    balNode.innerText = `$${Number(
-      window.CDEngine.user.realMoneyWallet || 0
-    ).toFixed(4)} USD`;
+    balNode.innerText = `$${Number(window.CDEngine.user.realMoneyWallet || 0).toFixed(4)} USD`;
   }
 
   const walletInput = document.getElementById("starknet-wallet-input");
@@ -1047,9 +1616,7 @@ function syncWalletAndPoolHud() {
   const boundBadge = document.getElementById("starknet-bound-badge");
   if (boundBadge) {
     const addr = window.CDEngine.user.starknetWalletAddress;
-    boundBadge.innerText = addr
-      ? `BOUND: ${addr.slice(0, 8)}...${addr.slice(-6)}`
-      : "NO STARKNET WALLET BOUND";
+    boundBadge.innerText = addr ? `BOUND: ${addr.slice(0, 8)}...${addr.slice(-6)}` : "NO STARKNET WALLET BOUND";
   }
 }
 
@@ -1097,8 +1664,7 @@ async function handleNationOrStateChange() {
   }
 
   const sc = (stateSel?.value || "GLOBAL").toUpperCase();
-  const matched =
-    catalogEntry.regions.find((r) => r.stateCode === sc) || catalogEntry.regions[0];
+  const matched = catalogEntry.regions.find((r) => r.stateCode === sc) || catalogEntry.regions[0];
   window.CDEngine.geo.stateCode = matched?.stateCode || sc;
   window.CDEngine.geo.stateName = matched?.stateName || sc;
   window.CDEngine.geo.regionId = window.CDEngine.getRegionId();
@@ -1107,8 +1673,7 @@ async function handleNationOrStateChange() {
 
 function _spawnBossForCurrentStage(stageNum) {
   const profile = getProfileForStage(stageNum);
-  const stageTag =
-    stageNum > TOTAL_CAMPAIGN_STAGES ? `[S${stageNum}∞]` : `[S${stageNum}]`;
+  const stageTag = stageNum > TOTAL_CAMPAIGN_STAGES ? `[S${stageNum}∞]` : `[S${stageNum}]`;
 
   activeBoss = {
     stage: stageNum,
@@ -1120,10 +1685,7 @@ function _spawnBossForCurrentStage(stageNum) {
     x: (canvas?.width || 360) / 2,
     y: 88,
     r: profile.isMajor ? 38 : 28,
-    vx:
-      (profile.isMajor ? 3.4 : 2.5) *
-      (Math.random() > 0.5 ? 1 : -1) *
-      STAGE_DIFFICULTY_SCALE,
+    vx: (profile.isMajor ? 3.4 : 2.5) * (Math.random() > 0.5 ? 1 : -1) * STAGE_DIFFICULTY_SCALE,
     fireCooldown: Math.round(26 / STAGE_DIFFICULTY_SCALE),
   };
 
@@ -1177,9 +1739,7 @@ function damagePlayerJet(amount) {
   if (window.audioSynth) window.audioSynth.playCrash();
   syncHpAndBossHud();
 
-  if (playerHp <= 0) {
-    triggerGameOverOverlay();
-  }
+  if (playerHp <= 0) triggerGameOverOverlay();
 }
 
 function triggerGameOverOverlay() {
@@ -1480,20 +2040,12 @@ function runCanvasGameLoop() {
   if (!gameActive || gamePaused || !canvas || !ctx) return;
 
   const currentThreshold = getStageThresholdScore(currentStage);
-  if (
-    liveScore >= currentThreshold &&
-    !activeBoss &&
-    !bossDefeatedForStage[currentStage]
-  ) {
+  if (liveScore >= currentThreshold && !activeBoss && !bossDefeatedForStage[currentStage]) {
     if (!bossSpawnedForStage[currentStage]) {
       bossSpawnedForStage[currentStage] = true;
       _spawnBossForCurrentStage(currentStage);
     }
-  } else if (
-    liveScore >= currentThreshold &&
-    !activeBoss &&
-    bossDefeatedForStage[currentStage]
-  ) {
+  } else if (liveScore >= currentThreshold && !activeBoss && bossDefeatedForStage[currentStage]) {
     currentStage += 1;
     const prevMax = playerMaxHp;
     playerMaxHp = getMaxPlayerHp(currentStage, window.CDEngine.armory.hull);
@@ -1509,8 +2061,7 @@ function runCanvasGameLoop() {
     syncHpAndBossHud();
   }
 
-  const baseSpeed =
-    3.6 + Math.min(currentStage, 60) * 0.14 * STAGE_DIFFICULTY_SCALE;
+  const baseSpeed = 3.6 + Math.min(currentStage, 60) * 0.14 * STAGE_DIFFICULTY_SCALE;
   momentumSpeed = Math.min(7.5, baseSpeed);
   const sessionElapsedTime = (Date.now() - gameSessionStartTime) / 1000;
   if (sessionElapsedTime >= 60) {
@@ -1558,63 +2109,18 @@ function runCanvasGameLoop() {
   }
   ctx.globalAlpha = 1.0;
 
-  const fireInterval = Math.max(
-    9,
-    15 - Math.floor((window.CDEngine.armory.laser || 1) * 0.65)
-  );
+  const fireInterval = Math.max(9, 15 - Math.floor((window.CDEngine.armory.laser || 1) * 0.65));
   if (spawnFrameCounter % fireInterval === 0) {
     const dmg = 13 + ((window.CDEngine.armory.laser || 1) - 1) * 3.5;
     if (weaponMode === "LASER") {
-      bullets.push({
-        x: jetX - 11,
-        y: jetY - 20,
-        vx: 0,
-        vy: -14,
-        dmg,
-        color: "#38bdf8",
-      });
-      bullets.push({
-        x: jetX + 11,
-        y: jetY - 20,
-        vx: 0,
-        vy: -14,
-        dmg,
-        color: "#38bdf8",
-      });
+      bullets.push({ x: jetX - 11, y: jetY - 20, vx: 0, vy: -14, dmg, color: "#38bdf8" });
+      bullets.push({ x: jetX + 11, y: jetY - 20, vx: 0, vy: -14, dmg, color: "#38bdf8" });
     } else if (weaponMode === "SPREAD") {
-      bullets.push({
-        x: jetX - 8,
-        y: jetY - 20,
-        vx: -2.2,
-        vy: -12.5,
-        dmg,
-        color: "#f59e0b",
-      });
-      bullets.push({
-        x: jetX,
-        y: jetY - 22,
-        vx: 0,
-        vy: -13.5,
-        dmg,
-        color: "#fde047",
-      });
-      bullets.push({
-        x: jetX + 8,
-        y: jetY - 20,
-        vx: 2.2,
-        vy: -12.5,
-        dmg,
-        color: "#f59e0b",
-      });
+      bullets.push({ x: jetX - 8, y: jetY - 20, vx: -2.2, vy: -12.5, dmg, color: "#f59e0b" });
+      bullets.push({ x: jetX, y: jetY - 22, vx: 0, vy: -13.5, dmg, color: "#fde047" });
+      bullets.push({ x: jetX + 8, y: jetY - 20, vx: 2.2, vy: -12.5, dmg, color: "#f59e0b" });
     } else {
-      bullets.push({
-        x: jetX,
-        y: jetY - 20,
-        vx: 0,
-        vy: -12.5,
-        dmg,
-        color: "#34d399",
-      });
+      bullets.push({ x: jetX, y: jetY - 20, vx: 0, vy: -12.5, dmg, color: "#34d399" });
     }
   }
 
@@ -1628,18 +2134,12 @@ function runCanvasGameLoop() {
     const stageHpFactor = 1 + (currentStage - 1) * 0.14 * STAGE_DIFFICULTY_SCALE;
     const hp = isPowerup
       ? 1
-      : Math.max(
-          10,
-          Math.round((28 + (currentStage % BASE_ROSTER_COUNT) * 11) * stageHpFactor)
-        );
+      : Math.max(10, Math.round((28 + (currentStage % BASE_ROSTER_COUNT) * 11) * stageHpFactor));
 
     entities.push({
       x: Math.random() * (canvas.width - 56) + 28,
       y: -36,
-      vx:
-        (Math.random() - 0.5) *
-        (2.2 + Math.min(currentStage, 25) * 0.2) *
-        STAGE_DIFFICULTY_SCALE,
+      vx: (Math.random() - 0.5) * (2.2 + Math.min(currentStage, 25) * 0.2) * STAGE_DIFFICULTY_SCALE,
       vy: momentumSpeed * (isPowerup ? 0.9 : isSatellite ? 0.96 : 1.05),
       type: isPowerup ? "POWERUP" : isSatellite ? "SATELLITE" : "ENEMY",
       subType: isPowerup
@@ -1663,9 +2163,7 @@ function runCanvasGameLoop() {
       spin: (Math.random() - 0.5) * 0.08,
       hp,
       maxHp: hp,
-      fireTimer: Math.round(
-        (28 + Math.floor(Math.random() * 26)) / STAGE_DIFFICULTY_SCALE
-      ),
+      fireTimer: Math.round((28 + Math.floor(Math.random() * 26)) / STAGE_DIFFICULTY_SCALE),
     });
   }
 
@@ -1688,9 +2186,7 @@ function runCanvasGameLoop() {
         hitConsumed = true;
         createParticleExplosion(b.x, b.y, activeBoss.color, 4);
         syncHpAndBossHud();
-        if (activeBoss.hp <= 0) {
-          handleBossDefeated(activeBoss);
-        }
+        if (activeBoss.hp <= 0) handleBossDefeated(activeBoss);
       }
     }
 
@@ -1727,10 +2223,7 @@ function runCanvasGameLoop() {
 
   if (activeBoss && activeBoss.hp > 0) {
     activeBoss.x += activeBoss.vx;
-    if (
-      activeBoss.x < activeBoss.r + 16 ||
-      activeBoss.x > canvas.width - activeBoss.r - 16
-    ) {
+    if (activeBoss.x < activeBoss.r + 16 || activeBoss.x > canvas.width - activeBoss.r - 16) {
       activeBoss.vx *= -1;
     }
 
@@ -1755,8 +2248,7 @@ function runCanvasGameLoop() {
       const baseCooldown = activeBoss.isMajor ? 22 : 34;
       activeBoss.fireCooldown = Math.round(baseCooldown / STAGE_DIFFICULTY_SCALE);
       const aimAngle = Math.atan2(jetY - activeBoss.y, jetX - activeBoss.x);
-      const speed =
-        (5.6 + Math.min(currentStage, 35) * 0.16) * STAGE_DIFFICULTY_SCALE;
+      const speed = (5.6 + Math.min(currentStage, 35) * 0.16) * STAGE_DIFFICULTY_SCALE;
       const spreads = activeBoss.isMajor ? [-0.22, 0, 0.22] : [0];
       for (const offset of spreads) {
         const ang = aimAngle + offset;
@@ -1776,9 +2268,7 @@ function runCanvasGameLoop() {
 
     if (Math.hypot(activeBoss.x - jetX, activeBoss.y - jetY) < activeBoss.r + 18) {
       damagePlayerJet(
-        Math.round(
-          32 * (1 + Math.min(currentStage, 50) * 0.035 * STAGE_DIFFICULTY_SCALE)
-        )
+        Math.round(32 * (1 + Math.min(currentStage, 50) * 0.035 * STAGE_DIFFICULTY_SCALE))
       );
     }
   }
@@ -1809,9 +2299,7 @@ function runCanvasGameLoop() {
     ent.y += ent.vy;
     if (ent.spin) ent.x += Math.sin(spawnFrameCounter * 0.07 + i) * 0.65;
 
-    if (ent.x < ent.r + 12 || ent.x > canvas.width - ent.r - 12) {
-      ent.vx *= -1;
-    }
+    if (ent.x < ent.r + 12 || ent.x > canvas.width - ent.r - 12) ent.vx *= -1;
 
     if (ent.type === "ENEMY" && ent.y > 40 && ent.y < canvas.height * 0.65) {
       ent.fireTimer--;
@@ -1819,8 +2307,7 @@ function runCanvasGameLoop() {
         const baseEnemyCooldown = Math.max(36, 75 - Math.min(currentStage, 35));
         ent.fireTimer = Math.round(baseEnemyCooldown / STAGE_DIFFICULTY_SCALE);
         const ang = Math.atan2(jetY - ent.y, jetX - ent.x);
-        const spd =
-          (4.6 + Math.min(currentStage, 30) * 0.12) * STAGE_DIFFICULTY_SCALE;
+        const spd = (4.6 + Math.min(currentStage, 30) * 0.12) * STAGE_DIFFICULTY_SCALE;
         enemyBullets.push({
           x: ent.x,
           y: ent.y + ent.r,
@@ -1888,9 +2375,7 @@ function runCanvasGameLoop() {
       continue;
     }
 
-    if (ent.y > canvas.height + 40) {
-      entities.splice(i, 1);
-    }
+    if (ent.y > canvas.height + 40) entities.splice(i, 1);
   }
 
   drawPlayerJetWithThrusters();
@@ -1979,9 +2464,7 @@ async function claimSundayWeeklyAd() {
     alert(res.error || "Ad did not go through, so nothing was credited.");
     return;
   }
-  alert(
-    "Weekly community reward pool ad verified and split 70% User/Community / 30% House."
-  );
+  alert("Weekly community reward pool ad verified and split 70% User/Community / 30% House.");
 }
 
 async function bindStarknetWalletFromUi() {
@@ -2001,18 +2484,11 @@ async function claimStarknetSettlement() {
   const walletInput = document.getElementById("starknet-wallet-input");
   const amount = Number(amtInput?.value || MIN_WITHDRAWAL_USD);
   const tokenSymbol = tokenSel?.value === "STRK" ? "STRK" : "USDC";
-  const walletAddr =
-    walletInput?.value?.trim() || window.CDEngine.user.starknetWalletAddress;
+  const walletAddr = walletInput?.value?.trim() || window.CDEngine.user.starknetWalletAddress;
 
   try {
-    const res = await window.CDEngine.dispatchStarknetWithdrawal(
-      amount,
-      tokenSymbol,
-      walletAddr
-    );
-    alert(
-      `Starknet Mainnet (${tokenSymbol}) settlement dispatched!\nTx Ref: ${res.tx_reference}`
-    );
+    const res = await window.CDEngine.dispatchStarknetWithdrawal(amount, tokenSymbol, walletAddr);
+    alert(`Starknet Mainnet (${tokenSymbol}) settlement dispatched!\nTx Ref: ${res.tx_reference}`);
   } catch (err) {
     alert("Settlement error: " + err.message);
   }
@@ -2058,16 +2534,10 @@ async function executeTelegramSilentAuthentication() {
       }
       if (typeof data.real_money_wallet === "number") {
         window.CDEngine.user.realMoneyWallet = Number(data.real_money_wallet || 0);
-        localStorage.setItem(
-          "cd_settled_usd_wallet",
-          String(window.CDEngine.user.realMoneyWallet)
-        );
+        localStorage.setItem("cd_settled_usd_wallet", String(window.CDEngine.user.realMoneyWallet));
       }
       window.CDEngine.user.dailyAdViews = Number(data.daily_ad_views || 0);
-      remainingDailyTickets = Math.max(
-        0,
-        DAILY_POOL_TICKET_CAP - window.CDEngine.user.dailyAdViews
-      );
+      remainingDailyTickets = Math.max(0, DAILY_POOL_TICKET_CAP - window.CDEngine.user.dailyAdViews);
       userNationalTickets = Number(data.weekly_pool_vouchers || 0);
 
       if (data.starknet_wallet_address) {
@@ -2077,9 +2547,7 @@ async function executeTelegramSilentAuthentication() {
       if (data.country_code) {
         window.CDEngine.geo.countryCode = data.country_code;
         window.CDEngine.geo.countryName =
-          data.country_name ||
-          NATION_STATE_CATALOG[data.country_code]?.countryName ||
-          data.country_code;
+          data.country_name || NATION_STATE_CATALOG[data.country_code]?.countryName || data.country_code;
       }
       if (data.state_code) {
         window.CDEngine.geo.stateCode = data.state_code;
@@ -2099,6 +2567,18 @@ window.addEventListener("DOMContentLoaded", async () => {
   syncScoreAndCashHud();
   syncHpAndBossHud();
   startAmbientHangarLoop();
+
+  if (ONCLICKA_CONFIG.enabled && ONCLICKA_CONFIG.spotId) {
+    waitForGlobalFn(ONCLICKA_CONFIG.initFn, ONCLICKA_CONFIG.waitTimeoutMs).then((initFn) => {
+      if (typeof initFn === "function") {
+        Promise.resolve(initFn({ id: ONCLICKA_CONFIG.spotId }))
+          .then((showFn) => {
+            if (typeof showFn === "function") onclickaShowFn = showFn;
+          })
+          .catch(() => {});
+      }
+    });
+  }
 
   const reviveBtn = document.getElementById("btn-revive-ad");
   if (reviveBtn) {
@@ -2123,12 +2603,8 @@ window.addEventListener("DOMContentLoaded", async () => {
       window.CDEngine.geo.countryCode = cc;
       window.CDEngine.geo.countryName =
         geoData?.country_name || NATION_STATE_CATALOG[cc]?.countryName || cc;
-      if (geoData?.region_code) {
-        window.CDEngine.geo.stateCode = String(geoData.region_code).toUpperCase();
-      }
-      if (geoData?.region) {
-        window.CDEngine.geo.stateName = String(geoData.region);
-      }
+      if (geoData?.region_code) window.CDEngine.geo.stateCode = String(geoData.region_code).toUpperCase();
+      if (geoData?.region) window.CDEngine.geo.stateName = String(geoData.region);
     }
   } catch (_) {}
 
@@ -2158,3 +2634,4 @@ window.addEventListener("DOMContentLoaded", async () => {
     });
   }
 });
+
