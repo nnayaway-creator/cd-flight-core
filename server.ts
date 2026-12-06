@@ -1,3 +1,4 @@
+
 // Deno Deploy Edge Backend for CD Flight Core (Telegram Mini App + Starknet Mainnet SN_MAIN)
 // Straight 70% User/Community / 30% House Engagement Reward Pool
 // Strict Zero-Credit Rule: Nothing is credited unless an ad event is verified as valued.
@@ -6,22 +7,27 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
 const CRON_SECRET = Deno.env.get("CRON_SECRET") || "";
 const HMAC_SERVER_SECRET = Deno.env.get("HMAC_SERVER_SECRET") || "";
-const STARKNET_ADMIN_ACCOUNT_ADDRESS = Deno.env.get("STARKNET_ADMIN_ACCOUNT_ADDRESS") || "";
-const STARKNET_ADMIN_PRIVATE_KEY = Deno.env.get("STARKNET_ADMIN_PRIVATE_KEY") || "";
+const STARKNET_ADMIN_ACCOUNT_ADDRESS =
+  Deno.env.get("STARKNET_ADMIN_ACCOUNT_ADDRESS") || "";
+const STARKNET_ADMIN_PRIVATE_KEY =
+  Deno.env.get("STARKNET_ADMIN_PRIVATE_KEY") || "";
 const STARKNET_RPC_URL =
-  Deno.env.get("STARKNET_RPC_URL") || "https://starknet-mainnet.public.blastapi.io/rpc/v0_7";
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  Deno.env.get("STARKNET_RPC_URL") ||
+  "https://starknet-mainnet.public.blastapi.io/rpc/v0_7";
+const SUPABASE_SERVICE_ROLE_KEY =
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const TELEGRAM_BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
 const VAULT_ADMIN_SECRET = Deno.env.get("VAULT_ADMIN_SECRET") || "";
 const MONETAG_POSTBACK_SECRET = Deno.env.get("MONETAG_POSTBACK_SECRET") || "";
-const AD_POSTBACK_SECRET = Deno.env.get("AD_POSTBACK_SECRET") || MONETAG_POSTBACK_SECRET;
+const AD_POSTBACK_SECRET =
+  Deno.env.get("AD_POSTBACK_SECRET") || MONETAG_POSTBACK_SECRET;
 
 const DAILY_POOL_TICKET_CAP = 5;
 const MIN_WITHDRAWAL_USD = 1.0;
 const COMMUNITY_SHARE_RATIO = 0.7;
 const HOUSE_SHARE_RATIO = 0.3;
-const ALLOWED_AD_NETWORKS = new Set(["GIGAPUB", "ONCLICKA", "MONETAG", "RICHADS"]);
+const ALLOWED_AD_NETWORKS = new Set(["GIGAPUB", "ONCLICKA", "MONETAG"]);
 
 const NATION_STATE_CATALOG: Record<
   string,
@@ -604,12 +610,12 @@ async function handleLocationMeta(req: Request) {
 
 async function handleTelegramSync(req: Request) {
   const body = await req.json().catch(() => ({}));
-  const initData = String(body.initData || "") || String(req.headers.get("X-Telegram-Init-Data") || "");
+  const initData =
+    String(body.initData || "") || String(req.headers.get("X-Telegram-Init-Data") || "");
   const tgUser = await verifyTelegramInitData(initData);
   const fallbackId = String(body.user_id || "").trim();
   const telegramId = tgUser?.id ? Number(tgUser.id) : null;
   const pilotUserId = telegramId ? `tg_${telegramId}` : fallbackId || "pilot_guest";
-
   const userRow = await getOrCreatePilotUser(pilotUserId);
   const today = getUtcDateStr();
   if (String(userRow.last_ad_date || "") !== today) {
@@ -633,7 +639,8 @@ async function handleTelegramSync(req: Request) {
     weekly_pool_vouchers: Number(userRow.weekly_pool_vouchers || 0),
     starknet_wallet_address: userRow.starknet_wallet_address || null,
     country_code: userRow.country_code || "NG",
-    country_name: NATION_STATE_CATALOG[String(userRow.country_code || "NG")]?.countryName || "Nigeria",
+    country_name:
+      NATION_STATE_CATALOG[String(userRow.country_code || "NG")]?.countryName || "Nigeria",
     state_code: userRow.state_code || "GLOBAL",
     state_name: userRow.state_name || "National Corridor",
   });
@@ -646,7 +653,6 @@ async function handleAdPostback(req: Request) {
   if (req.method === "POST") {
     body = await req.json().catch(() => ({}));
   }
-
   const secret = String(
     query.get("secret") || body.secret || req.headers.get("X-Postback-Secret") || ""
   ).trim();
@@ -656,8 +662,9 @@ async function handleAdPostback(req: Request) {
       401
     );
   }
-
-  const ymid = String(query.get("ymid") || body.ymid || query.get("click_id") || body.click_id || "").trim();
+  const ymid = String(
+    query.get("ymid") || body.ymid || query.get("click_id") || body.click_id || ""
+  ).trim();
   const network = normalizeAdNetwork(
     query.get("network") || body.network || body.ad_network || "GIGAPUB"
   );
@@ -741,7 +748,6 @@ async function handleVerifyAdView(req: Request) {
       400
     );
   }
-
   if (rewardEventType !== "valued") {
     return jsonResponse(
       {
@@ -774,8 +780,8 @@ async function handleVerifyAdView(req: Request) {
   const postbackPrice = postbackRecord ? Number(postbackRecord.estimated_price || 0) : 0;
   const effectiveGrossUsd =
     postbackPrice > 0 ? postbackPrice : Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : 0;
-
   const split = computeRewardSplit(effectiveGrossUsd);
+
   const userRow = await getOrCreatePilotUser(pilotUserId);
   const today = getUtcDateStr();
   if (String(userRow.last_ad_date || "") !== today) {
@@ -812,6 +818,7 @@ async function handleVerifyAdView(req: Request) {
       (Number(userRow.house_share_usd || 0) + split.houseShare).toFixed(8)
     );
   }
+
   await savePilotUser(userRow);
 
   const eventRecord = {
@@ -830,9 +837,9 @@ async function handleVerifyAdView(req: Request) {
     ),
     verified_at: new Date().toISOString(),
   };
-
   memoryStore.verifiedEvents.set(eventId, eventRecord);
   memoryStore.ledger.push(eventRecord);
+
   if (supabase) {
     try {
       await supabase.from("cd_ad_events").upsert(eventRecord, { onConflict: "event_id" });
@@ -856,7 +863,6 @@ async function handleBindStarknetWallet(req: Request) {
   const body = await req.json().catch(() => ({}));
   const userId = String(body.user_id || "pilot_guest").trim();
   const addr = String(body.starknet_address || "").trim().toLowerCase();
-
   if (!isValidStarknetAddress(addr)) {
     return jsonResponse(
       {
@@ -866,11 +872,9 @@ async function handleBindStarknetWallet(req: Request) {
       400
     );
   }
-
   const userRow = await getOrCreatePilotUser(userId);
   userRow.starknet_wallet_address = addr;
   await savePilotUser(userRow);
-
   return jsonResponse({
     success: true,
     user_id: userId,
@@ -896,7 +900,6 @@ async function handleFinanceWithdraw(req: Request) {
       400
     );
   }
-
   if (!isValidStarknetAddress(walletAddr)) {
     return jsonResponse(
       {
@@ -925,7 +928,6 @@ async function handleFinanceWithdraw(req: Request) {
     .toString(36)
     .slice(2, 8)
     .toUpperCase()}`;
-
   const payoutEntry = {
     tx_reference: txRef,
     user_id: userId,
@@ -939,8 +941,8 @@ async function handleFinanceWithdraw(req: Request) {
     status: "QUEUED_SN_MAIN",
     created_at: new Date().toISOString(),
   };
-
   memoryStore.ledger.push(payoutEntry);
+
   if (supabase) {
     try {
       await supabase.from("cd_withdrawals").insert(payoutEntry);
@@ -979,10 +981,8 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: corsHeaders() });
   }
-
   const url = new URL(req.url);
   const path = url.pathname;
-
   try {
     if (path === "/api/v1/meta/location-data" && req.method === "GET") {
       return await handleLocationMeta(req);
@@ -1005,7 +1005,6 @@ Deno.serve(async (req: Request) => {
     if (path === "/api/v1/cron/tick" && (req.method === "GET" || req.method === "POST")) {
       return await handleCronTick(req);
     }
-
     return jsonResponse(
       {
         service: "CD Flight Core Edge API",
