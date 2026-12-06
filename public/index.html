@@ -7,19 +7,12 @@
   <title>CD Flight Core Collective Disruptive</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
   <!-- Primary Ad Network: GigaPub (ID: 9489) -->
   <script id="gigapub-tma-sdk" src="https://ad.gigapub.tech/script?id=9489" async></script>
-
-  <!-- Fallback Ad Network #1: OnClickA TMA -->
+  <!-- Fallback Ad Network #1: OnClickA TMA (Spot: 475050) -->
   <script id="onclicka-tma-sdk" src="https://js.onclckvd.com/in-stream-ad-admanager/tma.js" async></script>
-
-  <!-- Fallback Ad Network #2: Monetag (Zone 12268390) -->
+  <!-- Fallback Ad Network #2 (Final Fallback): Monetag (Zone: 12268390) -->
   <script src="https://libtl.com/sdk.js" data-zone="12268390" data-sdk="show_12268390" async></script>
-
-  <!-- Fallback Ad Network #3: RichAds (Add RichAds script URL below when ready) -->
-  <!-- <script id="richads-tma-sdk" src="YOUR_RICHADS_SCRIPT_URL" async></script> -->
-
   <style>
     :root {
       --bg-void: #04060d;
@@ -258,6 +251,7 @@
       <span class="hud-chip hud-chip-emerald">Cash: <strong id="hud-arcade-cash">0</strong></span>
       <button type="button" class="hud-btn" onclick="toggleGamePause()">PAUSE</button>
     </header>
+
     <div id="hud-sub-bar">
       <span id="hud-hp-label">HP 120/120</span>
       <div class="hp-track">
@@ -265,6 +259,7 @@
       </div>
       <span id="hud-daily-tickets-left" class="hud-chip hud-chip-amber">5/5 DAILY POOL TICKETS</span>
     </div>
+
     <div id="boss-hud-bar" class="hidden">
       <div style="display: flex; justify-content: space-between; margin-bottom: 3px;">
         <span id="boss-hud-name" style="font-weight: 800; color: #fda4af;">BOSS</span>
@@ -274,8 +269,10 @@
         <div id="boss-hud-fill" class="boss-hp-fill"></div>
       </div>
     </div>
+
     <main id="canvas-stage-wrap">
       <canvas id="game-canvas"></canvas>
+
       <div id="flight-status-overlay">
         <div class="overlay-card">
           <p id="pilot-welcome-tag" class="overlay-sub" style="color: #38bdf8; font-weight: 700;">
@@ -299,6 +296,7 @@
           </div>
         </div>
       </div>
+
       <div id="pause-menu-overlay" class="hidden">
         <div class="overlay-card">
           <h2 class="overlay-title">SORTIE PAUSED</h2>
@@ -312,6 +310,7 @@
         </div>
       </div>
     </main>
+
     <section id="bottom-fintech-sheet" class="collapsed">
       <button type="button" class="sheet-handle" onclick="toggleFintechSheet()">
         <span id="sheet-handle-text">▲ TAP TO UNFOLD STARKNET &amp; POOL HUB ▲</span>
@@ -326,7 +325,7 @@
           <span>National Tickets: <strong id="hud-national-tickets">0 Held</strong></span>
         </div>
         <div class="sheet-grid-2">
-                   <select id="pilot-country-select" onchange="handleNationOrStateChange()">
+          <select id="pilot-country-select" onchange="handleNationOrStateChange()">
             <option value="NG">Nigeria (NG)</option>
             <option value="US">United States (US)</option>
             <option value="GH">Ghana (GH)</option>
