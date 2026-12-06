@@ -496,6 +496,11 @@ const BASE_30_BOSS_PROFILES = [
   { name: "MAJOR BOSS: COLLECTIVE APEX", isMajor: true, baseHp: 7100, rgb: [220, 38, 38] },
 ];
 
+function formatDebugTag(err, fallback = "caught_error") {
+  const raw = err?.message || err?.code || err || fallback;
+  return String(raw).replace(/\s+/g, "_").slice(0, 40);
+}
+
 function darkenRgbString(rgbArr, cycleIndex) {
   const shadeFactor = Math.max(0.45, 1 - Math.min(cycleIndex, 9) * 0.055);
   const r = Math.max(20, Math.round(rgbArr[0] * shadeFactor));
@@ -675,6 +680,13 @@ function getTelegramWebAppUser() {
 
 function syncTelegramPilotWelcome() {
   const tgUser = getTelegramWebAppUser();
+  if (!tgUser?.id) {
+    console.warn("[CD Debug] No Telegram user in WebApp context", {
+      hasWebApp: Boolean(window.Telegram?.WebApp),
+      hasInitData: Boolean(window.Telegram?.WebApp?.initData),
+      unsafeUserId: window.Telegram?.WebApp?.initDataUnsafe?.user?.id || null,
+    });
+  }
   if (tgUser?.id && window.CDEngine?.user) {
     window.CDEngine.user.telegramId = tgUser.id;
     userTelegramId = tgUser.id;
@@ -841,8 +853,17 @@ async function playGigaPubRewardedAd(stageKey, pilotId = "") {
       reward_event_type: "valued",
       estimated_revenue_usd: estimatedRevenueUsd,
     };
-  } catch (_) {
-    return { played: false, network: "GIGAPUB", zoneId: GIGAPUB_CONFIG.projectId, stage: stageKey, eventId: freshEventId, requestVar, reward_event_type: "error", estimated_revenue_usd: 0 };
+  } catch (err) {
+    return {
+      played: false,
+      network: "GIGAPUB",
+      zoneId: GIGAPUB_CONFIG.projectId,
+      stage: stageKey,
+      eventId: freshEventId,
+      requestVar,
+      reward_event_type: `err:${formatDebugTag(err, "gigapub_error")}`,
+      estimated_revenue_usd: 0,
+    };
   }
 }
 
@@ -896,8 +917,17 @@ async function playOnClickARewardedAd(stageKey, pilotId = "") {
       reward_event_type: "valued",
       estimated_revenue_usd: Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : 0,
     };
-  } catch (_) {
-    return { played: false, network: "ONCLICKA", zoneId: ONCLICKA_CONFIG.spotId, stage: stageKey, eventId: freshEventId, requestVar, reward_event_type: "error", estimated_revenue_usd: 0 };
+  } catch (err) {
+    return {
+      played: false,
+      network: "ONCLICKA",
+      zoneId: ONCLICKA_CONFIG.spotId,
+      stage: stageKey,
+      eventId: freshEventId,
+      requestVar,
+      reward_event_type: `err:${formatDebugTag(err, "onclicka_error")}`,
+      estimated_revenue_usd: 0,
+    };
   }
 }
 
@@ -944,8 +974,17 @@ async function playMonetagRewardedAd(stageKey, pilotId = "") {
       reward_event_type: "valued",
       estimated_revenue_usd: estimatedRevenueUsd,
     };
-  } catch (_) {
-    return { played: false, network: "MONETAG", zoneId: MONETAG_CONFIG.zoneId, stage: stageKey, eventId: freshEventId, requestVar, reward_event_type: "error", estimated_revenue_usd: 0 };
+  } catch (err) {
+    return {
+      played: false,
+      network: "MONETAG",
+      zoneId: MONETAG_CONFIG.zoneId,
+      stage: stageKey,
+      eventId: freshEventId,
+      requestVar,
+      reward_event_type: `err:${formatDebugTag(err, "monetag_error")}`,
+      estimated_revenue_usd: 0,
+    };
   }
 }
 
@@ -1076,7 +1115,7 @@ class CDFlightEngine {
 
   async dispatchVerifiedAdReward(isSundayGrand = false, isRevive = false) {
     if (activeAdRequestInFlight) {
-      return { ok: false, error: NO_REWARD_MESSAGE };
+      return { ok: false, error: `${NO_REWARD_MESSAGE} [BUSY:ad_in_flight]` };
     }
     activeAdRequestInFlight = true;
     try {
@@ -1135,7 +1174,8 @@ class CDFlightEngine {
         result.verified === false ||
         result.error
       ) {
-        return { ok: false, error: NO_REWARD_MESSAGE };
+        const reason = result?.error || `http_${resp.status}_unverified`;
+        return { ok: false, error: `${NO_REWARD_MESSAGE} [VERIFY:${formatDebugTag(reason, "unverified")}]` };
       }
       if (typeof result.real_money_wallet === "number") {
         this.user.realMoneyWallet = Number(result.real_money_wallet);
@@ -1161,8 +1201,8 @@ class CDFlightEngine {
       }
       syncWalletAndPoolHud();
       return { ok: true, result };
-    } catch (_) {
-      return { ok: false, error: NO_REWARD_MESSAGE };
+    } catch (err) {
+      return { ok: false, error: `${NO_REWARD_MESSAGE} [NET_ERR:${formatDebugTag(err, "fetch_failed")}]` };
     } finally {
       activeAdRequestInFlight = false;
     }
@@ -2344,7 +2384,9 @@ async function executeTelegramSilentAuthentication() {
       await window.CDEngine.syncLocationCatalog(window.CDEngine.geo.countryCode);
       syncWalletAndPoolHud();
     }
-  } catch (_) {}
+  } catch (err) {
+    console.warn("[CD Debug] Telegram auth sync failed:", err);
+  }
 }
 
 const syncBackendPilotSession = executeTelegramSilentAuthentication;
