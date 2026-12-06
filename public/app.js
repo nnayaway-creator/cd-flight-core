@@ -1,3 +1,4 @@
+
 /*
  * CD FLIGHT CORE - TELEGRAM MINI APP & STARKNET MAINNET (SN_MAIN) ENGINE
  * - 300 Stages (30,000 Pts/Stage) + Endless Mode Beyond Stage 300
@@ -761,92 +762,34 @@ function withTimeout(promise, ms, label) {
   ]);
 }
 
-function buildAdEventId(stageKey) {
+function buildAdEventId(stageKey, pilotId = "guest") {
+  const cleanPilot = String(pilotId || "guest").replace(/[^a-zA-Z0-9_]/g, "");
   const nonce =
     typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
       ? crypto.randomUUID().replace(/-/g, "").slice(0, 12)
       : Math.random().toString(36).slice(2, 14);
-  return `CD-${stageKey}-${Date.now()}-${nonce}`;
+  return `CD-${stageKey}-${cleanPilot}-${Date.now()}-${nonce}`;
 }
 
 function buildAdRequestVar(stageKey, pilotId, placementTag) {
   return `${stageKey}:${placementTag}:${pilotId || "anon"}:${Date.now()}`;
 }
 
-async function preloadMonetagRewardedAd(stageKey = "POOL", pilotId = "") {
-  if (!MONETAG_CONFIG.enabled || !MONETAG_CONFIG.zoneId) return;
-  try {
-    await ensureSdkScriptLoaded(
-      MONETAG_CONFIG.scriptUrl,
-      `script[data-zone="${MONETAG_CONFIG.zoneId}"]`,
-      MONETAG_CONFIG.waitTimeoutMs
-    );
-    const monetagFn = await waitForGlobalFn(MONETAG_CONFIG.sdkFn, MONETAG_CONFIG.waitTimeoutMs);
-    if (typeof monetagFn !== "function") return;
-    const preEventId = buildAdEventId(stageKey);
-    const preRequestVar = buildAdRequestVar(stageKey, pilotId, MONETAG_CONFIG.zoneId);
-    monetagPreloadedKey = `${preEventId}|${preRequestVar}`;
-    await withTimeout(
-      Promise.resolve(
-        monetagFn({
-          type: "preload",
-          timeout: MONETAG_CONFIG.adTimeoutSec,
-          ymid: preEventId,
-          requestVar: preRequestVar,
-        })
-      ),
-      (MONETAG_CONFIG.adTimeoutSec + 1) * 1000,
-      "Monetag preload"
-    ).catch(() => {});
-  } catch (_) {}
-}
-
 // 1. Primary Ad Network: GigaPub (id=9489)
 async function playGigaPubRewardedAd(stageKey, pilotId = "") {
-  const freshEventId = buildAdEventId(stageKey);
+  const freshEventId = buildAdEventId(stageKey, pilotId);
   const requestVar = buildAdRequestVar(stageKey, pilotId, GIGAPUB_CONFIG.projectId);
   if (!GIGAPUB_CONFIG.enabled || !GIGAPUB_CONFIG.projectId) {
-    return {
-      played: false,
-      network: "GIGAPUB",
-      zoneId: GIGAPUB_CONFIG.projectId,
-      stage: stageKey,
-      eventId: freshEventId,
-      requestVar,
-      reward_event_type: "disabled",
-      estimated_revenue_usd: 0,
-    };
+    return { played: false, network: "GIGAPUB", zoneId: GIGAPUB_CONFIG.projectId, stage: stageKey, eventId: freshEventId, requestVar, reward_event_type: "disabled", estimated_revenue_usd: 0 };
   }
-
-  await ensureSdkScriptLoaded(
-    GIGAPUB_CONFIG.scriptUrl,
-    "#gigapub-tma-sdk",
-    GIGAPUB_CONFIG.waitTimeoutMs
-  );
+  await ensureSdkScriptLoaded(GIGAPUB_CONFIG.scriptUrl, "#gigapub-tma-sdk", GIGAPUB_CONFIG.waitTimeoutMs);
   const gigaFn = await waitForGlobalFn(GIGAPUB_CONFIG.sdkFn, GIGAPUB_CONFIG.waitTimeoutMs);
   if (typeof gigaFn !== "function") {
-    return {
-      played: false,
-      network: "GIGAPUB",
-      zoneId: GIGAPUB_CONFIG.projectId,
-      stage: stageKey,
-      eventId: freshEventId,
-      requestVar,
-      reward_event_type: "unavailable",
-      estimated_revenue_usd: 0,
-    };
+    return { played: false, network: "GIGAPUB", zoneId: GIGAPUB_CONFIG.projectId, stage: stageKey, eventId: freshEventId, requestVar, reward_event_type: "unavailable", estimated_revenue_usd: 0 };
   }
-
   try {
     const gigaResult = await withTimeout(
-      Promise.resolve(
-        gigaFn({
-          projectId: GIGAPUB_CONFIG.projectId,
-          ymid: freshEventId,
-          userId: pilotId,
-          requestVar,
-        })
-      ),
+      Promise.resolve(gigaFn({ projectId: GIGAPUB_CONFIG.projectId, ymid: freshEventId, userId: pilotId, requestVar })),
       GIGAPUB_CONFIG.adTimeoutMs,
       "GigaPub"
     );
@@ -854,25 +797,10 @@ async function playGigaPubRewardedAd(stageKey, pilotId = "") {
       gigaResult && typeof gigaResult === "object"
         ? String(gigaResult.reward_event_type || gigaResult.status || "").toLowerCase()
         : "";
-    if (
-      ["closed", "skipped", "error", "unvalued", "non_valued", "failed", "cancelled"].includes(
-        rawEventType
-      )
-    ) {
-      return {
-        played: false,
-        network: "GIGAPUB",
-        zoneId: GIGAPUB_CONFIG.projectId,
-        stage: stageKey,
-        eventId: freshEventId,
-        requestVar,
-        reward_event_type: rawEventType || "unvalued",
-        estimated_revenue_usd: 0,
-      };
+    if (["closed", "skipped", "error", "unvalued", "non_valued", "failed", "cancelled"].includes(rawEventType)) {
+      return { played: false, network: "GIGAPUB", zoneId: GIGAPUB_CONFIG.projectId, stage: stageKey, eventId: freshEventId, requestVar, reward_event_type: rawEventType || "unvalued", estimated_revenue_usd: 0 };
     }
-    const rawPrice = Number(
-      gigaResult?.estimated_price ?? gigaResult?.revenue_usd ?? gigaResult?.reward_amount ?? 0
-    );
+    const rawPrice = Number(gigaResult?.estimated_price ?? gigaResult?.revenue_usd ?? gigaResult?.reward_amount ?? 0);
     const estimatedRevenueUsd = Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : 0;
     return {
       played: true,
@@ -885,71 +813,37 @@ async function playGigaPubRewardedAd(stageKey, pilotId = "") {
       estimated_revenue_usd: estimatedRevenueUsd,
     };
   } catch (_) {
-    return {
-      played: false,
-      network: "GIGAPUB",
-      zoneId: GIGAPUB_CONFIG.projectId,
-      stage: stageKey,
-      eventId: freshEventId,
-      requestVar,
-      reward_event_type: "error",
-      estimated_revenue_usd: 0,
-    };
+    return { played: false, network: "GIGAPUB", zoneId: GIGAPUB_CONFIG.projectId, stage: stageKey, eventId: freshEventId, requestVar, reward_event_type: "error", estimated_revenue_usd: 0 };
   }
 }
 
 // 2. Fallback #1: OnClickA TMA (spotId=475050)
 async function playOnClickARewardedAd(stageKey, pilotId = "") {
-  const freshEventId = buildAdEventId(stageKey);
+  const freshEventId = buildAdEventId(stageKey, pilotId);
   const requestVar = buildAdRequestVar(stageKey, pilotId, ONCLICKA_CONFIG.spotId || "ONCLICKA");
   if (!ONCLICKA_CONFIG.enabled || !ONCLICKA_CONFIG.spotId) {
-    return {
-      played: false,
-      network: "ONCLICKA",
-      zoneId: ONCLICKA_CONFIG.spotId,
-      stage: stageKey,
-      eventId: freshEventId,
-      requestVar,
-      reward_event_type: "unconfigured",
-      estimated_revenue_usd: 0,
-    };
+    return { played: false, network: "ONCLICKA", zoneId: ONCLICKA_CONFIG.spotId, stage: stageKey, eventId: freshEventId, requestVar, reward_event_type: "unconfigured", estimated_revenue_usd: 0 };
   }
-
-  await ensureSdkScriptLoaded(
-    ONCLICKA_CONFIG.scriptUrl,
-    "#onclicka-tma-sdk",
-    ONCLICKA_CONFIG.waitTimeoutMs
-  );
-
+  await ensureSdkScriptLoaded(ONCLICKA_CONFIG.scriptUrl, "#onclicka-tma-sdk", ONCLICKA_CONFIG.waitTimeoutMs);
   try {
     if (typeof onclickaShowFn !== "function") {
-      const initFn = await waitForGlobalFn(ONCLICKA_CONFIG.initFn, ONCLICKA_CONFIG.waitTimeoutMs);
-      if (typeof initFn === "function") {
-        const initRes = await withTimeout(
-          Promise.resolve(initFn({ id: ONCLICKA_CONFIG.spotId, spotId: ONCLICKA_CONFIG.spotId })),
-          ONCLICKA_CONFIG.waitTimeoutMs,
-          "OnClickA init"
-        );
-        if (typeof initRes === "function") onclickaShowFn = initRes;
-      }
-      if (typeof onclickaShowFn !== "function" && typeof window.show === "function") {
+      if (typeof window.show === "function") {
         onclickaShowFn = window.show;
+      } else {
+        const initFn = await waitForGlobalFn(ONCLICKA_CONFIG.initFn, ONCLICKA_CONFIG.waitTimeoutMs);
+        if (typeof initFn === "function") {
+          const maybeShow = await withTimeout(
+            Promise.resolve(initFn({ id: Number(ONCLICKA_CONFIG.spotId) })),
+            ONCLICKA_CONFIG.waitTimeoutMs,
+            "OnClickA init"
+          );
+          onclickaShowFn = typeof maybeShow === "function" ? maybeShow : window.show;
+        }
       }
     }
-
     if (typeof onclickaShowFn !== "function") {
-      return {
-        played: false,
-        network: "ONCLICKA",
-        zoneId: ONCLICKA_CONFIG.spotId,
-        stage: stageKey,
-        eventId: freshEventId,
-        requestVar,
-        reward_event_type: "unavailable",
-        estimated_revenue_usd: 0,
-      };
+      return { played: false, network: "ONCLICKA", zoneId: ONCLICKA_CONFIG.spotId, stage: stageKey, eventId: freshEventId, requestVar, reward_event_type: "unavailable", estimated_revenue_usd: 0 };
     }
-
     const res = await withTimeout(
       Promise.resolve(onclickaShowFn({ ymid: freshEventId, userId: pilotId, requestVar })),
       ONCLICKA_CONFIG.adTimeoutMs,
@@ -959,25 +853,10 @@ async function playOnClickARewardedAd(stageKey, pilotId = "") {
       res && typeof res === "object"
         ? String(res.reward_event_type || res.status || "").toLowerCase()
         : "";
-    if (
-      ["closed", "skipped", "error", "unvalued", "non_valued", "failed", "cancelled"].includes(
-        rawEventType
-      )
-    ) {
-      return {
-        played: false,
-        network: "ONCLICKA",
-        zoneId: ONCLICKA_CONFIG.spotId,
-        stage: stageKey,
-        eventId: freshEventId,
-        requestVar,
-        reward_event_type: rawEventType || "unvalued",
-        estimated_revenue_usd: 0,
-      };
+    if (["closed", "skipped", "error", "unvalued", "non_valued", "failed", "cancelled"].includes(rawEventType)) {
+      return { played: false, network: "ONCLICKA", zoneId: ONCLICKA_CONFIG.spotId, stage: stageKey, eventId: freshEventId, requestVar, reward_event_type: rawEventType || "unvalued", estimated_revenue_usd: 0 };
     }
-    const rawPrice = Number(
-      res?.estimated_price ?? res?.revenue_usd ?? res?.reward_amount ?? 0
-    );
+    const rawPrice = Number(res?.estimated_price ?? res?.revenue_usd ?? res?.reward_amount ?? 0);
     return {
       played: true,
       network: "ONCLICKA",
@@ -989,45 +868,17 @@ async function playOnClickARewardedAd(stageKey, pilotId = "") {
       estimated_revenue_usd: Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : 0,
     };
   } catch (_) {
-    return {
-      played: false,
-      network: "ONCLICKA",
-      zoneId: ONCLICKA_CONFIG.spotId,
-      stage: stageKey,
-      eventId: freshEventId,
-      requestVar,
-      reward_event_type: "error",
-      estimated_revenue_usd: 0,
-    };
+    return { played: false, network: "ONCLICKA", zoneId: ONCLICKA_CONFIG.spotId, stage: stageKey, eventId: freshEventId, requestVar, reward_event_type: "error", estimated_revenue_usd: 0 };
   }
 }
 
 // 3. Fallback #2 (Final Fallback): Monetag (Zone 12268390, show_12268390)
 async function playMonetagRewardedAd(stageKey, pilotId = "") {
-  let freshEventId = buildAdEventId(stageKey);
-  let requestVar = buildAdRequestVar(stageKey, pilotId, MONETAG_CONFIG.zoneId);
-  if (monetagPreloadedKey) {
-    const [preYmid, preReqVar] = monetagPreloadedKey.split("|");
-    if (preYmid && preReqVar) {
-      freshEventId = preYmid;
-      requestVar = preReqVar;
-    }
-    monetagPreloadedKey = "";
-  }
-
+  const freshEventId = buildAdEventId(stageKey, pilotId);
+  const requestVar = buildAdRequestVar(stageKey, pilotId, MONETAG_CONFIG.zoneId);
   if (!MONETAG_CONFIG.enabled) {
-    return {
-      played: false,
-      network: "MONETAG",
-      zoneId: MONETAG_CONFIG.zoneId,
-      stage: stageKey,
-      eventId: freshEventId,
-      requestVar,
-      reward_event_type: "disabled",
-      estimated_revenue_usd: 0,
-    };
+    return { played: false, network: "MONETAG", zoneId: MONETAG_CONFIG.zoneId, stage: stageKey, eventId: freshEventId, requestVar, reward_event_type: "disabled", estimated_revenue_usd: 0 };
   }
-
   await ensureSdkScriptLoaded(
     MONETAG_CONFIG.scriptUrl,
     `script[data-zone="${MONETAG_CONFIG.zoneId}"]`,
@@ -1035,53 +886,23 @@ async function playMonetagRewardedAd(stageKey, pilotId = "") {
   );
   const monetagFn = await waitForGlobalFn(MONETAG_CONFIG.sdkFn, MONETAG_CONFIG.waitTimeoutMs);
   if (typeof monetagFn !== "function") {
-    return {
-      played: false,
-      network: "MONETAG",
-      zoneId: MONETAG_CONFIG.zoneId,
-      stage: stageKey,
-      eventId: freshEventId,
-      requestVar,
-      reward_event_type: "unavailable",
-      estimated_revenue_usd: 0,
-    };
+    return { played: false, network: "MONETAG", zoneId: MONETAG_CONFIG.zoneId, stage: stageKey, eventId: freshEventId, requestVar, reward_event_type: "unavailable", estimated_revenue_usd: 0 };
   }
-
   try {
-    const monetagResult = await withTimeout(
-      Promise.resolve(
-        monetagFn({
-          type: "end",
-          timeout: MONETAG_CONFIG.adTimeoutSec,
-          ymid: freshEventId,
-          requestVar,
-        })
-      ),
-      (MONETAG_CONFIG.adTimeoutSec + 2) * 1000,
-      "Monetag"
-    );
+    const monetagResult = await monetagFn({
+      type: "end",
+      timeout: MONETAG_CONFIG.adTimeoutSec,
+      ymid: freshEventId,
+      requestVar,
+    });
     const rewardEventType =
       monetagResult && typeof monetagResult === "object"
-        ? String(monetagResult.reward_event_type || "").toLowerCase()
+        ? String(monetagResult.reward_event_type || monetagResult.status || "").toLowerCase()
         : "";
-    if (rewardEventType !== "valued") {
-      return {
-        played: false,
-        network: "MONETAG",
-        zoneId: MONETAG_CONFIG.zoneId,
-        stage: stageKey,
-        eventId: freshEventId,
-        requestVar,
-        reward_event_type: rewardEventType || "unvalued",
-        estimated_revenue_usd: 0,
-      };
+    if (["closed", "skipped", "error", "unvalued", "non_valued", "failed", "cancelled"].includes(rewardEventType)) {
+      return { played: false, network: "MONETAG", zoneId: MONETAG_CONFIG.zoneId, stage: stageKey, eventId: freshEventId, requestVar, reward_event_type: rewardEventType || "unvalued", estimated_revenue_usd: 0 };
     }
-    const rawPrice = Number(
-      monetagResult?.estimated_price ??
-        monetagResult?.revenue_usd ??
-        monetagResult?.reward_amount ??
-        0
-    );
+    const rawPrice = Number(monetagResult?.estimated_price ?? monetagResult?.revenue_usd ?? monetagResult?.reward_amount ?? 0);
     const estimatedRevenueUsd = Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : 0;
     return {
       played: true,
@@ -1094,20 +915,10 @@ async function playMonetagRewardedAd(stageKey, pilotId = "") {
       estimated_revenue_usd: estimatedRevenueUsd,
     };
   } catch (_) {
-    return {
-      played: false,
-      network: "MONETAG",
-      zoneId: MONETAG_CONFIG.zoneId,
-      stage: stageKey,
-      eventId: freshEventId,
-      requestVar,
-      reward_event_type: "error",
-      estimated_revenue_usd: 0,
-    };
-  } finally {
-    preloadMonetagRewardedAd(stageKey, pilotId);
+    return { played: false, network: "MONETAG", zoneId: MONETAG_CONFIG.zoneId, stage: stageKey, eventId: freshEventId, requestVar, reward_event_type: "error", estimated_revenue_usd: 0 };
   }
 }
+
 
 class CDFlightEngine {
   constructor() {
@@ -1290,12 +1101,11 @@ class CDFlightEngine {
       if (
         !resp.ok ||
         !result.success ||
-        result.credited === false ||
         result.verified === false ||
         result.error
       ) {
         return { ok: false, error: NO_REWARD_MESSAGE };
-      }
+      
 
       if (typeof result.real_money_wallet === "number") {
         this.user.realMoneyWallet = Number(result.real_money_wallet);
@@ -2597,3 +2407,4 @@ window.addEventListener("DOMContentLoaded", async () => {
     });
   }
 });
+
