@@ -1120,7 +1120,7 @@ class CDFlightEngine {
       });
       clearTimeout(timer);
 
-      const result = await resp.json().catch(() => ({}));
+           const result = await resp.json().catch(() => ({}));
       if (
         !resp.ok ||
         !result.success ||
@@ -1128,7 +1128,7 @@ class CDFlightEngine {
         result.error
       ) {
         return { ok: false, error: NO_REWARD_MESSAGE };
-      
+      }
 
       if (typeof result.real_money_wallet === "number") {
         this.user.realMoneyWallet = Number(result.real_money_wallet);
