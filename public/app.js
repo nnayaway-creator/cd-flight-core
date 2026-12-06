@@ -1,4 +1,3 @@
-
 /*
  * CD FLIGHT CORE - TELEGRAM MINI APP & STARKNET MAINNET (SN_MAIN) ENGINE
  * - 300 Stages (30,000 Pts/Stage) + Endless Mode Beyond Stage 300
@@ -653,8 +652,31 @@ function getMaxPlayerHp(stageNum, hullLevel = 1) {
   return getBasePlayerHpForStage(stageNum) + Math.max(0, hullLevel - 1) * 25;
 }
 
+function getTelegramWebAppUser() {
+  const tg = window.Telegram?.WebApp;
+  if (tg && typeof tg.ready === "function" && !tg.__cdReadyCalled) {
+    try {
+      tg.ready();
+      if (typeof tg.expand === "function") tg.expand();
+      tg.__cdReadyCalled = true;
+    } catch (_) {}
+  }
+  if (tg?.initDataUnsafe?.user?.id) {
+    return tg.initDataUnsafe.user;
+  }
+  const rawInit = tg?.initData || "";
+  if (rawInit) {
+    try {
+      const params = new URLSearchParams(rawInit);
+      const userStr = params.get("user");
+      if (userStr) return JSON.parse(userStr);
+    } catch (_) {}
+  }
+  return null;
+}
+
 function syncTelegramPilotWelcome() {
-  const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+  const tgUser = getTelegramWebAppUser();
   if (tgUser?.id && window.CDEngine?.user) {
     window.CDEngine.user.telegramId = tgUser.id;
     userTelegramId = tgUser.id;
@@ -668,14 +690,12 @@ function syncTelegramPilotWelcome() {
       : `Pilot • ID:${tgUser.id}`;
     window.CDEngine.user.username = derivedName;
     window.CDEngine.user.displayLabel = displayLabel;
-    if (!window.CDEngine.user.id || String(window.CDEngine.user.id).startsWith("pilot_")) {
-      window.CDEngine.user.id = `tg_${tgUser.id}`;
-    }
+    window.CDEngine.user.id = `tg_${tgUser.id}`;
+    localStorage.setItem("cd_pilot_session_id", `tg_${tgUser.id}`);
   } else if (window.CDEngine?.user) {
     const idPart = window.CDEngine.user.id ? ` • ID:${window.CDEngine.user.id}` : " • ID:--";
     window.CDEngine.user.displayLabel = `${window.CDEngine.user.username || "Pilot"}${idPart}`;
   }
-
   const label = window.CDEngine?.user?.displayLabel || "Pilot • ID:--";
   const topIdentityChip = document.getElementById("hud-top-tg-identity");
   if (topIdentityChip) topIdentityChip.innerText = label;
@@ -687,22 +707,25 @@ function syncTelegramPilotWelcome() {
 
 function ensurePilotSessionId() {
   if (!window.CDEngine?.user) return "pilot_guest";
+  const tgUser = getTelegramWebAppUser();
+  if (tgUser?.id) {
+    window.CDEngine.user.id = `tg_${tgUser.id}`;
+    localStorage.setItem("cd_pilot_session_id", `tg_${tgUser.id}`);
+    syncTelegramPilotWelcome();
+    return window.CDEngine.user.id;
+  }
   if (!window.CDEngine.user.id) {
-    const tgId = window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
-    if (tgId) {
-      window.CDEngine.user.id = `tg_${tgId}`;
-    } else {
-      let localPilot = localStorage.getItem("cd_pilot_session_id");
-      if (!localPilot) {
-        localPilot = `pilot_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
-        localStorage.setItem("cd_pilot_session_id", localPilot);
-      }
-      window.CDEngine.user.id = localPilot;
+    let localPilot = localStorage.getItem("cd_pilot_session_id");
+    if (!localPilot) {
+      localPilot = `pilot_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+      localStorage.setItem("cd_pilot_session_id", localPilot);
     }
+    window.CDEngine.user.id = localPilot;
   }
   syncTelegramPilotWelcome();
   return window.CDEngine.user.id;
 }
+
 
 function ensureSdkScriptLoaded(scriptUrl, attrSelector, maxWaitMs = 2500) {
   return new Promise((resolve) => {
