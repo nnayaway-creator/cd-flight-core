@@ -1,4 +1,4 @@
-const CACHE_NAME = "cd-flight-core-v4";
+const CACHE_NAME = "cd-flight-core-v6";
 
 const AD_HOSTS = [
   "giga.pub",
