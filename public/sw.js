@@ -1,20 +1,12 @@
-const CACHE_NAME = "cd-flight-core-v1";
-const AD_SDK_HOSTS = [
-  "ad.gigapub.tech",
-  "giga.pub",
-  "gigapub",
-  "js.onclckvd.com",
-  "onclicka",
-  "libtl.com",
-  "adsgram.ai",
-  "monetag",
-  "richads",
-];
+const CACHE_NAME = "cd-flight-core-v4";
 
-function isAdSdkUrl(urlStr) {
-  const lower = String(urlStr || "").toLowerCase();
-  return AD_SDK_HOSTS.some((h) => lower.includes(h));
-}
+const AD_HOSTS = [
+  "giga.pub",
+  "gigapub.tech",
+  "onclckvd.com",
+  "libtl.com",
+  "monetag",
+];
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -22,17 +14,34 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      )
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener("fetch", (event) => {
-  const url = new URL(event.request.url);
+  if (event.request.method !== "GET") return;
 
-  if (url.hostname.includes("supabase.co") || url.hostname.includes("deno.net")) {
+  let url;
+  try {
+    url = new URL(event.request.url);
+  } catch (_) {
+    return;
+  }
+
+  // Never cache or intercept live ad SDK/network calls so fresh ads/postbacks always run cleanly
+  if (AD_HOSTS.some((host) => url.hostname.includes(host))) {
+    return;
+  }
+
+  if (
+    url.hostname.includes("supabase.co") ||
+    url.hostname.includes("deno.net")
+  ) {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 4500);
     event.respondWith(
@@ -60,8 +69,7 @@ self.addEventListener("fetch", (event) => {
     url.hostname.includes("tailwindcss.com") ||
     url.hostname.includes("jsdelivr.net") ||
     url.hostname.includes("esm.sh") ||
-    url.hostname.includes("starknet") ||
-    isAdSdkUrl(event.request.url)
+    url.hostname.includes("starknet")
   ) {
     event.respondWith(
       caches.match(event.request).then((cachedResponse) => {
@@ -74,15 +82,10 @@ self.addEventListener("fetch", (event) => {
             return networkResponse;
           })
           .catch(() => {
-            if (isAdSdkUrl(event.request.url)) {
-              return new Response("/* Ad SDK offline fallback */", {
-                headers: { "Content-Type": "application/javascript" },
-              });
-            }
             if (
-              event.request.url.includes("starknet") ||
-              event.request.url.includes("esm.sh") ||
-              event.request.url.includes("telegram.org")
+              url.hostname.includes("starknet") ||
+              url.hostname.includes("esm.sh") ||
+              url.hostname.includes("telegram.org")
             ) {
               return new Response("/* TMA / Starknet SDK offline fallback */", {
                 headers: { "Content-Type": "application/javascript" },
