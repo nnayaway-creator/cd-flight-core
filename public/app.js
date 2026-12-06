@@ -1,13 +1,12 @@
-
 /*
  * CD FLIGHT CORE - TELEGRAM MINI APP & STARKNET MAINNET (SN_MAIN) ENGINE
- * 300 Stages (30,000 Pts/Stage) + Endless Mode Beyond Stage 300
- * Ad Waterfall Order:
- *   1. GigaPub (Primary: id=9489, https://ad.gigapub.tech/script?id=9489, window.showGiga)
- *   2. OnClickA (Fallback #1: spotId=475050, https://js.onclckvd.com/in-stream-ad-admanager/tma.js, window.initCdTma)
- *   3. Monetag (Fallback #2 / Final Fallback: Zone 12268390, https://libtl.com/sdk.js, show_12268390)
- * Straight 70% User/Community / 30% House Engagement Reward Pool
- * Strict Zero-Credit Rule & Neutral Failure Message ("No reward was given.")
+ * - 300 Stages (30,000 Pts/Stage) + Endless Mode Beyond Stage 300
+ * - Ad Waterfall Order:
+ *     1. GigaPub (Primary: id=9489, https://ad.gigapub.tech/script?id=9489, window.showGiga)
+ *     2. OnClickA (Fallback #1: spotId=475050, https://js.onclckvd.com/in-stream-ad-admanager/tma.js)
+ *     3. Monetag (Fallback #2 / Final Fallback: Zone 12268390, https://libtl.com/sdk.js, show_12268390)
+ * - Straight 70% User/Community / 30% House Engagement Reward Pool
+ * - Strict Zero-Credit Rule & Neutral Failure Message ("No reward was given.")
  */
 
 const BACKEND_EDGE_URL = "https://cd-flight-core.nnayaway-creator.deno.net";
@@ -33,8 +32,8 @@ const GIGAPUB_CONFIG = {
   projectId: "9489",
   scriptUrl: "https://ad.gigapub.tech/script?id=9489",
   sdkFn: "showGiga",
-  waitTimeoutMs: 4500,
-  adTimeoutMs: 9000,
+  waitTimeoutMs: 2500,
+  adTimeoutMs: 6500,
 };
 
 const ONCLICKA_CONFIG = {
@@ -42,8 +41,8 @@ const ONCLICKA_CONFIG = {
   spotId: "475050",
   scriptUrl: "https://js.onclckvd.com/in-stream-ad-admanager/tma.js",
   initFn: "initCdTma",
-  waitTimeoutMs: 4500,
-  adTimeoutMs: 9000,
+  waitTimeoutMs: 2500,
+  adTimeoutMs: 6500,
 };
 
 const MONETAG_CONFIG = {
@@ -51,8 +50,8 @@ const MONETAG_CONFIG = {
   zoneId: "12268390",
   sdkFn: "show_12268390",
   scriptUrl: "https://libtl.com/sdk.js",
-  waitTimeoutMs: 4500,
-  adTimeoutSec: 8,
+  waitTimeoutMs: 2500,
+  adTimeoutSec: 6,
 };
 
 const NATION_STATE_CATALOG = {
@@ -544,7 +543,9 @@ function getProfileForStage(stageNum) {
 }
 
 class RetroAudioSynth {
-  constructor() { this.ctx = null; }
+  constructor() {
+    this.ctx = null;
+  }
   init() {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -630,19 +631,23 @@ let userTelegramId = null;
 let userStarknetWalletAddress = null;
 let activeAdRequestInFlight = false;
 let onclickaShowFn = null;
+let monetagPreloadedKey = "";
 
 function getUtcDateStr() {
   return new Date().toISOString().slice(0, 10);
 }
+
 function getStageThresholdScore(stageNum) {
   return Math.max(1, stageNum) * STAGE_CYCLE_POINTS;
 }
+
 function getBasePlayerHpForStage(stageNum) {
   const s = Math.max(1, stageNum);
   const cappedStage = Math.min(s, TOTAL_CAMPAIGN_STAGES);
   const extraBeyond300 = Math.max(0, s - TOTAL_CAMPAIGN_STAGES);
   return 120 + (cappedStage - 1) * 8 + extraBeyond300 * 150;
 }
+
 function getMaxPlayerHp(stageNum, hullLevel = 1) {
   return getBasePlayerHpForStage(stageNum) + Math.max(0, hullLevel - 1) * 25;
 }
@@ -669,6 +674,7 @@ function syncTelegramPilotWelcome() {
     const idPart = window.CDEngine.user.id ? ` • ID:${window.CDEngine.user.id}` : " • ID:--";
     window.CDEngine.user.displayLabel = `${window.CDEngine.user.username || "Pilot"}${idPart}`;
   }
+
   const label = window.CDEngine?.user?.displayLabel || "Pilot • ID:--";
   const topIdentityChip = document.getElementById("hud-top-tg-identity");
   if (topIdentityChip) topIdentityChip.innerText = label;
@@ -697,10 +703,10 @@ function ensurePilotSessionId() {
   return window.CDEngine.user.id;
 }
 
-function ensureSdkScriptLoaded(scriptUrl, attrSelector, maxWaitMs = 4500) {
+function ensureSdkScriptLoaded(scriptUrl, attrSelector, maxWaitMs = 2500) {
   return new Promise((resolve) => {
     if (!scriptUrl) return resolve(false);
-    const existing = document.querySelector(attrSelector);
+    const existing = attrSelector ? document.querySelector(attrSelector) : null;
     if (existing && existing.dataset.loaded === "true") return resolve(true);
 
     let settled = false;
@@ -710,13 +716,18 @@ function ensureSdkScriptLoaded(scriptUrl, attrSelector, maxWaitMs = 4500) {
       clearTimeout(timer);
       resolve(ok);
     };
-    const timer = setTimeout(() => finish(false), maxWaitMs);
+
+    const timer = setTimeout(() => finish(Boolean(existing)), maxWaitMs);
 
     if (existing) {
-      existing.addEventListener("load", () => {
-        existing.dataset.loaded = "true";
-        finish(true);
-      }, { once: true });
+      existing.addEventListener(
+        "load",
+        () => {
+          existing.dataset.loaded = "true";
+          finish(true);
+        },
+        { once: true }
+      );
       existing.addEventListener("error", () => finish(false), { once: true });
       return;
     }
@@ -733,11 +744,11 @@ function ensureSdkScriptLoaded(scriptUrl, attrSelector, maxWaitMs = 4500) {
   });
 }
 
-async function waitForGlobalFn(fnName, maxWaitMs = 4500) {
+async function waitForGlobalFn(fnName, maxWaitMs = 2500) {
   if (typeof window[fnName] === "function") return window[fnName];
   const started = Date.now();
   while (Date.now() - started < maxWaitMs) {
-    await new Promise((resolve) => setTimeout(resolve, 150));
+    await new Promise((resolve) => setTimeout(resolve, 120));
     if (typeof window[fnName] === "function") return window[fnName];
   }
   return null;
@@ -762,21 +773,80 @@ function buildAdRequestVar(stageKey, pilotId, placementTag) {
   return `${stageKey}:${placementTag}:${pilotId || "anon"}:${Date.now()}`;
 }
 
+async function preloadMonetagRewardedAd(stageKey = "POOL", pilotId = "") {
+  if (!MONETAG_CONFIG.enabled || !MONETAG_CONFIG.zoneId) return;
+  try {
+    await ensureSdkScriptLoaded(
+      MONETAG_CONFIG.scriptUrl,
+      `script[data-zone="${MONETAG_CONFIG.zoneId}"]`,
+      MONETAG_CONFIG.waitTimeoutMs
+    );
+    const monetagFn = await waitForGlobalFn(MONETAG_CONFIG.sdkFn, MONETAG_CONFIG.waitTimeoutMs);
+    if (typeof monetagFn !== "function") return;
+    const preEventId = buildAdEventId(stageKey);
+    const preRequestVar = buildAdRequestVar(stageKey, pilotId, MONETAG_CONFIG.zoneId);
+    monetagPreloadedKey = `${preEventId}|${preRequestVar}`;
+    await withTimeout(
+      Promise.resolve(
+        monetagFn({
+          type: "preload",
+          timeout: MONETAG_CONFIG.adTimeoutSec,
+          ymid: preEventId,
+          requestVar: preRequestVar,
+        })
+      ),
+      (MONETAG_CONFIG.adTimeoutSec + 1) * 1000,
+      "Monetag preload"
+    ).catch(() => {});
+  } catch (_) {}
+}
+
 // 1. Primary Ad Network: GigaPub (id=9489)
 async function playGigaPubRewardedAd(stageKey, pilotId = "") {
   const freshEventId = buildAdEventId(stageKey);
   const requestVar = buildAdRequestVar(stageKey, pilotId, GIGAPUB_CONFIG.projectId);
   if (!GIGAPUB_CONFIG.enabled || !GIGAPUB_CONFIG.projectId) {
-    return { played: false, network: "GIGAPUB", zoneId: GIGAPUB_CONFIG.projectId, stage: stageKey, eventId: freshEventId, requestVar, reward_event_type: "disabled", estimated_revenue_usd: 0 };
+    return {
+      played: false,
+      network: "GIGAPUB",
+      zoneId: GIGAPUB_CONFIG.projectId,
+      stage: stageKey,
+      eventId: freshEventId,
+      requestVar,
+      reward_event_type: "disabled",
+      estimated_revenue_usd: 0,
+    };
   }
-  await ensureSdkScriptLoaded(GIGAPUB_CONFIG.scriptUrl, "#gigapub-tma-sdk", GIGAPUB_CONFIG.waitTimeoutMs);
+
+  await ensureSdkScriptLoaded(
+    GIGAPUB_CONFIG.scriptUrl,
+    "#gigapub-tma-sdk",
+    GIGAPUB_CONFIG.waitTimeoutMs
+  );
   const gigaFn = await waitForGlobalFn(GIGAPUB_CONFIG.sdkFn, GIGAPUB_CONFIG.waitTimeoutMs);
   if (typeof gigaFn !== "function") {
-    return { played: false, network: "GIGAPUB", zoneId: GIGAPUB_CONFIG.projectId, stage: stageKey, eventId: freshEventId, requestVar, reward_event_type: "unavailable", estimated_revenue_usd: 0 };
+    return {
+      played: false,
+      network: "GIGAPUB",
+      zoneId: GIGAPUB_CONFIG.projectId,
+      stage: stageKey,
+      eventId: freshEventId,
+      requestVar,
+      reward_event_type: "unavailable",
+      estimated_revenue_usd: 0,
+    };
   }
+
   try {
     const gigaResult = await withTimeout(
-      Promise.resolve(gigaFn({ projectId: GIGAPUB_CONFIG.projectId, ymid: freshEventId, userId: pilotId, requestVar })),
+      Promise.resolve(
+        gigaFn({
+          projectId: GIGAPUB_CONFIG.projectId,
+          ymid: freshEventId,
+          userId: pilotId,
+          requestVar,
+        })
+      ),
       GIGAPUB_CONFIG.adTimeoutMs,
       "GigaPub"
     );
@@ -784,10 +854,25 @@ async function playGigaPubRewardedAd(stageKey, pilotId = "") {
       gigaResult && typeof gigaResult === "object"
         ? String(gigaResult.reward_event_type || gigaResult.status || "").toLowerCase()
         : "";
-    if (["closed", "skipped", "error", "unvalued", "non_valued", "failed", "cancelled"].includes(rawEventType)) {
-      return { played: false, network: "GIGAPUB", zoneId: GIGAPUB_CONFIG.projectId, stage: stageKey, eventId: freshEventId, requestVar, reward_event_type: rawEventType || "unvalued", estimated_revenue_usd: 0 };
+    if (
+      ["closed", "skipped", "error", "unvalued", "non_valued", "failed", "cancelled"].includes(
+        rawEventType
+      )
+    ) {
+      return {
+        played: false,
+        network: "GIGAPUB",
+        zoneId: GIGAPUB_CONFIG.projectId,
+        stage: stageKey,
+        eventId: freshEventId,
+        requestVar,
+        reward_event_type: rawEventType || "unvalued",
+        estimated_revenue_usd: 0,
+      };
     }
-    const rawPrice = Number(gigaResult?.estimated_price ?? gigaResult?.revenue_usd ?? gigaResult?.reward_amount ?? 0);
+    const rawPrice = Number(
+      gigaResult?.estimated_price ?? gigaResult?.revenue_usd ?? gigaResult?.reward_amount ?? 0
+    );
     const estimatedRevenueUsd = Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : 0;
     return {
       played: true,
@@ -800,7 +885,16 @@ async function playGigaPubRewardedAd(stageKey, pilotId = "") {
       estimated_revenue_usd: estimatedRevenueUsd,
     };
   } catch (_) {
-    return { played: false, network: "GIGAPUB", zoneId: GIGAPUB_CONFIG.projectId, stage: stageKey, eventId: freshEventId, requestVar, reward_event_type: "error", estimated_revenue_usd: 0 };
+    return {
+      played: false,
+      network: "GIGAPUB",
+      zoneId: GIGAPUB_CONFIG.projectId,
+      stage: stageKey,
+      eventId: freshEventId,
+      requestVar,
+      reward_event_type: "error",
+      estimated_revenue_usd: 0,
+    };
   }
 }
 
@@ -809,25 +903,53 @@ async function playOnClickARewardedAd(stageKey, pilotId = "") {
   const freshEventId = buildAdEventId(stageKey);
   const requestVar = buildAdRequestVar(stageKey, pilotId, ONCLICKA_CONFIG.spotId || "ONCLICKA");
   if (!ONCLICKA_CONFIG.enabled || !ONCLICKA_CONFIG.spotId) {
-    return { played: false, network: "ONCLICKA", zoneId: ONCLICKA_CONFIG.spotId, stage: stageKey, eventId: freshEventId, requestVar, reward_event_type: "unconfigured", estimated_revenue_usd: 0 };
+    return {
+      played: false,
+      network: "ONCLICKA",
+      zoneId: ONCLICKA_CONFIG.spotId,
+      stage: stageKey,
+      eventId: freshEventId,
+      requestVar,
+      reward_event_type: "unconfigured",
+      estimated_revenue_usd: 0,
+    };
   }
-  await ensureSdkScriptLoaded(ONCLICKA_CONFIG.scriptUrl, "#onclicka-tma-sdk", ONCLICKA_CONFIG.waitTimeoutMs);
+
+  await ensureSdkScriptLoaded(
+    ONCLICKA_CONFIG.scriptUrl,
+    "#onclicka-tma-sdk",
+    ONCLICKA_CONFIG.waitTimeoutMs
+  );
+
   try {
     if (typeof onclickaShowFn !== "function") {
       const initFn = await waitForGlobalFn(ONCLICKA_CONFIG.initFn, ONCLICKA_CONFIG.waitTimeoutMs);
       if (typeof initFn === "function") {
-        onclickaShowFn = await withTimeout(
-          Promise.resolve(initFn({ id: ONCLICKA_CONFIG.spotId })),
+        const initRes = await withTimeout(
+          Promise.resolve(initFn({ id: ONCLICKA_CONFIG.spotId, spotId: ONCLICKA_CONFIG.spotId })),
           ONCLICKA_CONFIG.waitTimeoutMs,
           "OnClickA init"
         );
-      } else if (typeof window.show === "function") {
+        if (typeof initRes === "function") onclickaShowFn = initRes;
+      }
+      if (typeof onclickaShowFn !== "function" && typeof window.show === "function") {
         onclickaShowFn = window.show;
       }
     }
+
     if (typeof onclickaShowFn !== "function") {
-      return { played: false, network: "ONCLICKA", zoneId: ONCLICKA_CONFIG.spotId, stage: stageKey, eventId: freshEventId, requestVar, reward_event_type: "unavailable", estimated_revenue_usd: 0 };
+      return {
+        played: false,
+        network: "ONCLICKA",
+        zoneId: ONCLICKA_CONFIG.spotId,
+        stage: stageKey,
+        eventId: freshEventId,
+        requestVar,
+        reward_event_type: "unavailable",
+        estimated_revenue_usd: 0,
+      };
     }
+
     const res = await withTimeout(
       Promise.resolve(onclickaShowFn({ ymid: freshEventId, userId: pilotId, requestVar })),
       ONCLICKA_CONFIG.adTimeoutMs,
@@ -837,10 +959,25 @@ async function playOnClickARewardedAd(stageKey, pilotId = "") {
       res && typeof res === "object"
         ? String(res.reward_event_type || res.status || "").toLowerCase()
         : "";
-    if (["closed", "skipped", "error", "unvalued", "non_valued", "failed", "cancelled"].includes(rawEventType)) {
-      return { played: false, network: "ONCLICKA", zoneId: ONCLICKA_CONFIG.spotId, stage: stageKey, eventId: freshEventId, requestVar, reward_event_type: rawEventType || "unvalued", estimated_revenue_usd: 0 };
+    if (
+      ["closed", "skipped", "error", "unvalued", "non_valued", "failed", "cancelled"].includes(
+        rawEventType
+      )
+    ) {
+      return {
+        played: false,
+        network: "ONCLICKA",
+        zoneId: ONCLICKA_CONFIG.spotId,
+        stage: stageKey,
+        eventId: freshEventId,
+        requestVar,
+        reward_event_type: rawEventType || "unvalued",
+        estimated_revenue_usd: 0,
+      };
     }
-    const rawPrice = Number(res?.estimated_price ?? res?.revenue_usd ?? res?.reward_amount ?? 0);
+    const rawPrice = Number(
+      res?.estimated_price ?? res?.revenue_usd ?? res?.reward_amount ?? 0
+    );
     return {
       played: true,
       network: "ONCLICKA",
@@ -852,17 +989,45 @@ async function playOnClickARewardedAd(stageKey, pilotId = "") {
       estimated_revenue_usd: Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : 0,
     };
   } catch (_) {
-    return { played: false, network: "ONCLICKA", zoneId: ONCLICKA_CONFIG.spotId, stage: stageKey, eventId: freshEventId, requestVar, reward_event_type: "error", estimated_revenue_usd: 0 };
+    return {
+      played: false,
+      network: "ONCLICKA",
+      zoneId: ONCLICKA_CONFIG.spotId,
+      stage: stageKey,
+      eventId: freshEventId,
+      requestVar,
+      reward_event_type: "error",
+      estimated_revenue_usd: 0,
+    };
   }
 }
 
 // 3. Fallback #2 (Final Fallback): Monetag (Zone 12268390, show_12268390)
 async function playMonetagRewardedAd(stageKey, pilotId = "") {
-  const freshEventId = buildAdEventId(stageKey);
-  const requestVar = buildAdRequestVar(stageKey, pilotId, MONETAG_CONFIG.zoneId);
-  if (!MONETAG_CONFIG.enabled) {
-    return { played: false, network: "MONETAG", zoneId: MONETAG_CONFIG.zoneId, stage: stageKey, eventId: freshEventId, requestVar, reward_event_type: "disabled", estimated_revenue_usd: 0 };
+  let freshEventId = buildAdEventId(stageKey);
+  let requestVar = buildAdRequestVar(stageKey, pilotId, MONETAG_CONFIG.zoneId);
+  if (monetagPreloadedKey) {
+    const [preYmid, preReqVar] = monetagPreloadedKey.split("|");
+    if (preYmid && preReqVar) {
+      freshEventId = preYmid;
+      requestVar = preReqVar;
+    }
+    monetagPreloadedKey = "";
   }
+
+  if (!MONETAG_CONFIG.enabled) {
+    return {
+      played: false,
+      network: "MONETAG",
+      zoneId: MONETAG_CONFIG.zoneId,
+      stage: stageKey,
+      eventId: freshEventId,
+      requestVar,
+      reward_event_type: "disabled",
+      estimated_revenue_usd: 0,
+    };
+  }
+
   await ensureSdkScriptLoaded(
     MONETAG_CONFIG.scriptUrl,
     `script[data-zone="${MONETAG_CONFIG.zoneId}"]`,
@@ -870,23 +1035,53 @@ async function playMonetagRewardedAd(stageKey, pilotId = "") {
   );
   const monetagFn = await waitForGlobalFn(MONETAG_CONFIG.sdkFn, MONETAG_CONFIG.waitTimeoutMs);
   if (typeof monetagFn !== "function") {
-    return { played: false, network: "MONETAG", zoneId: MONETAG_CONFIG.zoneId, stage: stageKey, eventId: freshEventId, requestVar, reward_event_type: "unavailable", estimated_revenue_usd: 0 };
-  }
-  try {
-    const monetagResult = await monetagFn({
-      type: "end",
-      timeout: MONETAG_CONFIG.adTimeoutSec,
-      ymid: freshEventId,
+    return {
+      played: false,
+      network: "MONETAG",
+      zoneId: MONETAG_CONFIG.zoneId,
+      stage: stageKey,
+      eventId: freshEventId,
       requestVar,
-    });
+      reward_event_type: "unavailable",
+      estimated_revenue_usd: 0,
+    };
+  }
+
+  try {
+    const monetagResult = await withTimeout(
+      Promise.resolve(
+        monetagFn({
+          type: "end",
+          timeout: MONETAG_CONFIG.adTimeoutSec,
+          ymid: freshEventId,
+          requestVar,
+        })
+      ),
+      (MONETAG_CONFIG.adTimeoutSec + 2) * 1000,
+      "Monetag"
+    );
     const rewardEventType =
       monetagResult && typeof monetagResult === "object"
         ? String(monetagResult.reward_event_type || "").toLowerCase()
         : "";
     if (rewardEventType !== "valued") {
-      return { played: false, network: "MONETAG", zoneId: MONETAG_CONFIG.zoneId, stage: stageKey, eventId: freshEventId, requestVar, reward_event_type: rewardEventType || "unvalued", estimated_revenue_usd: 0 };
+      return {
+        played: false,
+        network: "MONETAG",
+        zoneId: MONETAG_CONFIG.zoneId,
+        stage: stageKey,
+        eventId: freshEventId,
+        requestVar,
+        reward_event_type: rewardEventType || "unvalued",
+        estimated_revenue_usd: 0,
+      };
     }
-    const rawPrice = Number(monetagResult?.estimated_price ?? monetagResult?.revenue_usd ?? monetagResult?.reward_amount ?? 0);
+    const rawPrice = Number(
+      monetagResult?.estimated_price ??
+        monetagResult?.revenue_usd ??
+        monetagResult?.reward_amount ??
+        0
+    );
     const estimatedRevenueUsd = Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : 0;
     return {
       played: true,
@@ -899,7 +1094,18 @@ async function playMonetagRewardedAd(stageKey, pilotId = "") {
       estimated_revenue_usd: estimatedRevenueUsd,
     };
   } catch (_) {
-    return { played: false, network: "MONETAG", zoneId: MONETAG_CONFIG.zoneId, stage: stageKey, eventId: freshEventId, requestVar, reward_event_type: "error", estimated_revenue_usd: 0 };
+    return {
+      played: false,
+      network: "MONETAG",
+      zoneId: MONETAG_CONFIG.zoneId,
+      stage: stageKey,
+      eventId: freshEventId,
+      requestVar,
+      reward_event_type: "error",
+      estimated_revenue_usd: 0,
+    };
+  } finally {
+    preloadMonetagRewardedAd(stageKey, pilotId);
   }
 }
 
@@ -976,10 +1182,15 @@ class CDFlightEngine {
     for (const playFn of this.adWaterfall) {
       if (typeof playFn !== "function") continue;
       const attempt = await playFn(stageKey, pilotId);
-      if (attempt && attempt.played === true && String(attempt.reward_event_type).toLowerCase() === "valued") {
+      if (
+        attempt &&
+        attempt.played === true &&
+        String(attempt.reward_event_type).toLowerCase() === "valued"
+      ) {
         return attempt;
       }
     }
+
     if (typeof this.fallbackAdProvider === "function") {
       const fbEventId = buildAdEventId(`${stageKey}_HOOK`);
       const fbReqVar = buildAdRequestVar(`${stageKey}_HOOK`, pilotId, "HOOK");
@@ -1005,6 +1216,7 @@ class CDFlightEngine {
         };
       }
     }
+
     return {
       played: false,
       network: "NONE",
@@ -1095,6 +1307,7 @@ class CDFlightEngine {
         );
         localStorage.setItem("cd_house_share_usd", String(this.user.houseShareLedger));
       }
+
       if (!isRevive && !isSundayGrand) {
         if (typeof result.daily_ad_views === "number") {
           this.user.dailyAdViews = result.daily_ad_views;
@@ -1127,6 +1340,7 @@ class CDFlightEngine {
     userStarknetWalletAddress = cleanAddr;
     localStorage.setItem("cd_starknet_wallet", cleanAddr);
     syncWalletAndPoolHud();
+
     try {
       const resp = await fetch(`${this.backendUrl}/api/v1/auth/bind-starknet-wallet`, {
         method: "POST",
@@ -1150,6 +1364,7 @@ class CDFlightEngine {
       .trim()
       .toLowerCase();
     ensurePilotSessionId();
+
     if (!Number.isFinite(numAmt) || numAmt < MIN_WITHDRAWAL_USD) {
       throw new Error(`Minimum Starknet Mainnet withdrawal is $${MIN_WITHDRAWAL_USD.toFixed(2)}.`);
     }
@@ -1159,6 +1374,7 @@ class CDFlightEngine {
     if (Number(this.user.realMoneyWallet || 0) < numAmt) {
       throw new Error("Insufficient settled USD wallet balance.");
     }
+
     const resp = await fetch(`${this.backendUrl}/api/v1/finance/withdraw`, {
       method: "POST",
       headers: {
@@ -1321,8 +1537,8 @@ function buyArmoryUpgrade(itemKey) {
       playerMaxHp = getMaxPlayerHp(currentStage, window.CDEngine.armory.hull);
       playerHp = Math.min(playerMaxHp, playerHp + Math.max(0, playerMaxHp - prevMax));
     }
+    if (itemKey === "shield") shieldActive = true;
   }
-  if (itemKey === "shield") shieldActive = true;
   if (window.audioSynth) window.audioSynth.playPowerup();
   syncScoreAndCashHud();
   syncHpAndBossHud();
@@ -1416,9 +1632,10 @@ function populateStateRegionSelector(countryCode, regionsList) {
     stateSel.value = window.CDEngine.geo.stateCode;
   } else {
     stateSel.value = list[0]?.stateCode || "GLOBAL";
-    window.CDEngine.geo.stateCode = stateSel.value;
-    window.CDEngine.geo.stateName = list[0]?.stateName || "National Corridor";
   }
+  window.CDEngine.geo.stateCode = stateSel.value;
+  window.CDEngine.geo.stateName =
+    list.find((r) => r.stateCode === stateSel.value)?.stateName || list[0]?.stateName || "National Corridor";
   window.CDEngine.geo.regionId = window.CDEngine.getRegionId();
   syncLocationAndPoolHud();
 }
@@ -1457,7 +1674,7 @@ function _spawnBossForCurrentStage(stageNum) {
     vx: (profile.isMajor ? 3.4 : 2.5) * (Math.random() > 0.5 ? 1 : -1) * STAGE_DIFFICULTY_SCALE,
     fireCooldown: Math.round(26 / STAGE_DIFFICULTY_SCALE),
   };
-  stageBanner.text = `STAGE ${stageNum} BOSS: ${profile.bossName} — DEFEAT TO ADVANCE!`;
+  stageBanner.text = `STAGE ${stageNum} BOSS: ${profile.bossName} - DEFEAT TO ADVANCE!`;
   stageBanner.alpha = 1.0;
   stageBanner.yOffset = (canvas?.height || 500) * 0.42;
   syncHpAndBossHud();
@@ -1521,7 +1738,7 @@ function triggerGameOverOverlay() {
     reviveBtn.disabled = false;
     reviveBtn.innerText =
       reviveCountThisRun > 0
-        ? `WATCH AD TO REVIVE AGAIN (#${reviveCountThisRun + 1} • 70/30)`
+        ? `WATCH AD TO REVIVE AGAIN (#${reviveCountThisRun + 1} 70/30)`
         : "WATCH AD TO REVIVE (70% COMMUNITY / 30% HOUSE)";
   }
   startAmbientHangarLoop();
@@ -1540,7 +1757,7 @@ async function watchAdToReviveJet() {
       btn.disabled = false;
       btn.innerText =
         reviveCountThisRun > 0
-          ? `WATCH AD TO REVIVE AGAIN (#${reviveCountThisRun + 1} • 70/30)`
+          ? `WATCH AD TO REVIVE AGAIN (#${reviveCountThisRun + 1} 70/30)`
           : "WATCH AD TO REVIVE (70% COMMUNITY / 30% HOUSE)";
     }
     return;
@@ -1680,6 +1897,7 @@ function drawPlayerJetWithThrusters() {
   ctx.fillStyle = "#334155";
   ctx.fillRect(-11, 11, 6, 4);
   ctx.fillRect(5, 11, 6, 4);
+
   ctx.fillStyle = "#f97316";
   ctx.beginPath();
   ctx.moveTo(-11, 15);
@@ -1687,6 +1905,7 @@ function drawPlayerJetWithThrusters() {
   ctx.lineTo(-5, 15);
   ctx.closePath();
   ctx.fill();
+
   ctx.fillStyle = "#fde047";
   ctx.beginPath();
   ctx.moveTo(-9.5, 15);
@@ -1694,6 +1913,7 @@ function drawPlayerJetWithThrusters() {
   ctx.lineTo(-6.5, 15);
   ctx.closePath();
   ctx.fill();
+
   ctx.fillStyle = "#f97316";
   ctx.beginPath();
   ctx.moveTo(5, 15);
@@ -1701,6 +1921,7 @@ function drawPlayerJetWithThrusters() {
   ctx.lineTo(11, 15);
   ctx.closePath();
   ctx.fill();
+
   ctx.fillStyle = "#fde047";
   ctx.beginPath();
   ctx.moveTo(6.5, 15);
@@ -1708,6 +1929,7 @@ function drawPlayerJetWithThrusters() {
   ctx.lineTo(9.5, 15);
   ctx.closePath();
   ctx.fill();
+
   ctx.fillStyle = "#2563eb";
   ctx.strokeStyle = "#93c5fd";
   ctx.lineWidth = 2;
@@ -1719,6 +1941,7 @@ function drawPlayerJetWithThrusters() {
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
+
   ctx.fillStyle = "#38bdf8";
   ctx.beginPath();
   ctx.moveTo(0, -11);
@@ -1726,6 +1949,7 @@ function drawPlayerJetWithThrusters() {
   ctx.lineTo(-5, 1);
   ctx.closePath();
   ctx.fill();
+
   if (shieldActive) {
     ctx.strokeStyle = "#10b981";
     ctx.lineWidth = 2.5;
@@ -1770,7 +1994,7 @@ function startAmbientHangarLoop() {
     ambientSat.y += ambientSat.vy;
     ambientSat.spin += 0.01;
     if (ambientSat.y > canvas.height * 0.65) {
-      ambientSat.y = 60;
+      ambientSat.y = -60;
       ambientSat.x = Math.random() * (canvas.width - 60) + 30;
     }
     drawSatelliteObstacle(ambientSat);
@@ -1782,6 +2006,7 @@ function startAmbientHangarLoop() {
 
 function runCanvasGameLoop() {
   if (!gameActive || gamePaused || !canvas || !ctx) return;
+
   const currentThreshold = getStageThresholdScore(currentStage);
   if (liveScore >= currentThreshold && !activeBoss && !bossDefeatedForStage[currentStage]) {
     if (!bossSpawnedForStage[currentStage]) {
@@ -1834,7 +2059,6 @@ function runCanvasGameLoop() {
     screenShakeFrames--;
     ctx.translate((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4);
   }
-
   ctx.fillStyle = "#04060d";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   drawCollectiveDisruptiveBackdrop();
@@ -1892,13 +2116,7 @@ function runCanvasGameLoop() {
         : isVanguard
         ? profile.vanguardHull
         : profile.escortHull,
-      label: isPowerup
-        ? ""
-        : isSatellite
-        ? "Orbital Sat"
-        : isVanguard
-        ? profile.vanguardName
-        : profile.escortName,
+      label: isPowerup ? "" : isSatellite ? "Orbital Sat" : isVanguard ? profile.vanguardName : profile.escortName,
       color: isPowerup ? "#10b981" : isSatellite ? "#38bdf8" : profile.color,
       r: isPowerup ? 15 : isSatellite ? 18 : isVanguard ? 18 : 15,
       spin: (Math.random() - 0.5) * 0.08,
@@ -2001,6 +2219,7 @@ function runCanvasGameLoop() {
         });
       }
     }
+
     if (Math.hypot(activeBoss.x - jetX, activeBoss.y - jetY) < activeBoss.r + 18) {
       damagePlayerJet(
         Math.round(32 * (1 + Math.min(currentStage, 50) * 0.035 * STAGE_DIFFICULTY_SCALE))
@@ -2032,6 +2251,7 @@ function runCanvasGameLoop() {
     ent.y += ent.vy;
     if (ent.spin) ent.x += Math.sin(spawnFrameCounter * 0.07 + i) * 0.65;
     if (ent.x < ent.r + 12 || ent.x > canvas.width - ent.r - 12) ent.vx *= -1;
+
     if (ent.type === "ENEMY" && ent.y > 40 && ent.y < canvas.height * 0.65) {
       ent.fireTimer--;
       if (ent.fireTimer <= 0) {
@@ -2105,6 +2325,7 @@ function runCanvasGameLoop() {
       }
       continue;
     }
+
     if (ent.y > canvas.height + 40) entities.splice(i, 1);
   }
 
@@ -2154,6 +2375,7 @@ function runCanvasGameLoop() {
   }
 
   ctx.restore();
+
   if (gameActive && !gamePaused) {
     gameLoopId = requestAnimationFrame(runCanvasGameLoop);
   }
@@ -2286,24 +2508,28 @@ async function executeTelegramSilentAuthentication() {
 }
 
 window.addEventListener("DOMContentLoaded", async () => {
-  ensurePilotSessionId();
+  const pilotId = ensurePilotSessionId();
   setupCanvas();
   syncScoreAndCashHud();
   syncHpAndBossHud();
   startAmbientHangarLoop();
 
-  ensureSdkScriptLoaded(GIGAPUB_CONFIG.scriptUrl, "#gigapub-tma-sdk", GIGAPUB_CONFIG.waitTimeoutMs);
   ensureSdkScriptLoaded(
-    MONETAG_CONFIG.scriptUrl,
-    `script[data-zone="${MONETAG_CONFIG.zoneId}"]`,
-    MONETAG_CONFIG.waitTimeoutMs
+    GIGAPUB_CONFIG.scriptUrl,
+    "#gigapub-tma-sdk",
+    GIGAPUB_CONFIG.waitTimeoutMs
   );
+  preloadMonetagRewardedAd("POOL", pilotId);
 
   if (ONCLICKA_CONFIG.enabled && ONCLICKA_CONFIG.spotId) {
-    ensureSdkScriptLoaded(ONCLICKA_CONFIG.scriptUrl, "#onclicka-tma-sdk", ONCLICKA_CONFIG.waitTimeoutMs).then(() => {
+    ensureSdkScriptLoaded(
+      ONCLICKA_CONFIG.scriptUrl,
+      "#onclicka-tma-sdk",
+      ONCLICKA_CONFIG.waitTimeoutMs
+    ).then(() => {
       waitForGlobalFn(ONCLICKA_CONFIG.initFn, ONCLICKA_CONFIG.waitTimeoutMs).then((initFn) => {
         if (typeof initFn === "function") {
-          Promise.resolve(initFn({ id: ONCLICKA_CONFIG.spotId }))
+          Promise.resolve(initFn({ id: ONCLICKA_CONFIG.spotId, spotId: ONCLICKA_CONFIG.spotId }))
             .then((showFn) => {
               if (typeof showFn === "function") onclickaShowFn = showFn;
             })
@@ -2336,8 +2562,12 @@ window.addEventListener("DOMContentLoaded", async () => {
       window.CDEngine.geo.countryCode = cc;
       window.CDEngine.geo.countryName =
         geoData?.country_name || NATION_STATE_CATALOG[cc]?.countryName || cc;
-      if (geoData?.region_code) window.CDEngine.geo.stateCode = String(geoData.region_code).toUpperCase();
-      if (geoData?.region) window.CDEngine.geo.stateName = String(geoData.region);
+      if (geoData?.region_code) {
+        window.CDEngine.geo.stateCode = String(geoData.region_code).toUpperCase();
+      }
+      if (geoData?.region) {
+        window.CDEngine.geo.stateName = String(geoData.region);
+      }
     }
   } catch (_) {}
 
@@ -2349,9 +2579,10 @@ window.addEventListener("DOMContentLoaded", async () => {
       window.Telegram.WebApp.ready();
       window.Telegram.WebApp.expand();
     } catch (_) {}
-    syncTelegramPilotWelcome();
-    await executeTelegramSilentAuthentication();
   }
+
+  syncTelegramPilotWelcome();
+  await executeTelegramSilentAuthentication();
 
   if (canvas) {
     canvas.addEventListener("pointermove", (e) => {
@@ -2366,4 +2597,3 @@ window.addEventListener("DOMContentLoaded", async () => {
     });
   }
 });
-
