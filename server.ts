@@ -478,7 +478,7 @@ function parseAdEventId(ymid: string) {
   const clean = String(ymid || "").trim();
   if (!clean) return { stageKey: "", pilotId: "" };
   const parts = clean.split("-");
-  if (parts.length < 4 || parts[0] !== "CD") return { stageKey: "", pilotId: "" };
+  if (parts.length < 5 || parts[0] !== "CD") return { stageKey: "", pilotId: "" };
   const stageKey = parts[1] || "";
   const pilotId = parts.slice(2, parts.length - 2).join("-") || "";
   return { stageKey, pilotId };
@@ -776,8 +776,22 @@ async function handleVerifyAdView(req: Request) {
   }
 
   const rawPrice = Number(payload.verified_revenue_usd ?? payload.estimated_price ?? 0);
-  const postbackRecord = memoryStore.postbacks.get(eventId);
-  const postbackPrice = postbackRecord ? Number(postbackRecord.estimated_price || 0) : 0;
+  let postbackRecord = memoryStore.postbacks.get(eventId);
+  if (!postbackRecord && supabase) {
+    try {
+      const { data } = await supabase
+        .from("cd_ad_postbacks")
+        .select("*")
+        .eq("ymid", eventId)
+        .maybeSingle();
+      if (data) postbackRecord = data as Record<string, unknown>;
+    } catch (_) {}
+  }
+
+  const postbackPrice =
+    postbackRecord && String(postbackRecord.reward_event_type || "").toLowerCase() === "valued"
+      ? Number(postbackRecord.estimated_price || 0)
+      : 0;
   const effectiveGrossUsd =
     postbackPrice > 0 ? postbackPrice : Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : 0;
   const split = computeRewardSplit(effectiveGrossUsd);
@@ -820,6 +834,7 @@ async function handleVerifyAdView(req: Request) {
   }
 
   await savePilotUser(userRow);
+
 
   const eventRecord = {
     event_id: eventId,
