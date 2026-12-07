@@ -80,7 +80,7 @@
       <div>
         <h1 class="text-[10px] font-black text-amber-500 uppercase tracking-widest neon-glow">CD FLIGHT CORE VAULT</h1>
         <span id="vault-network-badge" class="text-[6px] text-emerald-400 uppercase font-bold">
-          STARKNET MAINNET • TELEGRAM TMA
+          STARKNET MAINNET TELEGRAM TMA
         </span>
       </div>
       <a
@@ -111,7 +111,9 @@
     const BACKEND_EDGE_URL = "https://cd-flight-core.nnayaway-creator.deno.net";
     const _sbUrl = "https://uywlwejnkjurmwlmlkbm.supabase.co";
     const _sbAnonKey =
-      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV5d2x3ZWpua2p1cm13bG1sa2JtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI3NTcxMTEsImV4cCI6MjEwODMzMzExMX0.vDNLM-MufxaMBnd7-XwmDmlV27OSBj4tdGffEU7AzZI";
+      "eyJhbGciOiJIUzI1NilsInR5cCl6lkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJIZil6InV5d2x3ZWpu" +
+      "a2p1cm13bG1sa2Jtliwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI3NTcxMTEsImV4cCI6MjEwODM" +
+      "zMzExMX0.vDNLM-MufxaMBnd7-XwmDmlV27OSBj4tdGffEU7AzZI";
     const supabaseClient = window.supabase.createClient(_sbUrl, _sbAnonKey);
     let validatedAdminUid = "";
 
@@ -154,7 +156,6 @@
       if (activeBtn) {
         activeBtn.className = "py-1.5 rounded-lg bg-amber-500 text-black font-black shadow cursor-pointer";
       }
-
       const container = document.getElementById("vault-content-container");
       if (!container) return;
       container.innerHTML = "";
@@ -183,7 +184,6 @@
                 </div>
               </div>
             </div>
-
             <div class="p-2.5 bg-black/60 border border-gray-800 rounded-xl space-y-1.5">
               <div class="text-amber-400 font-black uppercase text-[8px] tracking-widest border-b border-gray-900 pb-1">
                 Active Nation &amp; State/Region Pools
@@ -192,7 +192,6 @@
                 <div class="text-gray-500 italic">Syncing state/regional pool ledger...</div>
               </div>
             </div>
-
             <div class="p-2.5 bg-black/60 border border-gray-800 rounded-xl space-y-2">
               <div class="text-emerald-400 font-black uppercase text-[8px] tracking-widest">
                 Community Epoch Settlement
@@ -261,7 +260,6 @@
                 </div>
               </div>
             </div>
-
             <div class="p-2.5 bg-black/60 border border-gray-800 rounded-xl space-y-1.5">
               <div class="text-amber-400 font-black uppercase text-[8px] tracking-widest border-b border-gray-900 pb-1 flex justify-between">
                 <span>Nation Breakdown (ISO)</span>
@@ -271,7 +269,6 @@
                 <div class="text-gray-500 italic">Loading nation distribution...</div>
               </div>
             </div>
-
             <div class="p-2.5 bg-black/60 border border-gray-800 rounded-xl space-y-1.5">
               <div class="text-emerald-400 font-black uppercase text-[8px] tracking-widest border-b border-gray-900 pb-1 flex justify-between">
                 <span>Recent Epoch Wins &amp; Payouts</span>
@@ -297,7 +294,7 @@
                 <div><span class="text-gray-500">Edge Gateway:</span> <span class="text-sky-400 break-all">${BACKEND_EDGE_URL}</span></div>
               </div>
               <p class="text-[7px] text-gray-400 leading-relaxed pt-1">
-                Telegram Mini App Web3-only runtime • AdsGram Block 59836 + Monetag Zone 12268390 • 70% Community / 30% Protocol Treasury split.
+                Telegram Mini App Web3-only runtime AdsGram Block 59836 + Monetag Zone 12268390. 70% Community / 30% Protocol Treasury split.
               </p>
             </div>
           </div>
@@ -348,7 +345,7 @@
         if (regionalPools) {
           const totalUsd = regionalPools.reduce(
             (sum, item) => sum + parseFloat(item.accumulated_ad_usd || 0),
-            0,
+            0
           );
           if (regionalTotalEl) regionalTotalEl.innerText = totalUsd.toFixed(4) + " USDC";
           if (breakdownEl) {
@@ -364,7 +361,7 @@
                       <span class="text-[6px] text-gray-500">${r.region_id} • ${Number(r.total_tickets_issued || 0)} tickets</span>
                     </div>
                     <span class="text-emerald-400 font-black">${parseFloat(r.accumulated_ad_usd || 0).toFixed(4)} USDC</span>
-                  </div>`,
+                  </div>`
                 )
                 .join("");
             }
@@ -403,7 +400,7 @@
         if (countryListEl) {
           const breakdown = Array.isArray(resData.country_breakdown) ? resData.country_breakdown : [];
           const sorted = [...breakdown].sort(
-            (a, b) => Number(b.count || b.users || 0) - Number(a.count || a.users || 0),
+            (a, b) => Number(b.count || b.users || 0) - Number(a.count || a.users || 0)
           );
           if (sorted.length === 0) {
             countryListEl.innerHTML = '<div class="text-gray-500">No nation telemetry recorded yet.</div>';
@@ -447,7 +444,7 @@
         if (settledTotalEl) {
           const sumSettled = (settledPayouts || []).reduce(
             (acc, r) => acc + Number(r.payout_amount || 0),
-            0,
+            0
           );
           settledTotalEl.innerText = "$" + sumSettled.toFixed(2);
         }
@@ -460,9 +457,9 @@
               .map(
                 (w) => `
                 <div class="flex justify-between items-center bg-black/40 px-2 py-1 rounded border border-gray-900">
-                  <span class="text-gray-300 font-bold">${w.epoch_type} • ${w.region_tier}</span>
+                  <span class="text-gray-300 font-bold">${w.epoch_type} ${w.region_tier}</span>
                   <span class="text-emerald-400 font-black">+$${Number(w.payout_usd || 0).toFixed(4)}</span>
-                </div>`,
+                </div>`
               )
               .join("");
           }
@@ -491,7 +488,6 @@
             '<div class="p-2 bg-black/80 border border-gray-900 rounded text-gray-500 text-[7px]">No on-chain payout records found yet.</div>';
           return;
         }
-
         listEl.innerHTML = payouts
           .map(
             (item) => `
@@ -502,7 +498,7 @@
               </div>
               <div class="text-[6px] text-gray-400 truncate">Wallet: ${item.bank_account || "N/A"}</div>
               <div class="text-[6px] text-gray-500 font-mono truncate">Tx Ref: ${item.tx_reference}</div>
-            </div>`,
+            </div>`
           )
           .join("");
       } catch (err) {
@@ -514,16 +510,14 @@
       const confirmation = confirm(
         forceWeekly
           ? "CONFIRMATION: Force Weekly Community Pool settlement now (up to 7 distinct eligible winners, 70% community / 30% treasury)?"
-          : "CONFIRMATION: Execute scheduled Community Revenue-Sharing Epoch now (70% community / 30% treasury)?",
+          : "CONFIRMATION: Execute scheduled Community Revenue-Sharing Epoch now (70% community / 30% treasury)?"
       );
       if (!confirmation) return;
-
       const vaultToken = sessionStorage.getItem("cd_vault_admin_token") || validatedAdminUid;
       if (!vaultToken) {
         alert("SESSION EXPIRED: Please re-authenticate your Vault Admin Secret.");
         return;
       }
-
       try {
         const response = await fetch(`${BACKEND_EDGE_URL}/api/v1/cron/execute-draw`, {
           method: "POST",
