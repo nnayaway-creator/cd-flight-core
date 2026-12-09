@@ -1,9 +1,9 @@
 /*
 CD FLIGHT CORE - TELEGRAM MINI APP & STARKNET MAINNET (SN_MAIN) ENGINE * 300 Stages (30,000 Pts/Stage) + Endless Mode Beyond Stage 300
 * Ad Waterfall Order:
-1. Monetag (Primary, the only network that sends a server postback: Zone 12268390, https://libtl.com/sdk.js, show_12268390)
-2. GigaPub (Fallback #1: id=9489, window.showGiga)
-3. OnClickA (Fallback #2: spotId=475050, https://js.onclckvd.com/in-stream-ad-admanager/tma.js, window.initCdTma)
+1. GigaPub (Primary: id=9489, placement "main", window.showGiga)
+2. OnClickA (Fallback #1: Spot ID 6156331, https://js.onclckvd.com/in-stream-ad-admanager/tma.js, window.initCdTma)
+3. Monetag (Final Fallback: Zone 12268390, https://libtl.com/sdk.js, show_12268390)
 * Straight 70% User/Community / 30% House Engagement Reward Pool
 * Strict Zero-Credit Rule & Neutral Failure Message ("No reward was given.")
 */
@@ -24,6 +24,7 @@ const NO_REWARD_MESSAGE = "No reward was given.";
 const GIGAPUB_CONFIG = {
  enabled: true,
  projectId: "9489",
+ placementId: "main",
  scriptUrl: "https://ad.gigapub.tech/script?id=9489",
  sdkFn: "showGiga",
  waitTimeoutMs: 6000,
@@ -701,7 +702,11 @@ function syncTelegramPilotWelcome() {
  const topIdentityChip = document.getElementById("hud-top-tg-identity");
  if (topIdentityChip) topIdentityChip.innerText = label;
  const welcomeEl = document.getElementById("pilot-welcome-tag");
- if (welcomeEl) welcomeEl.innerText = `WELCOME BACK, ${label}`;
+ if (welcomeEl) {
+  welcomeEl.innerText = tgUser?.id
+   ? `WELCOME BACK, ${label}`
+   : "GUEST MODE: open the game from the bot's menu button to earn and save progress";
+ }
  const pilotBadge = document.getElementById("hud-pilot-badge");
  if (pilotBadge) pilotBadge.innerText = label;
 }
@@ -814,8 +819,7 @@ estimated_revenue_usd: 0 };
  }
  try {
   const gigaResult = await withTimeout(
-   Promise.resolve(gigaFn({ projectId: GIGAPUB_CONFIG.projectId, ymid: freshEventId,
-userId: pilotId, requestVar })),
+   Promise.resolve(gigaFn(GIGAPUB_CONFIG.placementId)),
    GIGAPUB_CONFIG.adTimeoutMs,
    "GigaPub"
   );
@@ -852,7 +856,7 @@ gigaResult?.reward_amount ?? 0);
   };
  }
 }
-// 2. Fallback #1: OnClickA TMA (spotId=475050)
+// 3. Fallback #2: OnClickA TMA (Spot ID 6156331)
 async function playOnClickARewardedAd(stageKey, pilotId = "") {
  const freshEventId = buildAdEventId(stageKey, pilotId);
  const requestVar = buildAdRequestVar(stageKey, pilotId, ONCLICKA_CONFIG.spotId ||
@@ -872,8 +876,7 @@ ONCLICKA_CONFIG.waitTimeoutMs);
 ONCLICKA_CONFIG.waitTimeoutMs);
     if (typeof initFn === "function") {
      const maybeShow = await withTimeout(
-      Promise.resolve(initFn({ id: Number(ONCLICKA_CONFIG.spotId), spotId:
-ONCLICKA_CONFIG.spotId })),
+      Promise.resolve(initFn({ id: Number(ONCLICKA_CONFIG.spotId) })),
       ONCLICKA_CONFIG.waitTimeoutMs,
       "OnClickA init"
      );
@@ -886,7 +889,7 @@ ONCLICKA_CONFIG.spotId })),
 estimated_revenue_usd: 0 };
   }
   const res = await withTimeout(
-   Promise.resolve(onclickaShowFn({ ymid: freshEventId, userId: pilotId, requestVar })),
+   Promise.resolve(onclickaShowFn()),
    ONCLICKA_CONFIG.adTimeoutMs,
    "OnClickA"
   );
@@ -986,9 +989,9 @@ class CDFlightEngine {
 SUPABASE_ANON_KEY) || null;
   this.network = STARKNET_NETWORK_ID;
   this.adWaterfall = [
-   playMonetagRewardedAd,
    playGigaPubRewardedAd,
    playOnClickARewardedAd,
+   playMonetagRewardedAd,
   ];
   this.fallbackAdProvider = null;
   this.user = {
@@ -2199,6 +2202,24 @@ STAGE_DIFFICULTY_SCALE),
   gameLoopId = requestAnimationFrame(runCanvasGameLoop);
  }
 }
+const SHARE_CONFIG = {
+ // Link people tap to open your bot. Change it if your bot or direct app link is different.
+ link: "https://t.me/cd_space_fighter_bot/app",
+ text: "Fly with me in CD Flight Core: shoot, earn and share in the community reward pools!",
+};
+function shareGameInvite() {
+ const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(SHARE_CONFIG.link)}&text=${encodeURIComponent(SHARE_CONFIG.text)}`;
+ try {
+  const tg = window.Telegram?.WebApp;
+  if (tg && typeof tg.openTelegramLink === "function") {
+   tg.openTelegramLink(shareUrl);
+  } else {
+   window.open(shareUrl, "_blank");
+  }
+ } catch (_) {
+  window.open(shareUrl, "_blank");
+ }
+}
 function toggleFintechSheet() {
  const sheet = document.getElementById("bottom-fintech-sheet");
  const handleText = document.getElementById("sheet-handle-text");
@@ -2343,11 +2364,11 @@ GIGAPUB_CONFIG.waitTimeoutMs);
  if (ONCLICKA_CONFIG.enabled && ONCLICKA_CONFIG.spotId) {
   ensureSdkScriptLoaded(ONCLICKA_CONFIG.scriptUrl, "#onclicka-tma-sdk",
 ONCLICKA_CONFIG.waitTimeoutMs).then(() => {
+   if (typeof window.show === "function") { onclickaShowFn = window.show; return; }
    waitForGlobalFn(ONCLICKA_CONFIG.initFn,
 ONCLICKA_CONFIG.waitTimeoutMs).then((initFn) => {
     if (typeof initFn === "function") {
-     Promise.resolve(initFn({ id: Number(ONCLICKA_CONFIG.spotId), spotId:
-ONCLICKA_CONFIG.spotId }))
+     Promise.resolve(initFn({ id: Number(ONCLICKA_CONFIG.spotId) }))
       .then((showFn) => {
        if (typeof showFn === "function") onclickaShowFn = showFn;
       })
