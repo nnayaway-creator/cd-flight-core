@@ -17,6 +17,13 @@ const VAULT_ADMIN_SECRET = (Deno.env.get("VAULT_ADMIN_SECRET") || "").trim();
 const MONETAG_POSTBACK_SECRET = Deno.env.get("MONETAG_POSTBACK_SECRET") || "";
 const AD_POSTBACK_SECRET = Deno.env.get("AD_POSTBACK_SECRET") || MONETAG_POSTBACK_SECRET;
 
+// ONE pay rule for EVERY network (GigaPub, OnClickA, Monetag): each finished rewarded ad is worth
+// AD_ECPM_USD / 1000 dollars, split 70% player / 30% house by the database function.
+// AD_ECPM_USD = what 1,000 ads pay you (default 1.00 = $0.001 per ad). Change it in Deno any time.
+const AD_ECPM_USD = Number(Deno.env.get("AD_ECPM_USD") || 1) > 0 ? Number(Deno.env.get("AD_ECPM_USD") || 1) : 1;
+const AD_RATE_USD = Number((AD_ECPM_USD / 1000).toFixed(8));
+const MIN_CREDIT_GAP_MS = 25000; // minimum time between two credited ads for one pilot (anti-abuse)
+const MAX_CREDITED_ADS_PER_DAY = Number(Deno.env.get("MAX_CREDITED_ADS_PER_DAY") || 40);
 const DAILY_POOL_TICKET_CAP = 5;
 const MIN_WITHDRAWAL_USD = 1.0;
 const INITDATA_MAX_AGE_SEC = 24 * 60 * 60;
@@ -622,7 +629,8 @@ async function creditValuedAd(ymid: string, network: string, price: number) {
   return { ok: true, result: data };
 }
 
-// Network -> server postback (Monetag etc). THE ONLY place money is created.
+// Optional network postback. Same rule as everything else: a "valued" postback credits the SAME fixed rate.
+// Idempotent on ymid, so it can never double-pay an ad that verify-view already credited.
 async function handleAdPostback(req: Request) {
   const query = new URL(req.url).searchParams;
   const body: Record<string, unknown> = req.method === "POST" ? await req.json().catch(() => ({})) : {};
@@ -633,15 +641,11 @@ async function handleAdPostback(req: Request) {
   const ymid = String(query.get("ymid") || body.ymid || query.get("click_id") || body.click_id || "").trim();
   if (!ymid) return jsonResponse({ success: false, error: "Missing ymid in postback." }, 400);
   const network = normalizeAdNetwork(query.get("network") || body.network || body.ad_network || "MONETAG");
-  const rewardEventType = String(query.get("reward_event_type") || body.reward_event_type || body.status || "")
-    .trim().toLowerCase();
-  const price = Number(query.get("estimated_price") ?? body.estimated_price ?? query.get("payout") ?? body.payout ?? 0);
-  const estimated = Number.isFinite(price) && price > 0 ? price : 0;
-
-  if (rewardEventType !== "valued" || estimated <= 0) {
-    return jsonResponse({ success: true, verified: false, credited: false, ymid, message: "Recorded without credit (not valued / zero price)." });
+  const rewardEventType = String(query.get("reward_event_type") || body.reward_event_type || body.status || "").trim().toLowerCase();
+  if (rewardEventType !== "valued") {
+    return jsonResponse({ success: true, verified: false, credited: false, ymid, message: "Recorded without credit (not valued)." });
   }
-  const res = await creditValuedAd(ymid, network, estimated);
+  const res = await creditValuedAd(ymid, network, AD_RATE_USD);
   if (!res.ok) {
     console.error("[CD] postback credit failed:", ymid, res.error);
     return jsonResponse({ success: false, verified: true, credited: false, ymid, error: res.error }, 500);
@@ -649,7 +653,7 @@ async function handleAdPostback(req: Request) {
   return jsonResponse({ success: true, verified: true, credited: true, ymid, ad_network: network });
 }
 
-// Client asks "was my ad credited?" - it can NOT create credit by itself any more.
+// The app calls this when ANY network reports a finished ad. Same rule for all networks.
 async function handleVerifyAdView(req: Request) {
   const payload = await req.json().catch(() => ({}));
   const { pilot } = await authPilot(req, payload);
@@ -660,25 +664,40 @@ async function handleVerifyAdView(req: Request) {
   if (parsed.telegramId !== Number(pilot.telegram_id)) {
     return jsonResponse({ success: false, verified: false, credited: false, error: "Event does not belong to this pilot." }, 403);
   }
-  // postbacks usually arrive a few seconds after the ad ends; client aborts at 5.5s, so wait at most ~4.5s
-  for (let i = 0; i < 9; i++) {
-    const { data: ev } = await supabase.from("processed_ad_events").select("*").eq("event_id", eventId).maybeSingle();
-    if (ev) {
-      const { data: fresh } = await supabase.from("leaderboard").select("*").eq("user_id", pilot.user_id).maybeSingle();
-      const gross = Number(ev.gross_revenue_usd || 0);
-      return jsonResponse({
-        success: true, verified: true, credited: gross > 0, event_id: eventId,
-        ad_network: ev.ad_network, community_share: Number((gross * 0.7).toFixed(8)),
-        house_share: Number((gross * 0.3).toFixed(8)),
-        ...pilotView(fresh || pilot),
-      });
-    }
-    await sleep(500);
+  const network = normalizeAdNetwork(payload.ad_network);
+  const gross = AD_RATE_USD;
+  const reply = async (credited: boolean, extra: Record<string, unknown> = {}) => {
+    const { data: fresh } = await supabase!.from("leaderboard").select("*").eq("user_id", pilot.user_id).maybeSingle();
+    return jsonResponse({
+      success: true, verified: true, credited, event_id: eventId, ad_network: network,
+      community_share: Number((gross * 0.7).toFixed(8)), house_share: Number((gross * 0.3).toFixed(8)),
+      ...pilotView(fresh || pilot), ...extra,
+    });
+  };
+
+  // already credited (by an earlier call or by the network postback)? just report it
+  const { data: already } = await supabase.from("processed_ad_events").select("event_id").eq("event_id", eventId).maybeSingle();
+  if (already) return await reply(true, { duplicate: true });
+
+  // anti-abuse limits (same for every network)
+  const { data: last } = await supabase.from("processed_ad_events").select("created_at")
+    .eq("user_id", pilot.user_id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (last && Date.now() - new Date(last.created_at).getTime() < MIN_CREDIT_GAP_MS) {
+    return jsonResponse({ success: false, verified: false, credited: false, error: "Too many ads too quickly. Zero credit applied." }, 429);
   }
-  return jsonResponse(
-    { success: false, verified: false, credited: false, pending: true, error: "Ad not confirmed by the ad network yet. Zero credit applied." },
-    202,
-  );
+  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const { count } = await supabase.from("processed_ad_events").select("*", { count: "exact", head: true })
+    .eq("user_id", pilot.user_id).gte("created_at", since);
+  if ((count || 0) >= MAX_CREDITED_ADS_PER_DAY) {
+    return jsonResponse({ success: false, verified: true, credited: false, error: "Daily ad credit limit reached." }, 429);
+  }
+
+  const res = await creditValuedAd(eventId, network, gross);
+  if (!res.ok) {
+    console.error("[CD] credit failed:", eventId, res.error);
+    return jsonResponse({ success: false, verified: false, credited: false, error: res.error || "Credit failed." }, 500);
+  }
+  return await reply(true);
 }
 
 async function handleBindStarknetWallet(req: Request) {
