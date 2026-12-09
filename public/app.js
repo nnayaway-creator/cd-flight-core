@@ -649,6 +649,58 @@ function getBasePlayerHpForStage(stageNum) {
 function getMaxPlayerHp(stageNum, hullLevel = 1) {
  return getBasePlayerHpForStage(stageNum) + Math.max(0, hullLevel - 1) * 25;
 }
+function getTelegramInitDataString() {
+ try {
+  const tg = window.Telegram?.WebApp;
+  if (tg?.initData) {
+   try { sessionStorage.setItem("cd_tg_initdata", tg.initData); } catch (_) {}
+   return tg.initData;
+  }
+  const hash = String(window.location.hash || "").replace(/^#/, "");
+  if (hash) {
+   const fromHash = new URLSearchParams(hash).get("tgWebAppData");
+   if (fromHash) {
+    try { sessionStorage.setItem("cd_tg_initdata", fromHash); } catch (_) {}
+    return fromHash;
+   }
+  }
+  const sdkSaved = sessionStorage.getItem("__telegram__initParams");
+  if (sdkSaved) {
+   const parsed = JSON.parse(sdkSaved);
+   if (parsed?.tgWebAppData) return String(parsed.tgWebAppData);
+  }
+  return sessionStorage.getItem("cd_tg_initdata") || "";
+ } catch (_) {
+  return "";
+ }
+}
+function waitForTelegramInitData(maxMs = 3000) {
+ return new Promise((resolve) => {
+  const started = Date.now();
+  const tick = () => {
+   if (getTelegramInitDataString()) return resolve(true);
+   if (Date.now() - started >= maxMs) return resolve(false);
+   setTimeout(tick, 200);
+  };
+  tick();
+ });
+}
+async function refreshDiagLine() {
+ const el = document.getElementById("cd-diag-line");
+ if (!el) return;
+ const dataLen = getTelegramInitDataString().length;
+ let server = "offline";
+ try {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6000);
+  const r = await fetch(`${BACKEND_EDGE_URL}/`, { signal: controller.signal });
+  clearTimeout(timer);
+  server = r.ok ? "online" : `error ${r.status}`;
+ } catch (_) {
+  server = "offline";
+ }
+ el.innerText = `Telegram: ${window.Telegram?.WebApp ? "ok" : "missing"} | Login data: ${dataLen ? "yes" : "none"} | Server: ${server}`;
+}
 function getTelegramWebAppUser() {
  const tg = window.Telegram?.WebApp;
  if (tg && typeof tg.ready === "function" && !tg._cdReadyCalled) {
@@ -661,7 +713,7 @@ function getTelegramWebAppUser() {
  if (tg?.initDataUnsafe?.user?.id) {
   return tg.initDataUnsafe.user;
  }
- const rawInit = tg?.initData || "";
+ const rawInit = getTelegramInitDataString();
  if (rawInit) {
   try {
    const params = new URLSearchParams(rawInit);
@@ -676,7 +728,7 @@ function syncTelegramPilotWelcome() {
  if (!tgUser?.id) {
   console.warn("[CD Debug] No Telegram user in WebApp context", {
    hasWebApp: Boolean(window.Telegram?.WebApp),
-   hasInitData: Boolean(window.Telegram?.WebApp?.initData),
+   hasInitData: Boolean(getTelegramInitDataString()),
    unsafeUserId: window.Telegram?.WebApp?.initDataUnsafe?.user?.id || null,
   });
  }
@@ -1156,7 +1208,7 @@ SUPABASE_ANON_KEY) || null;
       headers: {
        "Content-Type": "application/json",
        "X-Client-Timestamp": String(Date.now()),
-       "X-Telegram-Init-Data": window.Telegram?.WebApp?.initData || "",
+       "X-Telegram-Init-Data": getTelegramInitDataString(),
       },
       body: JSON.stringify(payload),
       signal: controller.signal,
@@ -1223,7 +1275,7 @@ this.user.dailyAdViews);
     headers: {
      "Content-Type": "application/json",
      "X-Client-Timestamp": String(Date.now()),
-     "X-Telegram-Init-Data": window.Telegram?.WebApp?.initData || "",
+     "X-Telegram-Init-Data": getTelegramInitDataString(),
     },
     body: JSON.stringify({ user_id: pilotId, starknet_address: cleanAddr }),
    });
@@ -1252,7 +1304,7 @@ this.user.dailyAdViews);
    headers: {
     "Content-Type": "application/json",
     "X-Client-Timestamp": String(Date.now()),
-    "X-Telegram-Init-Data": window.Telegram?.WebApp?.initData || "",
+    "X-Telegram-Init-Data": getTelegramInitDataString(),
    },
    body: JSON.stringify({
     user_id: this.user.id,
@@ -2279,7 +2331,7 @@ walletAddr);
  }
 }
 async function executeTelegramSilentAuthentication() {
- const initData = window.Telegram?.WebApp?.initData || "";
+ const initData = getTelegramInitDataString();
  syncTelegramPilotWelcome();
  if (!initData) return;
  try {
@@ -2346,8 +2398,11 @@ window.CDEngine.user.dailyAdViews);
  }
 }
 const syncBackendPilotSession = async () => {
+ await waitForTelegramInitData(3000);
+ ensurePilotSessionId();
  await executeTelegramSilentAuthentication();
- if (window.Telegram?.WebApp?.initData && !window.CDEngine?.user?.synced) {
+ refreshDiagLine();
+ if (getTelegramInitDataString() && !window.CDEngine?.user?.synced) {
   await new Promise((r) => setTimeout(r, 1500));
   await executeTelegramSilentAuthentication();
  }
