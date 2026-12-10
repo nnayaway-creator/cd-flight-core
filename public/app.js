@@ -693,9 +693,10 @@ async function refreshDiagLine() {
  try {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 6000);
-  const r = await fetch(`${BACKEND_EDGE_URL}/`, { signal: controller.signal });
+  const r = await fetch(`${BACKEND_EDGE_URL}/api/v1/meta/location-data?country=NG`, { signal: controller.signal });
   clearTimeout(timer);
-  server = r.ok ? "online" : `error ${r.status}`;
+  const j = await r.json().catch(() => null);
+  server = r.ok && j && j.success ? "online" : j ? `error ${r.status}` : "wrong server (not the game API)";
  } catch (_) {
   server = "offline";
  }
