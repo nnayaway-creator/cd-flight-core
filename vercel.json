@@ -91,7 +91,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!sw\\.js|manifest\\.json|Style\\.css|style\\.css|app\\.js|Hustle-Control-Vault-9284\\.html|icon-.*\\.png).*)",
+      "source": "/((?!api/|sw\\.js|manifest\\.json|Style\\.css|style\\.css|app\\.js|Hustle-Control-Vault-9284\\.html|icon-.*\\.png).*)",
       "destination": "/index.html"
     }
   ]
