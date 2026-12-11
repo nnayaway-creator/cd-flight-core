@@ -70,6 +70,10 @@ self.addEventListener("fetch", (event) => {
     );
     return;
   }
+  // NEW (v5): the website's own /api calls always go straight to the server.
+  if (url.pathname.startsWith("/api/")) {
+    return;
+  }
   if (url.origin === self.location.origin) {
     event.respondWith(
       fetch(event.request)
