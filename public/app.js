@@ -7,7 +7,32 @@ CD FLIGHT CORE - TELEGRAM MINI APP & STARKNET MAINNET (SN_MAIN) ENGINE * 300 Sta
 * Straight 70% User/Community / 30% House Engagement Reward Pool
 * Strict Zero-Credit Rule & Neutral Failure Message ("No reward was given.")
 */
-const BACKEND_EDGE_URL = "https://cd-flight-core.nnayaway-creator.deno.net";
+const BACKEND_LEGACY_URL = "https://cd-flight-core.nnayaway-creator.deno.net";
+// The game talks to the backend that really answers: first this website's own /api (Vercel), else the Deno address.
+let BACKEND_EDGE_URL = BACKEND_LEGACY_URL;
+let BACKEND_SOURCE = "deno";
+async function pickBackendUrl() {
+ const candidates = [
+  { url: window.location.origin, source: "this site" },
+  { url: BACKEND_LEGACY_URL, source: "deno" },
+ ];
+ for (const c of candidates) {
+  try {
+   const controller = new AbortController();
+   const timer = setTimeout(() => controller.abort(), 6000);
+   const r = await fetch(`${c.url}/api/v1/meta/location-data?country=NG`, { signal: controller.signal, cache: "no-store" });
+   clearTimeout(timer);
+   const j = await r.json().catch(() => null);
+   if (r.ok && j && j.success && j.countryCode) {
+    BACKEND_EDGE_URL = c.url;
+    BACKEND_SOURCE = c.source;
+    if (window.CDEngine) window.CDEngine.backendUrl = c.url;
+    return true;
+   }
+  } catch (_) {}
+ }
+ return false;
+}
 const SUPABASE_URL = "https://uywlwejnkjurmwlmlkbm.supabase.co";
 const SUPABASE_ANON_KEY =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV5d2x3ZWpua2p1cm13bG1sa2JtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI3NTcxMTEsImV4cCI6MjEwODMzMzExMX0.vDNLM-MufxaMBnd7-XwmDmlV27OSBj4tdGffEU7AzZI";
@@ -693,10 +718,10 @@ async function refreshDiagLine() {
  try {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 6000);
-  const r = await fetch(`${BACKEND_EDGE_URL}/api/v1/meta/location-data?country=NG`, { signal: controller.signal });
+  const r = await fetch(`${BACKEND_EDGE_URL}/api/v1/meta/location-data?country=NG`, { signal: controller.signal, cache: "no-store" });
   clearTimeout(timer);
   const j = await r.json().catch(() => null);
-  server = r.ok && j && j.success ? "online" : j ? `error ${r.status}` : "wrong server (not the game API)";
+  server = r.ok && j && j.success ? `online (${BACKEND_SOURCE})` : j ? `error ${r.status}` : "wrong server (not the game API)";
  } catch (_) {
   server = "offline";
  }
@@ -2399,6 +2424,7 @@ window.CDEngine.user.dailyAdViews);
  }
 }
 const syncBackendPilotSession = async () => {
+ await pickBackendUrl();
  await waitForTelegramInitData(3000);
  ensurePilotSessionId();
  await executeTelegramSilentAuthentication();
