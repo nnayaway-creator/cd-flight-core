@@ -12,7 +12,7 @@ const STARKNET_RPC_URL =
   Deno.env.get("STARKNET_RPC_URL") || "https://starknet-mainnet.public.blastapi.io/rpc/v0_7";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
-const TELEGRAM_BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
+const TELEGRAM_BOT_TOKEN = (Deno.env.get("TELEGRAM_BOT_TOKEN") || "").trim();
 const VAULT_ADMIN_SECRET = (Deno.env.get("VAULT_ADMIN_SECRET") || "").trim();
 const MONETAG_POSTBACK_SECRET = Deno.env.get("MONETAG_POSTBACK_SECRET") || "";
 const AD_POSTBACK_SECRET = Deno.env.get("AD_POSTBACK_SECRET") || MONETAG_POSTBACK_SECRET;
@@ -415,9 +415,11 @@ MX: {
 };
 
 // ---------- Supabase (service role, server only) ----------
+// Optional: if Supabase's old service key stops working, add your project's secret key as a secret named DB_SERVICE_KEY.
+const DB_KEY = (Deno.env.get("DB_SERVICE_KEY") || "").trim() || SUPABASE_SERVICE_ROLE_KEY;
 const supabase =
-  SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY
-    ? createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } })
+  SUPABASE_URL && DB_KEY
+    ? createClient(SUPABASE_URL, DB_KEY, { auth: { persistSession: false } })
     : null;
 
 // ---------- helpers ----------
@@ -484,12 +486,13 @@ async function hmac(key: ArrayBuffer | Uint8Array, data: string) {
   const k = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(data));
 }
-async function verifyTelegramInitData(initData: string) {
-  if (!initData || !TELEGRAM_BOT_TOKEN) return null; // never trust unsigned data
+async function verifyTelegramInitDataDetailed(initData: string): Promise<{ user: any | null; reason: string }> {
+  if (!initData) return { user: null, reason: "no_login_data_sent" };
+  if (!TELEGRAM_BOT_TOKEN) return { user: null, reason: "TELEGRAM_BOT_TOKEN_not_set" };
   try {
     const params = new URLSearchParams(initData);
     const hash = params.get("hash");
-    if (!hash) return null;
+    if (!hash) return { user: null, reason: "no_hash_in_login_data" };
     params.delete("hash");
     const checkString = Array.from(params.entries())
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
@@ -498,24 +501,30 @@ async function verifyTelegramInitData(initData: string) {
     const secretKey = await hmac(new TextEncoder().encode("WebAppData"), TELEGRAM_BOT_TOKEN);
     const sig = await hmac(secretKey, checkString);
     const expected = Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, "0")).join("");
-    if (!safeEqual(expected, hash.toLowerCase())) return null;
+    if (!safeEqual(expected, hash.toLowerCase())) return { user: null, reason: "bad_signature_wrong_bot_token" };
     const authDate = Number(params.get("auth_date") || 0);
-    if (!authDate || Date.now() / 1000 - authDate > INITDATA_MAX_AGE_SEC) return null;
+    if (!authDate || Date.now() / 1000 - authDate > INITDATA_MAX_AGE_SEC) return { user: null, reason: "login_expired_reopen_game" };
     const rawUser = params.get("user");
     const user = rawUser ? JSON.parse(rawUser) : null;
-    return user?.id ? user : null;
+    return user?.id ? { user, reason: "ok" } : { user: null, reason: "no_user_in_login_data" };
   } catch {
-    return null;
+    return { user: null, reason: "login_check_crashed" };
   }
+}
+async function verifyTelegramInitData(initData: string) {
+  return (await verifyTelegramInitDataDetailed(initData)).user;
 }
 
 type Pilot = Record<string, any>;
 
 // Find or create the leaderboard row for a verified Telegram user (unique by telegram_id).
+let lastPilotError = "";
 async function getOrCreatePilot(tgUser: any, extra: Record<string, unknown> = {}): Promise<Pilot | null> {
+  lastPilotError = "";
   if (!supabase || !tgUser?.id) return null;
   const telegramId = Number(tgUser.id);
-  const { data: found } = await supabase.from("leaderboard").select("*").eq("telegram_id", telegramId).maybeSingle();
+  const { data: found, error: findErr } = await supabase.from("leaderboard").select("*").eq("telegram_id", telegramId).maybeSingle();
+  if (findErr) lastPilotError = findErr.message;
   const username = tgUser.username
     ? `@${tgUser.username}`
     : [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ").trim() || `Pilot_${telegramId}`;
@@ -523,7 +532,8 @@ async function getOrCreatePilot(tgUser: any, extra: Record<string, unknown> = {}
     const patch: Record<string, unknown> = { ...extra, updated_at: new Date().toISOString() };
     const stored = `${username}#${telegramId}`.slice(0, 80);
     if (found.username !== stored) patch.username = stored;
-    await supabase.from("leaderboard").update(patch).eq("user_id", found.user_id);
+    const upd = await supabase.from("leaderboard").update(patch).eq("user_id", found.user_id);
+    if (upd.error) { lastPilotError = upd.error.message; console.error("[CD] leaderboard update failed:", upd.error.message); }
     return { ...found, ...patch };
   }
   const row = {
@@ -537,14 +547,22 @@ async function getOrCreatePilot(tgUser: any, extra: Record<string, unknown> = {}
   if (inserted) return inserted;
   // race: another request created it first
   const { data: again } = await supabase.from("leaderboard").select("*").eq("telegram_id", telegramId).maybeSingle();
-  if (!again) console.error("[CD] leaderboard insert failed:", error?.message);
+  if (!again) { lastPilotError = error?.message || lastPilotError || "unknown"; console.error("[CD] leaderboard insert failed:", lastPilotError); }
   return again || null;
 }
 async function authPilot(req: Request, body: Record<string, unknown> = {}) {
   const initData = String(body.initData || "") || String(req.headers.get("X-Telegram-Init-Data") || "");
-  const tgUser = await verifyTelegramInitData(initData);
-  if (!tgUser) return { tgUser: null, pilot: null };
-  return { tgUser, pilot: await getOrCreatePilot(tgUser) };
+  const { user: tgUser, reason } = await verifyTelegramInitDataDetailed(initData);
+  if (!tgUser) return { tgUser: null, pilot: null, reason };
+  const pilot = await getOrCreatePilot(tgUser);
+  if (!pilot) return { tgUser, pilot: null, reason: ("database: " + lastPilotError).slice(0, 80) };
+  return { tgUser, pilot, reason: "ok" };
+}
+async function ticketCounts(userId: string) {
+  if (!supabase) return {};
+  const reg = await supabase.from("regional_voucher_tickets").select("*", { count: "exact", head: true }).eq("user_id", userId).eq("status", "ACTIVE");
+  const nat = await supabase.from("weekly_voucher_tickets").select("*", { count: "exact", head: true }).eq("user_id", userId).eq("status", "ACTIVE");
+  return { regional_tickets_held: reg.count || 0, national_tickets_held: nat.count || 0 };
 }
 function pilotView(p: Pilot) {
   return {
@@ -564,12 +582,9 @@ async function handleLocationMeta(req: Request) {
 async function handleTelegramSync(req: Request) {
   const body = await req.json().catch(() => ({}));
   const initData = String(body.initData || "") || String(req.headers.get("X-Telegram-Init-Data") || "");
-  const tgUser = await verifyTelegramInitData(initData);
+  const { user: tgUser, reason: loginReason } = await verifyTelegramInitDataDetailed(initData);
   if (!tgUser) {
-    return jsonResponse(
-      { success: false, error: TELEGRAM_BOT_TOKEN ? "Invalid or expired Telegram initData." : "TELEGRAM_BOT_TOKEN is not set on the server." },
-      401,
-    );
+    return jsonResponse({ success: false, error: `Telegram login required [${loginReason}]` }, 401);
   }
   const cc = String(body.country_code || "").toUpperCase();
   const sc = String(body.state_code || "").toUpperCase();
@@ -585,8 +600,8 @@ async function handleTelegramSync(req: Request) {
     }
   }
   const pilot = await getOrCreatePilot(tgUser, extra);
-  if (!pilot) return jsonResponse({ success: false, error: "Could not load pilot profile (database)." }, 500);
-  const v = pilotView(pilot);
+  if (!pilot) return jsonResponse({ success: false, error: `Could not load pilot profile [database: ${lastPilotError}]`.slice(0, 160) }, 500);
+  const v = { ...pilotView(pilot), ...(await ticketCounts(pilot.user_id)) };
   return jsonResponse({
     success: true,
     user_id: `tg_${tgUser.id}`, // client keeps using the tg_ id inside ymid
@@ -656,8 +671,8 @@ async function handleAdPostback(req: Request) {
 // The app calls this when ANY network reports a finished ad. Same rule for all networks.
 async function handleVerifyAdView(req: Request) {
   const payload = await req.json().catch(() => ({}));
-  const { pilot } = await authPilot(req, payload);
-  if (!pilot || !supabase) return jsonResponse({ success: false, verified: false, credited: false, error: "Telegram login required." }, 401);
+  const { pilot, reason } = await authPilot(req, payload);
+  if (!pilot || !supabase) return jsonResponse({ success: false, verified: false, credited: false, error: `Telegram login required [${reason}]` }, 401);
   const eventId = String(payload.event_id || payload.ymid || "").trim();
   if (!eventId) return jsonResponse({ success: false, verified: false, credited: false, error: "Missing event_id / ymid." }, 400);
   const parsed = parseAdEventId(eventId);
@@ -671,7 +686,7 @@ async function handleVerifyAdView(req: Request) {
     return jsonResponse({
       success: true, verified: true, credited, event_id: eventId, ad_network: network,
       community_share: Number((gross * 0.7).toFixed(8)), house_share: Number((gross * 0.3).toFixed(8)),
-      ...pilotView(fresh || pilot), ...extra,
+      ...pilotView(fresh || pilot), ...(await ticketCounts(pilot.user_id)), ...extra,
     });
   };
 
@@ -702,8 +717,8 @@ async function handleVerifyAdView(req: Request) {
 
 async function handleBindStarknetWallet(req: Request) {
   const body = await req.json().catch(() => ({}));
-  const { pilot } = await authPilot(req, body);
-  if (!pilot || !supabase) return jsonResponse({ success: false, error: "Telegram login required." }, 401);
+  const { pilot, reason } = await authPilot(req, body);
+  if (!pilot || !supabase) return jsonResponse({ success: false, error: `Telegram login required [${reason}]` }, 401);
   const addr = String(body.starknet_address || "").trim().toLowerCase();
   if (!isValidStarknetAddress(addr)) {
     return jsonResponse({ success: false, error: "Invalid Starknet Mainnet address. Expected 0x followed by 50-64 hex chars." }, 400);
@@ -715,8 +730,8 @@ async function handleBindStarknetWallet(req: Request) {
 
 async function handleFinanceWithdraw(req: Request) {
   const body = await req.json().catch(() => ({}));
-  const { pilot } = await authPilot(req, body);
-  if (!pilot || !supabase) return jsonResponse({ success: false, error: "Telegram login required." }, 401);
+  const { pilot, reason } = await authPilot(req, body);
+  if (!pilot || !supabase) return jsonResponse({ success: false, error: `Telegram login required [${reason}]` }, 401);
   const amount = Number(body.amount || 0);
   const tokenSymbol = body.tokenSymbol === "STRK" ? "STRK" : "USDC";
   const walletAddr = String(body.starknet_address || "").trim().toLowerCase();
@@ -797,6 +812,34 @@ async function handleExecuteDraw(req: Request) {
   return jsonResponse({ success: true, result: data });
 }
 
+async function handleHealth(_req: Request) {
+  const out: Record<string, unknown> = {
+    success: true,
+    telegram_token_set: Boolean(TELEGRAM_BOT_TOKEN),
+    telegram_token_looks_valid: /^\d{6,12}:[A-Za-z0-9_-]{30,}$/.test(TELEGRAM_BOT_TOKEN),
+    telegram_bot_id: TELEGRAM_BOT_TOKEN.split(":")[0] || null,
+    telegram_token_length: TELEGRAM_BOT_TOKEN.length,
+    vault_secret_set: Boolean(VAULT_ADMIN_SECRET),
+    database_url_set: Boolean(SUPABASE_URL),
+    database_key_set: Boolean(DB_KEY),
+    ad_rate_usd_per_ad: AD_RATE_USD,
+  };
+  if (!supabase) {
+    out.database_ok = false;
+    out.database_error = "no database client (SUPABASE_URL or key missing)";
+    return jsonResponse(out);
+  }
+  const lb = await supabase.from("leaderboard").select("*", { count: "exact", head: true });
+  out.database_ok = !lb.error;
+  out.database_error = lb.error ? lb.error.message : null;
+  out.leaderboard_rows = lb.count ?? null;
+  const tr = await supabase.from("leaderboard").select("user_id").eq("user_id", "00000000-0000-0000-0000-000000000000").maybeSingle();
+  out.treasury_row_exists = Boolean(tr.data);
+  const ev = await supabase.from("processed_ad_events").select("*", { count: "exact", head: true });
+  out.credited_ad_events = ev.count ?? null;
+  return jsonResponse(out);
+}
+
 async function handleCronTick(req: Request) {
   const url = new URL(req.url);
   const provided = String(req.headers.get("X-Cron-Secret") || url.searchParams.get("secret") || "").trim();
@@ -823,6 +866,7 @@ Deno.serve(async (req: Request) => {
     if (path === "/api/v1/admin/grant-kpis" && m === "POST") return await handleGrantKpis(req);
     if (path === "/api/v1/admin/audit" && m === "POST") return await handleAdminAudit(req);
     if (path === "/api/v1/cron/execute-draw" && m === "POST") return await handleExecuteDraw(req);
+    if (path === "/api/v1/health" && m === "GET") return await handleHealth(req);
     if (path === "/api/v1/cron/tick" && (m === "GET" || m === "POST")) return await handleCronTick(req);
     return jsonResponse({ service: "CD Flight Core Edge API", network: "SN_MAIN", status: "ok", timestamp: new Date().toISOString() });
   } catch (err) {
