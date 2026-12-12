@@ -544,7 +544,7 @@ const BASE_30_BOSS_PROFILES = [
 ];
 function formatDebugTag(err, fallback = "caught_error") {
  const raw = err?.message || err?.code || err || fallback;
- return String(raw).replace(/\s+/g, "_").slice(0, 40);
+ return String(raw).replace(/\s+/g, "_").slice(0, 90);
 }
 function darkenRgbString(rgbArr, cycleIndex) {
  const shadeFactor = Math.max(0.45, 1 - Math.min(cycleIndex, 9) * 0.055);
@@ -741,6 +741,7 @@ async function refreshDiagLine() {
   server = "offline";
  }
  el.innerText = `Telegram: ${window.Telegram?.WebApp ? "ok" : "missing"} | Login data: ${dataLen ? "yes" : "none"} | Server: ${server}`
+  + `\nLogin check: ${window.CD_LOGIN_NOTE || (dataLen ? "not finished" : "no login data from Telegram")}`
   + (server.startsWith("online") || !BACKEND_NOTES.length ? "" : `\n${BACKEND_NOTES.join(" | ")}`);
 }
 function getTelegramWebAppUser() {
@@ -2402,6 +2403,7 @@ async function executeTelegramSilentAuthentication() {
   });
   clearTimeout(timer);
   const data = await resp.json();
+  window.CD_LOGIN_NOTE = resp.ok && data.success ? "verified" : String(data.error || `HTTP ${resp.status}`).slice(0, 110);
   if (resp.ok && data.success) {
    window.CDEngine.user.id = data.user_id || ensurePilotSessionId();
    window.CDEngine.user.synced = true;
