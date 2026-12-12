@@ -113,7 +113,21 @@ text-gray-500 uppercase">
   </div>
  </div>
  <script>
-  const BACKEND_EDGE_URL = "https://cd-flight-core.nnayaway-creator.deno.net";
+  const BACKEND_SUPABASE_URL = "https://uywlwejnkjurmwlmlkbm.supabase.co/functions/v1/smooth-task";
+ const BACKEND_DENO_URL = "https://cd-flight-core.nnayaway-creator.deno.net";
+ // Order tried: Deno first, Supabase is the fallback.  Supabase first?  ["supabase", "deno"].
+ const BACKEND_PRIORITY = ["deno", "supabase"];
+ const BACKEND_URL_BY_NAME = { supabase: BACKEND_SUPABASE_URL, deno: BACKEND_DENO_URL };
+ let BACKEND_EDGE_URL = BACKEND_URL_BY_NAME[BACKEND_PRIORITY[0]] || BACKEND_SUPABASE_URL;
+ async function pickVaultBackend() {
+  for (const base of BACKEND_PRIORITY.map((n) => BACKEND_URL_BY_NAME[n]).filter(Boolean)) {
+   try {
+    const r = await fetch(`${base}/api/v1/meta/location-data?country=NG`, { cache: "no-store" });
+    const j = await r.json().catch(() => null);
+    if (r.ok && j && j.success && j.countryCode) { BACKEND_EDGE_URL = base; return; }
+   } catch (_) {}
+  }
+ }
   const _sbUrl = "https://uywlwejnkjurmwlmlkbm.supabase.co";
   const _sbAnonKey =
    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV5d2x3ZWpua2p1cm13bG1sa2JtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI3NTcxMTEsImV4cCI6MjEwODMzMzExMX0.vDNLM-MufxaMBnd7-XwmDmlV27OSBj4tdGffEU7AzZI";
@@ -126,6 +140,7 @@ text-gray-500 uppercase">
     return;
    }
    try {
+    await pickVaultBackend();
     const response = await fetch(`${BACKEND_EDGE_URL}/api/v1/admin/verify-vault`, {
      method: "POST",
      headers: {
