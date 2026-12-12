@@ -7,29 +7,44 @@ CD FLIGHT CORE - TELEGRAM MINI APP & STARKNET MAINNET (SN_MAIN) ENGINE * 300 Sta
 * Straight 70% User/Community / 30% House Engagement Reward Pool
 * Strict Zero-Credit Rule & Neutral Failure Message ("No reward was given.")
 */
-const BACKEND_LEGACY_URL = "https://cd-flight-core.nnayaway-creator.deno.net";
-// The game talks to the backend that really answers: first this website's own /api (Vercel), else the Deno address.
-let BACKEND_EDGE_URL = BACKEND_LEGACY_URL;
-let BACKEND_SOURCE = "deno";
+const BACKEND_SUPABASE_URL = "https://uywlwejnkjurmwlmlkbm.supabase.co/functions/v1/smooth-task";
+const BACKEND_DENO_URL = "https://cd-flight-core.nnayaway-creator.deno.net";
+// The order the game tries to reach the money program. The first one that answers is used.
+// Now: Deno first, Supabase is the fallback if Deno does not answer.
+// Supabase first?  Change to:  ["supabase", "deno"]      Supabase only?  Change to:  ["supabase"]
+const BACKEND_PRIORITY = ["deno", "supabase"];
+const BACKEND_URL_BY_NAME = { supabase: BACKEND_SUPABASE_URL, deno: BACKEND_DENO_URL };
+// The game talks to the money program (Supabase Edge Function "smooth-task", or Deno if you choose it below).
+let BACKEND_EDGE_URL = BACKEND_URL_BY_NAME[BACKEND_PRIORITY[0]] || BACKEND_SUPABASE_URL;
+let BACKEND_SOURCE = BACKEND_PRIORITY[0] || "supabase";
+let BACKEND_NOTES = [];
 async function pickBackendUrl() {
- const candidates = [
-  { url: window.location.origin, source: "this site" },
-  { url: BACKEND_LEGACY_URL, source: "deno" },
- ];
+ BACKEND_NOTES = [];
+ const candidates = BACKEND_PRIORITY.filter((n) => BACKEND_URL_BY_NAME[n]).map((n) => ({ url: BACKEND_URL_BY_NAME[n], source: n }));
  for (const c of candidates) {
   try {
    const controller = new AbortController();
    const timer = setTimeout(() => controller.abort(), 6000);
    const r = await fetch(`${c.url}/api/v1/meta/location-data?country=NG`, { signal: controller.signal, cache: "no-store" });
    clearTimeout(timer);
-   const j = await r.json().catch(() => null);
+   const text = await r.text();
+   let j = null;
+   try { j = JSON.parse(text); } catch (_) {}
    if (r.ok && j && j.success && j.countryCode) {
     BACKEND_EDGE_URL = c.url;
     BACKEND_SOURCE = c.source;
+    BACKEND_NOTES.push(`${c.source}: working`);
     if (window.CDEngine) window.CDEngine.backendUrl = c.url;
     return true;
    }
-  } catch (_) {}
+   if (j) {
+    BACKEND_NOTES.push(`${c.source}: answered ${r.status} ${String(j.error || "").slice(0, 40)}`);
+   } else {
+    BACKEND_NOTES.push(`${c.source}: HTTP ${r.status} ${/<html|<!doctype/i.test(text) ? "web page, not the API" : "not the API"}`);
+   }
+  } catch (_) {
+   BACKEND_NOTES.push(`${c.source}: blocked or unreachable`);
+  }
  }
  return false;
 }
@@ -53,7 +68,7 @@ const GIGAPUB_CONFIG = {
  scriptUrl: "https://ad.gigapub.tech/script?id=9489",
  sdkFn: "showGiga",
  waitTimeoutMs: 6000,
- adTimeoutMs: 15000,
+ adTimeoutMs: 45000,
 };
 const ONCLICKA_CONFIG = {
  enabled: true,
@@ -61,7 +76,7 @@ const ONCLICKA_CONFIG = {
  scriptUrl: "https://js.onclckvd.com/in-stream-ad-admanager/tma.js",
  initFn: "initCdTma",
  waitTimeoutMs: 6000,
- adTimeoutMs: 15000,
+ adTimeoutMs: 45000,
 };
 const MONETAG_CONFIG = {
  enabled: true,
@@ -69,7 +84,7 @@ const MONETAG_CONFIG = {
  sdkFn: "show_12268390",
  scriptUrl: "https://libtl.com/sdk.js",
  waitTimeoutMs: 6000,
- adTimeoutSec: 15,
+ adTimeoutSec: 45,
 };
 const NATION_STATE_CATALOG = {
  NG: {
@@ -721,11 +736,12 @@ async function refreshDiagLine() {
   const r = await fetch(`${BACKEND_EDGE_URL}/api/v1/meta/location-data?country=NG`, { signal: controller.signal, cache: "no-store" });
   clearTimeout(timer);
   const j = await r.json().catch(() => null);
-  server = r.ok && j && j.success ? `online (${BACKEND_SOURCE})` : j ? `error ${r.status}` : "wrong server (not the game API)";
+  server = r.ok && j && j.success ? `online (${BACKEND_SOURCE})` : "offline";
  } catch (_) {
   server = "offline";
  }
- el.innerText = `Telegram: ${window.Telegram?.WebApp ? "ok" : "missing"} | Login data: ${dataLen ? "yes" : "none"} | Server: ${server}`;
+ el.innerText = `Telegram: ${window.Telegram?.WebApp ? "ok" : "missing"} | Login data: ${dataLen ? "yes" : "none"} | Server: ${server}`
+  + (server.startsWith("online") || !BACKEND_NOTES.length ? "" : `\n${BACKEND_NOTES.join(" | ")}`);
 }
 function getTelegramWebAppUser() {
  const tg = window.Telegram?.WebApp;
@@ -1277,6 +1293,9 @@ this.user.dailyAdViews);
    } else if (!isRevive && isSundayGrand) {
     userNationalTickets += 1;
    }
+   // Real ticket counts from the database (survive restarts)
+   if (typeof result.regional_tickets_held === "number") userRegionalTickets = result.regional_tickets_held;
+   if (typeof result.national_tickets_held === "number") userNationalTickets = result.national_tickets_held;
    syncWalletAndPoolHud();
    return { ok: true, result };
   } catch (err) {
@@ -2402,6 +2421,8 @@ String(window.CDEngine.user.realMoneyWallet));
    remainingDailyTickets = Math.max(0, DAILY_POOL_TICKET_CAP -
 window.CDEngine.user.dailyAdViews);
    userNationalTickets = Number(data.weekly_pool_vouchers || 0);
+   if (typeof data.regional_tickets_held === "number") userRegionalTickets = data.regional_tickets_held;
+   if (typeof data.national_tickets_held === "number") userNationalTickets = data.national_tickets_held;
    if (data.starknet_wallet_address) {
     window.CDEngine.user.starknetWalletAddress = data.starknet_wallet_address;
     userStarknetWalletAddress = data.starknet_wallet_address;
