@@ -1,4 +1,3 @@
-App.js
 /*
 CD FLIGHT CORE - TELEGRAM MINI APP & STARKNET MAINNET (SN_MAIN) ENGINE * 300 Stages (30,000 Pts/Stage) + Endless Mode Beyond Stage 300
 * Ad Waterfall Order:
