@@ -1,3 +1,4 @@
+INDEX.HTML
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,388 +7,390 @@
  <meta name="theme-color" content="#04060d" />
  <title>CD Flight Core Collective Disruptive</title>
  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <!-- Monetag (Zone: 12268390) - official Telegram Mini App tag, rewarded interstitial: show_12268390() -->
-  <script src="https://libtl.com/sdk.js" data-zone="12268390" data-sdk="show_12268390"></script>
-  <!-- GigaPub (Application ID: 9489, placement: main) - official call: window.showGiga("main") -->
-  <script id="gigapub-tma-sdk" async src="https://ad.gigapub.tech/script?id=9489"></script>
-  <!-- OnClickA TMA (official tag in <head>; init call is in <body> below, with the Spot ID) -->
-  <script id="onclicka-tma-sdk" src="https://js.onclckvd.com/in-stream-ad-admanager/tma.js"></script>
-  <style>
-  :root {
-   --bg-void: #04060d;
-   --bg-panel: rgba(10, 15, 28, 0.9);
-   --border-subtle: rgba(56, 189, 248, 0.24);
-   --accent-sky: #38bdf8;
-   --accent-amber: #fbbf24;
-   --accent-emerald: #10b981;
-   --accent-rose: #f43f5e;
-   --text-main: #f8fafc;
-   --text-muted: #94a3b8;
-  }
-  * {
-   box-sizing: border-box;
-   -webkit-tap-highlight-color: transparent;
-   user-select: none;
-  }
-  html, body {
-   margin: 0;
-   padding: 0;
-   width: 100%;
-   height: 100%;
-   background: var(--bg-void);
-   color: var(--text-main);
-   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-   overflow: hidden;
-  }
-  .hidden { display: none !important; }
-  .pointer-events-none { pointer-events: none; }
-  #app-shell {
-   position: relative;
-   width: 100%;
-   height: 100%;
-   display: flex;
-   flex-direction: column;
-   background: radial-gradient(circle at 50% 20%, rgba(14, 165, 233, 0.14), var(--bg-void)
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+ <!-- Monetag (Zone: 12268390) - official Telegram Mini App tag, rewarded interstitial: show_12268390() -->
+ <script src="https://libtl.com/sdk.js" data-zone="12268390" data-sdk="show_12268390"></script>
+ <style>
+ :root {
+  --bg-void: #04060d;
+  --bg-panel: rgba(10, 15, 28, 0.9);
+  --border-subtle: rgba(56, 189, 248, 0.24);
+  --accent-sky: #38bdf8;
+  --accent-amber: #fbbf24;
+  --accent-emerald: #10b981;
+  --accent-rose: #f43f5e;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+ }
+ * {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+ }
+ html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--bg-void);
+  color: var(--text-main);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; overflow: hidden;
+ }
+ .hidden { display: none !important; }
+ .pointer-events-none { pointer-events: none; }
+ #app-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(circle at 50% 20%, rgba(14, 165, 233, 0.14), var(--bg-void)
 70%);
-  }
-  #hud-top-bar {
-   z-index: 20;
-   display: flex;
-   flex-wrap: wrap;
-   align-items: center;
-   justify-content: space-between;
-   gap: 6px;
-   padding: 8px 10px;
-   background: var(--bg-panel);
-   border-bottom: 1px solid var(--border-subtle);
-   font-size: 11px;
-  }
-  .hud-chip {
-   padding: 3px 7px;
-   border-radius: 6px;
-   background: rgba(15, 23, 42, 0.85);
-   border: 1px solid rgba(148, 163, 184, 0.22);
-   white-space: nowrap;
-  }
-  .hud-chip-amber {
-   color: var(--accent-amber);
-   border-color: rgba(251, 191, 36, 0.35);
-  }
-  .hud-chip-emerald {
-   color: var(--accent-emerald);
-   border-color: rgba(16, 185, 129, 0.35);
-  }
-  #hud-sub-bar {
-   z-index: 20;
-   display: flex;
-   align-items: center;
-   justify-content: space-between;
-   gap: 8px;
-   padding: 6px 10px;
-   background: rgba(6, 10, 20, 0.85);
-   border-bottom: 1px solid rgba(56, 189, 248, 0.14);
-   font-size: 10px;
-  }
-  .hp-track {
-   flex: 1;
-   height: 8px;
-   background: rgba(30, 41, 59, 0.9);
-   border-radius: 999px;
-   overflow: hidden;
-   border: 1px solid rgba(148, 163, 184, 0.25);
-  }
-  .hp-fill {
-   height: 100%;
-   width: 100%;
-   background: linear-gradient(90deg, #10b981, #38bdf8);
-   transition: width 0.15s ease;
-  }
-  #boss-hud-bar {
-   z-index: 20;
-   padding: 5px 10px;
-   background: rgba(40, 8, 18, 0.88);
-   border-bottom: 1px solid rgba(244, 63, 94, 0.4);
-   font-size: 10px;
-  }
-  .boss-hp-fill {
-   height: 100%;
-   width: 100%;
-   background: linear-gradient(90deg, #f43f5e, #fbbf24);
-   transition: width 0.12s ease;
-  }
-  #canvas-stage-wrap {
-   position: relative;
-   flex: 1;
-   width: 100%;
-   overflow: hidden;
-  }
-  #game-canvas {
-   display: block;
-   width: 100%;
-   height: 100%;
-   touch-action: none;
-  }
-  .hud-btn {
-   padding: 5px 9px;
-   border-radius: 6px;
-   border: 1px solid var(--border-subtle);
-   background: rgba(15, 23, 42, 0.92);
-   color: var(--text-main);
-   font-family: inherit;
-   font-size: 10px;
-   font-weight: 700;
-   cursor: pointer;
-  }
-  .hud-btn:active { transform: scale(0.98); }
-  .hud-btn-primary {
-   background: linear-gradient(90deg, #0284c7, #2563eb);
-   border-color: #7dd3fc;
-  }
-  .hud-btn-amber {
-   background: rgba(120, 53, 15, 0.85);
-   border-color: #fbbf24;
-   color: #fde68a;
-  }
-  #flight-status-overlay,
-  #pause-menu-overlay {
-   position: absolute;
-   inset: 0;
-   z-index: 30;
-   display: flex;
-   align-items: center;
-   justify-content: center;
-   padding: 16px;
-   background: rgba(4, 6, 13, 0.72);
-   backdrop-filter: blur(3px);
-  }
-  .overlay-card {
-   width: 100%;
-   max-width: 390px;
-   padding: 16px;
-   border-radius: 12px;
-   background: var(--bg-panel);
-   border: 1px solid var(--border-subtle);
-   display: flex;
-   flex-direction: column;
-   gap: 10px;
-   text-align: center;
-  }
-  .overlay-title {
-   margin: 0;
-   font-size: 15px;
-   color: var(--accent-amber);
-  }
-  .overlay-sub {
-   margin: 0;
-   font-size: 11px;
-   color: var(--text-muted);
-   line-height: 1.45;
-  }
-  .armory-grid {
-   display: grid;
-   grid-template-columns: repeat(2, 1fr);
-   gap: 6px;
-   margin-top: 4px;
-  }
-  #bottom-fintech-sheet {
-   position: relative;
-   z-index: 25;
-   background: var(--bg-panel);
-   border-top: 1px solid var(--border-subtle);
-   transition: max-height 0.25s ease;
-  }
-  #bottom-fintech-sheet.collapsed .sheet-body { display: none; }
-  #bottom-fintech-sheet.expanded .sheet-body {
-   display: flex;
-   flex-direction: column;
-   gap: 8px;
-   max-height: 44vh;
-   overflow-y: auto;
-   padding: 10px 12px 14px;
-  }
-  .sheet-handle {
-   width: 100%;
-   padding: 8px 10px;
-   border: none;
-   background: rgba(15, 23, 42, 0.95);
-   color: var(--accent-sky);
-   font-family: inherit;
-   font-size: 11px;
-   font-weight: 800;
-   cursor: pointer;
-  }
-  .sheet-row {
-   display: flex;
-   flex-wrap: wrap;
-   align-items: center;
-   justify-content: space-between;
-   gap: 6px;
-   font-size: 11px;
-  }
-  .sheet-grid-2 {
-   display: grid;
-   grid-template-columns: 1fr 1fr;
-   gap: 6px;
-  }
-  select, input {
-   width: 100%;
-   padding: 6px 8px;
-   border-radius: 6px;
-   border: 1px solid rgba(148, 163, 184, 0.3);
-   background: rgba(2, 6, 23, 0.9);
-   color: var(--text-main);
-   font-family: inherit;
-   font-size: 11px;
-  }
+ }
+ #hud-top-bar {
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 11px;
+ }
+ .hud-chip {
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  white-space: nowrap;
+ }
+ .hud-chip-amber {
+  color: var(--accent-amber);
+  border-color: rgba(251, 191, 36, 0.35);
+ }
+ .hud-chip-emerald {
+  color: var(--accent-emerald);
+  border-color: rgba(16, 185, 129, 0.35);
+ }
+ #hud-sub-bar {
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  background: rgba(6, 10, 20, 0.85);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.14);
+  font-size: 10px;
+ }
+ .hp-track {
+  flex: 1;
+  height: 8px;
+  background: rgba(30, 41, 59, 0.9);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+ }
+ .hp-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #10b981, #38bdf8);
+  transition: width 0.15s ease;
+ }
+ #boss-hud-bar {
+  z-index: 20;
+  padding: 5px 10px;
+  background: rgba(40, 8, 18, 0.88);
+  border-bottom: 1px solid rgba(244, 63, 94, 0.4);
+  font-size: 10px;
+ }
+ .boss-hp-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #f43f5e, #fbbf24);
+  transition: width 0.12s ease;
+ }
+ #canvas-stage-wrap {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  overflow: hidden;
+ }
+ #game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+ }
+ .hud-btn {
+  padding: 5px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(15, 23, 42, 0.92);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+ }
+ .hud-btn:active { transform: scale(0.98); }
+ .hud-btn-primary {
+  background: linear-gradient(90deg, #0284c7, #2563eb);
+  border-color: #7dd3fc;
+ }
+ .hud-btn-amber {
+  background: rgba(120, 53, 15, 0.85);
+  border-color: #fbbf24;
+  color: #fde68a;
+ }
+ #flight-status-overlay,
+ #pause-menu-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(4, 6, 13, 0.72);
+  backdrop-filter: blur(3px);
+ }
+ .overlay-card {
+  width: 100%;
+  max-width: 390px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: center;
+ }
+ .overlay-title {
+  margin: 0;
+  font-size: 15px;
+  color: var(--accent-amber);
+ }
+ .overlay-sub {
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.45;
+ }
+ .armory-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-top: 4px;
+ }
+ #bottom-fintech-sheet {
+  position: relative;
+  z-index: 25;
+  background: var(--bg-panel);
+  border-top: 1px solid var(--border-subtle);
+  transition: max-height 0.25s ease;
+ }
+ #bottom-fintech-sheet.collapsed .sheet-body { display: none; }
+ #bottom-fintech-sheet.expanded .sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 44vh;
+  overflow-y: auto;
+  padding: 10px 12px 14px;
+ }
+ .sheet-handle {
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  background: rgba(15, 23, 42, 0.95);
+  color: var(--accent-sky);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+ }
+ .sheet-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+ }
+ .sheet-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+ }
+ select, input {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(2, 6, 23, 0.9);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 11px;
+ }
  </style>
 </head>
 <body>
  <div id="app-shell">
-  <header id="hud-top-bar">
-   <span id="hud-top-tg-identity" class="hud-chip">Pilot • ID:--</span>
-   <span id="hud-stage-name" class="hud-chip hud-chip-amber">STAGE 1/300</span>
-   <span id="hud-live-score" class="hud-chip">Score: 0</span>
-   <span class="hud-chip">Best: <strong id="hud-high-score">0</strong></span>
-   <span class="hud-chip hud-chip-emerald">Cash: <strong
-id="hud-arcade-cash">0</strong></span>
-   <button type="button" class="hud-btn" onclick="toggleGamePause()">PAUSE</button> </header>
-  <div id="hud-sub-bar">
-   <span id="hud-hp-label">HP 120/120</span>
-   <div class="hp-track">
-    <div id="hud-hp-fill" class="hp-fill"></div>
-   </div>
-   <span id="hud-daily-tickets-left" class="hud-chip hud-chip-amber">5/5 DAILY POOL
-TICKETS</span>
+ <header id="hud-top-bar">
+  <span id="hud-top-tg-identity" class="hud-chip">Pilot • ID:--</span>
+  <span id="hud-stage-name" class="hud-chip hud-chip-amber">STAGE 1/300</span>
+  <span id="hud-live-score" class="hud-chip">Score: 0</span>
+  <span class="hud-chip">Best: <strong id="hud-high-score">0</strong></span>
+  <span class="hud-chip hud-chip-emerald">Cash: <strong id="hud-arcade-cash">0</strong></span>
+  <button type="button" class="hud-btn" onclick="toggleGamePause()">PAUSE</button> </header>
+ <div id="hud-sub-bar">
+  <span id="hud-hp-label">HP 120/120</span>
+  <div class="hp-track">
+  <div id="hud-hp-fill" class="hp-fill"></div>
   </div>
-  <div id="boss-hud-bar" class="hidden">
-   <div style="display: flex; justify-content: space-between; margin-bottom: 3px;">
-    <span id="boss-hud-name" style="font-weight: 800; color: #fda4af;">BOSS</span>
-    <span style="color: #fde68a;">DEFEAT TO ADVANCE</span>
-   </div>
-   <div class="hp-track" style="height: 6px;">
-    <div id="boss-hud-fill" class="boss-hp-fill"></div>
-   </div>
-  </div>
-  <main id="canvas-stage-wrap">
-   <canvas id="game-canvas"></canvas>
-   <div id="flight-status-overlay">
-    <div class="overlay-card">
-     <p id="pilot-welcome-tag" class="overlay-sub" style="color: #38bdf8; font-weight: 700;"> WELCOME BACK, Pilot • ID:--
-     </p>
-     <p id="cd-diag-line" class="overlay-sub" style="font-size: 9px; opacity: 0.7;"></p>
-     <h1 class="overlay-title">CD FLIGHT CORE COLLECTIVE DISRUPTIVE</h1>
-     <p class="overlay-sub">
-      300 Campaign Stages + Endless Loop • 50% Eased Difficulty • 70% Community / 30% House Split • Zero Credit on Failed Ads
-     </p>
-     <button type="button" class="hud-btn hud-btn-primary" style="padding: 9px; font-size: 12px;" onclick="startJetGame()">
-      LAUNCH SORTIE
-     </button>
-     <button id="btn-revive-ad" type="button" class="hud-btn hud-btn-amber" style="padding: 8px;" onclick="watchAdToReviveJet()">
-      WATCH AD TO REVIVE (70% PILOT / 30% HOUSE)
-     </button>
-     <div class="armory-grid">
-      <button type="button" class="hud-btn" onclick="buyArmoryUpgrade('laser')">UPGRADE LASER</button>
-      <button type="button" class="hud-btn" onclick="buyArmoryUpgrade('hull')">UPGRADE HULL</button>
-      <button type="button" class="hud-btn" onclick="buyArmoryUpgrade('repair')">REPAIR +30% HP</button>
-      <button type="button" class="hud-btn" onclick="buyArmoryUpgrade('shield')">SHIELD +1</button>
-     </div>
-    </div>
-   </div>
-   <div id="pause-menu-overlay" class="hidden">
-    <div class="overlay-card">
-     <h2 class="overlay-title">SORTIE PAUSED</h2>
-     <p id="hud-pilot-badge" class="overlay-sub">Pilot • ID:--</p>
-     <button type="button" class="hud-btn hud-btn-primary" style="padding: 8px;"
-onclick="toggleGamePause()">
-      RESUME FLIGHT
-     </button>
-     <button type="button" class="hud-btn hud-btn-amber" style="padding: 8px;"
-onclick="restartGameSession()">
-      RESTART SORTIE
-     </button>
-    </div>
-   </div>
-  </main>
-  <section id="bottom-fintech-sheet" class="collapsed">
-   <button type="button" class="sheet-handle" onclick="toggleFintechSheet()">
-    <span id="sheet-handle-text">▲ TAP TO UNFOLD STARKNET &amp; POOL HUB
-▲</span>
-   </button>
-   <div class="sheet-body">
-    <div class="sheet-row">
-     <span id="hud-location-region">Nigeria • National Corridor (NG:GLOBAL)</span>
-     <span class="hud-chip hud-chip-emerald">Set <strong
-id="hud-settlement-balance">$0.0000 USD</strong></span>
-    </div>
-    <div class="sheet-row">
-     <span>Regional Tickets: <strong id="hud-regional-tickets">0 Held</strong></span>
-     <span>National Tickets: <strong id="hud-national-tickets">0 Held</strong></span>
-    </div>
-    <div class="sheet-grid-2">
-     <select id="pilot-country-select" onchange="handleNationOrStateChange()">
-      <option value="NG">Nigeria (NG)</option>
-      <option value="US">United States (US)</option>
-      <option value="GH">Ghana (GH)</option>
-      <option value="KE">Kenya (KE)</option>
-      <option value="ZA">South Africa (ZA)</option>
-      <option value="GB">United Kingdom (GB)</option>
-      <option value="DE">Germany (DE)</option>
-      <option value="CA">Canada (CA)</option>
-      <option value="BR">Brazil (BR)</option>
-      <option value="IN">India (IN)</option>
-      <option value="RW">Rwanda (RW)</option>
-      <option value="TZ">Tanzania (TZ)</option>
-      <option value="UG">Uganda (UG)</option>
-      <option value="EG">Egypt (EG)</option>
-      <option value="MA">Morocco (MA)</option>
-      <option value="FR">France (FR)</option>
-      <option value="ES">Spain (ES)</option>
-      <option value="IT">Italy (IT)</option>
-      <option value="AE">United Arab Emirates (AE)</option>
-      <option value="JP">Japan (JP)</option>
-      <option value="KR">South Korea (KR)</option>
-      <option value="AU">Australia (AU)</option>
-      <option value="MX">Mexico (MX)</option>
-      <option value="AR">Argentina (AR)</option>
-     </select>
-     <select id="pilot-state-select" onchange="handleNationOrStateChange()">
-      <option value="GLOBAL">National Corridor (GLOBAL)</option>
-     </select>
-    </div>
-    <div class="sheet-grid-2">
-     <button type="button" class="hud-btn hud-btn-primary" onclick="claimDailyPoolAd()"> CLAIM POOL AD (70/30)
-     </button>
-     <button type="button" class="hud-btn hud-btn-amber" onclick="claimSundayWeeklyAd()"> WEEKLY POOL AD (70/30)
-     </button>
-    </div>
-    <div class="sheet-row">
-     <span id="starknet-bound-badge" class="hud-chip">NO STARKNET WALLET
-BOUND</span>
-     <button type="button" class="hud-btn" onclick="bindStarknetWalletFromUi()">BIND SN MAIN WALLET</button>
-    </div>
-    <input id="starknet-wallet-input" type="text" placeholder="Starknet Mainnet 0x address..." />
-    <div class="sheet-grid-2">
-     <input id="starknet-withdraw-amount" type="number" step="0.1" min="1" value="1.00" placeholder="Amount USD (min $1.00)" />
-     <select id="starknet-withdraw-token">
-      <option value="USDC">USDC (SN_MAIN)</option>
-      <option value="STRK">STRK (SN_MAIN)</option>
-     </select>
-    </div>
-    <button type="button" class="hud-btn hud-btn-primary" style="padding: 8px;"
-onclick="claimStarknetSettlement()">
-     SETTLE ON STARKNET MAINNET (MIN $1.00)
-    </button>
-    <button type="button" class="hud-btn" style="padding: 8px;" onclick="shareGameInvite()">
-     INVITE FRIENDS TO THE POOL
-    </button>
-   </div>
-  </section>
+  <span id="hud-daily-tickets-left" class="hud-chip hud-chip-amber">5/5 DAILY POOL TICKETS</span>
  </div>
- <!-- OnClickA official init (Spot ID 6156331). Stores the SHOW method on window.show -->
-  <script>
-    window.initCdTma?.({ id: 6156331 }).then(show => window.show = show).catch(e => console.log(e))
-  </script>
-  <script src="./app.js"></script>
+ <div id="boss-hud-bar" class="hidden">
+  <div style="display: flex; justify-content: space-between; margin-bottom: 3px;">
+  <span id="boss-hud-name" style="font-weight: 800; color: #fda4af;">BOSS</span>
+  <span style="color: #fde68a;">DEFEAT TO ADVANCE</span>
+  </div>
+  <div class="hp-track" style="height: 6px;">
+  <div id="boss-hud-fill" class="boss-hp-fill"></div>
+  </div>
+ </div>
+ <main id="canvas-stage-wrap">
+  <canvas id="game-canvas"></canvas>
+  <div id="flight-status-overlay">
+  <div class="overlay-card">
+   <p id="pilot-welcome-tag" class="overlay-sub" style="color: #38bdf8; font-weight: 700;"> WELCOME BACK, Pilot • ID:--
+   </p>
+   <p id="cd-diag-line" class="overlay-sub" style="font-size: 9px; opacity: 0.7;"></p>
+   <h1 class="overlay-title">CD FLIGHT CORE COLLECTIVE DISRUPTIVE</h1>
+   <p class="overlay-sub">
+   300 Campaign Stages + Endless Loop • 50% Eased Difficulty • 70% Community / 30% House Split • Zero Credit on Failed Ads
+   </p>
+   <button type="button" class="hud-btn hud-btn-primary" style="padding: 9px; font-size: 12px;" onclick="startJetGame()">
+   LAUNCH SORTIE
+   </button>
+   <button id="btn-revive-ad" type="button" class="hud-btn hud-btn-amber" style="padding: 8px;" onclick="watchAdToReviveJet()">
+   WATCH AD TO REVIVE (70% PILOT / 30% HOUSE)
+   </button>
+   <div class="armory-grid">
+   <button type="button" class="hud-btn" onclick="buyArmoryUpgrade('laser')">UPGRADE LASER</button>
+   <button type="button" class="hud-btn" onclick="buyArmoryUpgrade('hull')">UPGRADE HULL</button>
+   <button type="button" class="hud-btn" onclick="buyArmoryUpgrade('repair')">REPAIR +30% HP</button>
+   <button type="button" class="hud-btn" onclick="buyArmoryUpgrade('shield')">SHIELD +1</button>
+   </div>
+  </div>
+  </div>
+  <div id="pause-menu-overlay" class="hidden">
+  <div class="overlay-card">
+   <h2 class="overlay-title">SORTIE PAUSED</h2>
+   <p id="hud-pilot-badge" class="overlay-sub">Pilot • ID:--</p>
+   <button type="button" class="hud-btn hud-btn-primary" style="padding: 8px;" onclick="toggleGamePause()">
+   RESUME FLIGHT
+   </button>
+   <button type="button" class="hud-btn hud-btn-amber" style="padding: 8px;" onclick="restartGameSession()">
+   RESTART SORTIE
+   </button>
+  </div>
+  </div>
+ </main>
+ <section id="bottom-fintech-sheet" class="collapsed">
+  <button type="button" class="sheet-handle" onclick="toggleFintechSheet()">
+  <span id="sheet-handle-text">▲ TAP TO UNFOLD WALLET &amp; POOL HUB ▲</span>
+  </button>
+  <div class="sheet-body">
+  <div class="sheet-row">
+   <span id="hud-location-region">Nigeria • National Corridor (NG:GLOBAL)</span>
+   <span class="hud-chip hud-chip-emerald">Set <strong
+id="hud-settlement-balance">$0.0000 USD</strong></span>
+  </div>
+  <div class="sheet-row">
+   <span>Regional Tickets: <strong id="hud-regional-tickets">0 Held</strong></span> <span>National Tickets: <strong id="hud-national-tickets">0 Held</strong></span>
+  </div>
+  <div class="sheet-grid-2">
+   <select id="pilot-country-select" onchange="handleNationOrStateChange()">
+   <option value="NG">Nigeria (NG)</option>
+   <option value="US">United States (US)</option>
+   <option value="GH">Ghana (GH)</option>
+   <option value="KE">Kenya (KE)</option>
+   <option value="ZA">South Africa (ZA)</option>
+   <option value="GB">United Kingdom (GB)</option>
+   <option value="DE">Germany (DE)</option>
+   <option value="CA">Canada (CA)</option>
+   <option value="BR">Brazil (BR)</option>
+   <option value="IN">India (IN)</option>
+   <option value="RW">Rwanda (RW)</option>
+   <option value="TZ">Tanzania (TZ)</option>
+   <option value="UG">Uganda (UG)</option>
+   <option value="EG">Egypt (EG)</option>
+   <option value="MA">Morocco (MA)</option>
+   <option value="FR">France (FR)</option>
+   <option value="ES">Spain (ES)</option>
+   <option value="IT">Italy (IT)</option>
+   <option value="AE">United Arab Emirates (AE)</option>
+   <option value="JP">Japan (JP)</option>
+   <option value="KR">South Korea (KR)</option>
+   <option value="AU">Australia (AU)</option>
+   <option value="MX">Mexico (MX)</option>
+   <option value="AR">Argentina (AR)</option>
+   </select>
+   <select id="pilot-state-select" onchange="handleNationOrStateChange()">
+   <option value="GLOBAL">National Corridor (GLOBAL)</option>
+   </select>
+  </div>
+  <div class="sheet-grid-2">
+   <button type="button" class="hud-btn hud-btn-primary" onclick="claimDailyPoolAd()"> CLAIM POOL AD (70/30)
+   </button>
+   <button type="button" class="hud-btn hud-btn-amber" onclick="claimSundayWeeklyAd()"> WEEKLY POOL AD (70/30)
+   </button>
+  </div>
+  <div class="sheet-row">
+   <span id="starknet-bound-badge" class="hud-chip">NO STARKNET WALLET BOUND</span>
+   <button type="button" class="hud-btn" onclick="bindStarknetWalletFromUi()">BIND SN
+MAIN WALLET</button>
+  </div>
+  <input id="starknet-wallet-input" type="text" placeholder="Starknet Mainnet 0x address..." /> <div class="sheet-grid-2">
+   <input id="starknet-withdraw-amount" type="number" step="0.1" min="1" value="1.00" placeholder="Amount USD (min $1.00)" />
+   <select id="starknet-withdraw-token">
+   <option value="USDC">USDC (SN_MAIN)</option>
+   <option value="STRK">STRK (SN_MAIN)</option>
+   </select>
+  </div>
+  <button type="button" class="hud-btn hud-btn-primary" style="padding: 8px;" onclick="claimStarknetSettlement()">
+   SETTLE ON STARKNET MAINNET (MIN $1.00)
+  </button>
+  <button type="button" class="hud-btn" style="padding: 8px;" onclick="shareGameInvite()"> INVITE FRIENDS TO THE POOL
+  </button>
+  </div>
+ </section>
+ </div>
+ <div id="web-login" style="position:fixed;top:40%;left:0;right:0;z-index:99;display:flex;justify-content:center"></div>
+<script>
+  (function () {
+    if (window.Telegram?.WebApp?.initData) return;
+    var saved = new URLSearchParams(localStorage.getItem("cd_web_login") || "");
+    if (Date.now() / 1000 - Number(saved.get("auth_date")) < 86000) return;
+    localStorage.removeItem("cd_web_login");
+    window.onTelegramAuth = function (user) {
+      localStorage.setItem("cd_web_login", new URLSearchParams(user).toString());
+      location.reload();
+    };
+    var s = document.createElement("script");
+    s.src = "https://telegram.org/js/telegram-widget.js?22";
+    s.dataset.telegramLogin = "cd_space_fighter_bot";
+    s.dataset.size = "large";
+    s.dataset.onauth = "onTelegramAuth(user)";
+    document.getElementById("web-login").append(s);
+  })();
+</script>
+<script src="./app.js"></script>
+<script src="./wallets.js"></script>
 </body>
 </html>
