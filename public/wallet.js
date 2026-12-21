@@ -52,6 +52,7 @@
     },
   };
   const chain = chains[inTg ? "ton" : "starknet"];
+  window.CD_WALLETS = true; // stops app.js overwriting the wallet label
   function show(a) {
     address = a;
     $("starknet-bound-badge").textContent = "WALLET " + a.slice(0, 6) + "…" + a.slice(-4);
