@@ -23,7 +23,8 @@
       async connect() {
         if (!tonUI) {
           await loadScript("https://cdn.jsdelivr.net/npm/@tonconnect/ui@2.0.9/dist/tonconnect-ui.min.js");
-          tonUI = new window.TON_CONNECT_UI.TonConnectUI({ manifestUrl: location.origin + "/tonconnect-manifest.json" });
+          tonUI = new window.TON_CONNECT_UI.TonConnectUI({ manifestUrl: location.origin + "/tonconnect-manifest.json",
+            actionsConfiguration: { twaReturnUrl: "https://t.me/cd_space_fighter_bot/app" } });
           tonUI.onStatusChange(async (w) => {
             if (!w) return;
             try { await api("/api/v1/auth/bind-ton-wallet", { ton_address: w.account.address }); show(w.account.address); }
