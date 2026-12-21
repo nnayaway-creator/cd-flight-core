@@ -91,7 +91,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|sw\\.js|manifest\\.json|Style\\.css|style\\.css|app\\.js|Hustle-Control-Vault-9284\\.html|icon-.*\\.png).*)",
+      "source": "/((?!api/|wallets\\.js|tonconnect-manifest\\.json|sw\\.js|manifest\\.json|Style\\.css|style\\.css|app\\.js|Hustle-Control-Vault-9284\\.html|icon-.*\\.png).*)",
       "destination": "/index.html"
     }
   ]
