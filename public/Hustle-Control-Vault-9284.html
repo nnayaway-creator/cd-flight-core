@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+ <meta charset="UTF-8" />
+ <meta
+ name="viewport"
+ content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+ />
+ <title>CD Space Fighter - Operator Control Vault</title>
+ <script src="https://cdn.tailwindcss.com"></script>
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+ <style>
+ body {
+  background-color: #030305;
+  font-family: system-ui, -apple-system, sans-serif;
+  color: #e2e8f0;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+ }
+ ::-webkit-scrollbar {
+  width: 4px;
+ }
+ ::-webkit-scrollbar-thumb {
+  background: #f59e0b;
+  border-radius: 10px;
+ }
+ .no-select {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+ }
+ @keyframes neonPulse {
+  0%, 100% { text-shadow: 0 0 10px rgba(245, 158, 11, 0.6); }
+  50% { text-shadow: 0 0 20px rgba(245, 158, 11, 0.9); }
+ }
+ .neon-glow {
+  animation: neonPulse 2s infinite ease-in-out;
+ }
+ </style>
+</head>
+<body class="flex justify-center items-center min-h-screen p-0 sm:p-3 no-select relative overflow-hidden bg-[#030305]">
+ <!-- ACCESS CONTROL INTERCEPT GATEWAY -->
+ <div id="vault-access-gate" class="w-full max-w-sm my-auto p-5 bg-[#0d0e12] rounded-3xl border border-gray-900/80 space-y-4 text-center">
+ <div class="space-y-1">
+  <span class="text-3xl block animate-pulse"> </span>
+  <h2 class="text-xs font-black text-amber-500 uppercase tracking-[0.2em]">Operator
+Security Clearance</h2>
+  <p class="text-[9px] text-gray-500 font-mono leading-relaxed">
+  Provide system reserve identifier credentials to load Starknet community revenue-sharing ledger loops.
+  </p>
+ </div>
+ <div class="space-y-2 text-left">
+  <div>
+  <label class="block text-[7px] font-mono text-gray-500 uppercase font-bold tracking-wider mb-1">
+   System Core Admin Key Token:
+  </label>
+  <input
+   type="password"
+   id="vault-admin-uid"
+   placeholder="Enter Vault Admin Secret"
+   class="w-full p-2 bg-black border border-gray-800 rounded font-mono text-[9px] text-amber-400 focus:outline-none focus:border-amber-500"
+  />
+  </div>
+  <button
+  type="button"
+  onclick="initializeVaultSecurityContext()"
+  class="w-full py-2.5 bg-amber-500 text-black font-black font-mono text-[9px] uppercase tracking-widest rounded-xl shadow-lg active:scale-95 transition-all cursor-pointer"
+  >
+  Verify Clearance Signature
+  </button>
+                    🔐
+ </div>
+ </div>
+ <!-- MAIN CONTROL CORE HUD DISPLAY VIEWPORT -->
+ <div
+ id="vault-main-viewport"
+ class="w-full max-w-sm bg-[#08090d] rounded-none sm:rounded-[40px] overflow-hidden flex flex-col h-screen sm:h-[95vh] border-0 sm:border-4 border-amber-500/10 relative z-10 shadow-2xl hidden"
+ >
+ <div class="p-3 bg-black/80 border-b border-gray-900 flex justify-between items-center font-mono">
+  <div>
+  <h1 class="text-[10px] font-black text-amber-500 uppercase tracking-widest
+neon-glow">CD FLIGHT CORE VAULT</h1>
+  <span id="vault-network-badge" class="text-[6px] text-emerald-400 uppercase font-bold"> STARKNET MAINNET • TELEGRAM TMA
+  </span>
+  </div>
+  <a
+  href="index.html"
+  class="px-2 py-1 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[7px] font-black uppercase rounded-lg active:scale-95 transition-all"
+  >
+  ◄ RETURN FLIGHT
+  </a>
+ </div>
+ <!-- DASHBOARD NAVIGATION TABS -->
+ <div class="grid grid-cols-4 gap-1 p-2 bg-black/90 border-b border-gray-900 text-[8px] font-mono font-black text-center text-gray-500">
+  <button id="tab-btn-pools" type="button" onclick="switchVaultTab('pools')" class="py-1.5 rounded-lg">POOLS</button>
+  <button id="tab-btn-grants" type="button" onclick="switchVaultTab('grants')" class="py-1.5 rounded-lg">GRANT KPIS</button>
+  <button id="tab-btn-system" type="button" onclick="switchVaultTab('system')" class="py-1.5 rounded-lg">SYSTEM</button>
+  <button id="tab-btn-audit" type="button" onclick="switchVaultTab('audit')" class="py-1.5 rounded-lg">AUDIT</button>
+ </div>
+ <!-- ASYNC DYNAMIC COMPONENT PANEL HOUSING CONTAINER -->
+ <div id="vault-content-container" class="flex-1 p-3 overflow-y-auto space-y-2.5 font-mono text-[8px]"></div>
+ <div class="p-2.5 bg-black/90 border-t border-gray-900 font-mono text-center text-[7px] text-gray-500 uppercase">
+  SECURE STARKNET COMMUNITY REVENUE POOL CONTROL
+ </div>
+ </div>
+ <script>
+ const BACKEND_SUPABASE_URL = "https://uywlwejnkjurmwlmlkbm.supabase.co/functions/v1/smooth-task";
+ const BACKEND_DENO_URL = "https://cd-flight-core.nnayaway-creator.deno.net";
+ // Order tried: Deno first, Supabase is the fallback. Supabase first? ["supabase", "deno"].
+ const BACKEND_PRIORITY = ["supabase"];
+ const BACKEND_URL_BY_NAME = { supabase: BACKEND_SUPABASE_URL, deno: BACKEND_DENO_URL };
+ let BACKEND_EDGE_URL = BACKEND_URL_BY_NAME[BACKEND_PRIORITY[0]] || BACKEND_SUPABASE_URL;
+ async function pickVaultBackend() {
+ for (const base of BACKEND_PRIORITY.map((n) => BACKEND_URL_BY_NAME[n]).filter(Boolean)) {
+  try {
+  const r = await fetch(`${base}/api/v1/meta/location-data?country=NG`, { cache: "no-store" }); const j = await r.json().catch(() => null);
+  if (r.ok && j && j.success && j.countryCode) { BACKEND_EDGE_URL = base; return; }
+  } catch (_) {}
+ }
+ }
+ const _sbUrl = "https://uywlwejnkjurmwlmlkbm.supabase.co";
+ const _sbAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV5d2x3ZWpu a2p1cm13bG1sa2JtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI3NTcxMTEsImV4cCI6MjEwODM zMzExMX0.vDNLM-MufxaMBnd7-XwmDmlV27OSBj4tdGffEU7AzZI";
+ const supabaseClient = window.supabase.createClient(_sbUrl, _sbAnonKey);
+ let validatedAdminUid = "";
+ async function initializeVaultSecurityContext() {
+  const enteredUid = document.getElementById("vault-admin-uid").value.trim();
+  if (!enteredUid) {
+  alert("Please enter your Vault Admin Secret.");
+  return;
+  }
+  try {
+  await pickVaultBackend();
+  const response = await fetch(`${BACKEND_EDGE_URL}/api/v1/admin/verify-vault`, { method: "POST",
+   headers: {
+   "Content-Type": "application/json",
+   "X-Client-Timestamp": String(Date.now()),
+   },
+   body: JSON.stringify({ admin_secret: enteredUid }),
+  });
+  const data = await response.json();
+  if (!response.ok || !data.success) {
+   throw new Error(data.error || "Clearance verification signature invalid.");
+  }
+  validatedAdminUid = enteredUid;
+  sessionStorage.setItem("cd_vault_admin_token", enteredUid); document.getElementById("vault-access-gate").classList.add("hidden"); document.getElementById("vault-main-viewport").classList.remove("hidden"); switchVaultTab("pools");
+  } catch (err) {
+  alert("ACCESS DENIED: " + err.message);
+  }
+ }
+ function switchVaultTab(tabKey) {
+  const tabs = ["pools", "grants", "system", "audit"];
+  tabs.forEach((t) => {
+  const btn = document.getElementById(`tab-btn-${t}`);
+  if (btn) btn.className = "py-1.5 rounded-lg hover:text-white text-gray-500 cursor-pointer"; }); const activeBtn = document.getElementById(`tab-btn-${tabKey}`);
+  if (activeBtn) {
+  activeBtn.className = "py-1.5 rounded-lg bg-amber-500 text-black font-black shadow cursor-pointer";
+  }
+  const container = document.getElementById("vault-content-container");
+  if (!container) return;
+  container.innerHTML = "";
+  if (tabKey === "pools") {
+  container.innerHTML = `
+   <div class="space-y-3 font-mono">
+   <div class="p-2.5 bg-black/60 border border-amber-500/20 rounded-xl space-y-1.5"> <div class="text-amber-500 font-black uppercase text-[9px] tracking-wider flex
+justify-between items-center">
+    <span>Community Revenue-Sharing Pools</span>
+    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+    </div>
+    <p class="text-[7px] text-gray-400 leading-relaxed">
+    70% Community Ad-Revenue Allocation / 30% Protocol Treasury Reserve. Settled on-chain via Starknet Mainnet (SN_MAIN).
+    </p>
+    <div class="grid grid-cols-2 gap-2 text-[7px]">
+    <div class="bg-[#0b0c12] p-2 rounded border border-gray-900">
+     <span class="text-gray-500 block font-bold uppercase">Weekly Community
+Pool</span>
+     <span id="vault-weekly-pool-amount" class="text-[9px] text-amber-400 font-black block mt-0.5">Loading USDC...</span>
+     <span class="text-[6px] text-gray-500 block mt-0.5">Sunday Epoch (Up to 7 Winners)</span>
+    </div>
+    <div class="bg-[#0b0c12] p-2 rounded border border-gray-900">
+     <span class="text-gray-500 block font-bold uppercase">State / Regional
+Pools</span>
+     <span id="vault-regional-pools-total" class="text-[9px] text-emerald-400 font-black block mt-0.5">Loading USDC...</span>
+     <span class="text-[6px] text-gray-500 block mt-0.5">Daily Epoch (Up to 4 / Region)</span>
+    </div>
+    </div>
+   </div>
+   <div class="p-2.5 bg-black/60 border border-gray-800 rounded-xl space-y-1.5">
+    <div class="text-amber-400 font-black uppercase text-[8px] tracking-widest border-b border-gray-900 pb-1">
+    Active Nation &amp; State/Region Pools
+    </div>
+    <div id="vault-regional-breakdown" class="space-y-1 max-h-[130px] overflow-y-auto pr-1 text-[7px]">
+    <div class="text-gray-500 italic">Syncing state/regional pool ledger...</div>
+    </div>
+   </div>
+   <div class="p-2.5 bg-black/60 border border-gray-800 rounded-xl space-y-2">
+    <div class="text-emerald-400 font-black uppercase text-[8px] tracking-widest">
+    Community Epoch Settlement
+    </div>
+    <button
+    type="button"
+    onclick="executeVaultEpochDistribution(false)"
+    class="w-full py-2 bg-gradient-to-r from-amber-500 to-amber-600 text-black font-black uppercase text-[8px] rounded-lg shadow active:scale-95 transition-all cursor-pointer"
+    >
+    Execute Daily / Scheduled Epoch
+    </button>
+    <button
+    type="button"
+    onclick="executeVaultEpochDistribution(true)"
+    class="w-full py-1.5 bg-emerald-500/15 border border-emerald-500/40
+text-emerald-300 font-black uppercase text-[7px] rounded-lg active:scale-95 transition-all cursor-pointer"
+    >
+    Force Weekly Pool Settlement (Up to 7 Winners)
+    </button>
+   </div>
+   </div>
+  `;
+  loadCommunityPoolMetrics();
+  } else if (tabKey === "grants") {
+  container.innerHTML = `
+   <div class="space-y-3 font-mono">
+   <div class="p-2.5 bg-black/60 border border-emerald-500/30 rounded-xl space-y-2"> <div class="text-emerald-400 font-black uppercase text-[9px] tracking-wider flex
+justify-between items-center">
+    <span>Grant KPIs &amp; Investor Telemetry</span>
+    <button
+     type="button"
+     onclick="loadGrantTelemetryKPIs()"
+     class="px-2 py-0.5 bg-emerald-500/15 border border-emerald-500/30 rounded
+text-[6px] text-emerald-400 uppercase font-black cursor-pointer"
+    >
+     Refresh
+    </button>
+    </div>
+    <p class="text-[7px] text-gray-400 leading-relaxed">
+    Live Telegram Mini App &amp; Starknet Mainnet metrics for administration and
+investor verification.
+    </p>
+    <div class="grid grid-cols-3 gap-1.5 text-center">
+    <div class="bg-[#0b0c12] p-2 rounded-lg border border-gray-800">
+     <span class="text-[6px] text-gray-500 uppercase font-bold block">Total
+Pilots</span>
+     <span id="kpi-total-users" class="text-[11px] text-white font-black block
+mt-0.5">...</span>
+    </div>
+    <div class="bg-[#0b0c12] p-2 rounded-lg border border-gray-800">
+     <span class="text-[6px] text-gray-500 uppercase font-bold block">Bound
+Wallets</span>
+     <span id="kpi-bound-wallets" class="text-[11px] text-emerald-400 font-black block mt-0.5">...</span>
+    </div>
+    <div class="bg-[#0b0c12] p-2 rounded-lg border border-gray-800">
+     <span class="text-[6px] text-gray-500 uppercase font-bold block">Active 24h</span> <span id="kpi-dau-24h" class="text-[11px] text-amber-400 font-black block
+mt-0.5">...</span>
+    </div>
+    </div>
+    <div class="grid grid-cols-3 gap-1.5 text-center pt-1">
+    <div class="bg-[#0b0c12] p-1.5 rounded-lg border border-gray-900">
+     <span class="text-[6px] text-gray-500 uppercase font-bold block">Ad Events</span> <span id="kpi-ad-events" class="text-[9px] text-sky-400 font-black block
+mt-0.5">...</span>
+    </div>
+    <div class="bg-[#0b0c12] p-1.5 rounded-lg border border-gray-900">
+     <span class="text-[6px] text-gray-500 uppercase font-bold block">Epoch
+Wins</span>
+     <span id="kpi-epoch-wins" class="text-[9px] text-purple-400 font-black block mt-0.5">...</span>
+    </div>
+    <div class="bg-[#0b0c12] p-1.5 rounded-lg border border-gray-900">
+     <span class="text-[6px] text-gray-500 uppercase font-bold block">Settled
+Payouts</span>
+     <span id="kpi-settled-total" class="text-[9px] text-emerald-400 font-black block mt-0.5">...</span>
+    </div>
+    </div>
+   </div>
+   <div class="p-2.5 bg-black/60 border border-gray-800 rounded-xl space-y-1.5">
+    <div class="text-amber-400 font-black uppercase text-[8px] tracking-widest border-b border-gray-900 pb-1 flex justify-between">
+    <span>Nation Breakdown (ISO)</span>
+    <span class="text-gray-500">PILOTS</span>
+    </div>
+    <div id="kpi-country-list" class="space-y-1 max-h-[110px] overflow-y-auto pr-1
+text-[7px]">
+    <div class="text-gray-500 italic">Loading nation distribution...</div>
+    </div>
+   </div>
+   <div class="p-2.5 bg-black/60 border border-gray-800 rounded-xl space-y-1.5">
+    <div class="text-emerald-400 font-black uppercase text-[8px] tracking-widest border-b border-gray-900 pb-1 flex justify-between">
+    <span>Recent Epoch Wins &amp; Payouts</span>
+    <span class="text-gray-500">LEDGER</span>
+    </div>
+    <div id="kpi-recent-wins" class="space-y-1 max-h-[110px] overflow-y-auto pr-1
+text-[7px]">
+    <div class="text-gray-500 italic">Loading recent wins...</div>
+    </div>
+   </div>
+   </div>
+  `;
+  loadGrantTelemetryKPIs();
+  } else if (tabKey === "system") {
+  container.innerHTML = `
+   <div class="space-y-2.5 font-mono">
+   <div class="p-2.5 bg-black/60 border border-gray-800 rounded-xl space-y-1.5">
+    <div class="text-amber-400 font-bold uppercase text-[9px]">Starknet Mainnet Infrastructure</div>
+    <div class="p-2 bg-black border border-gray-900 rounded text-left text-[7px]
+space-y-1.5">
+    <div><span class="text-gray-500">Network:</span> <span class="text-emerald-400 font-bold">Starknet Mainnet (SN_MAIN)</span></div>
+    <div><span class="text-gray-500">USDC Contract:</span> <span
+class="text-amber-400 break-all">0x053c91253bc9682c04929ca02ed00b3e423f6710d2ee7e0d5ebb06c3cc4b7fff</spa n></div>
+    <div><span class="text-gray-500">STRK Contract:</span> <span
+class="text-amber-400 break-all">0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d</span ></div>
+    <div><span class="text-gray-500">Min Withdrawal:</span> <span
+class="text-emerald-400 font-bold">$1.00 USD Equivalent</span></div>
+    <div><span class="text-gray-500">Edge Gateway:</span> <span class="text-sky-400 break-all">${BACKEND_EDGE_URL}</span></div>
+    </div>
+    <p class="text-[7px] text-gray-400 leading-relaxed pt-1">
+    Telegram Mini App Web3-only runtime • AdsGram Block 59836 + Monetag Zone
+12268390 • 70% Community / 30% Protocol Treasury split.
+    </p>
+   </div>
+   </div>
+  `;
+  } else if (tabKey === "audit") {
+  container.innerHTML = `
+   <div class="space-y-1.5">
+   <div class="text-[8px] font-black text-amber-500 uppercase tracking-widest mb-1 flex justify-between items-center">
+    <span>STARKNET PAYOUT AUDIT LEDGER</span>
+    <button
+    type="button"
+    onclick="loadPayoutAuditLedger()"
+    class="px-2 py-0.5 bg-amber-500/15 border border-amber-500/30 rounded text-[6px] text-amber-400 cursor-pointer"
+    >
+    Sync
+    </button>
+   </div>
+   <div id="vault-audit-list" class="space-y-1.5">
+    <div class="text-gray-500 italic text-[7px]">Loading recent Starknet
+disbursements...</div>
+   </div>
+   </div>
+  `;
+  loadPayoutAuditLedger();
+  }
+ }
+ async function loadCommunityPoolMetrics() {
+  try {
+  const { data: weeklyState } = await supabaseClient
+   .from("weekly_community_pool")
+   .select("accumulated_pool_usd, last_epoch_timestamp")
+   .limit(1)
+   .maybeSingle();
+  const { data: regionalPools } = await supabaseClient
+   .from("daily_regional_pools")
+   .select("region_id, region_name, country_code, state_name, accumulated_ad_usd, total_tickets_issued")
+   .order("accumulated_ad_usd", { ascending: false });
+  const weeklyEl = document.getElementById("vault-weekly-pool-amount");
+  if (weeklyEl) {
+   const val = parseFloat(weeklyState?.accumulated_pool_usd || 0);
+   weeklyEl.innerText = val.toFixed(4) + " USDC";
+  }
+  const regionalTotalEl = document.getElementById("vault-regional-pools-total");
+  const breakdownEl = document.getElementById("vault-regional-breakdown");
+  if (regionalPools) {
+   const totalUsd = regionalPools.reduce(
+   (sum, item) => sum + parseFloat(item.accumulated_ad_usd || 0),
+   0,
+   );
+   if (regionalTotalEl) regionalTotalEl.innerText = totalUsd.toFixed(4) + " USDC";
+   if (breakdownEl) {
+   if (regionalPools.length === 0) {
+    breakdownEl.innerHTML = '<div class="text-gray-500">No state/regional pools initialized yet.</div>';
+   } else {
+    breakdownEl.innerHTML = regionalPools
+    .map(
+     (r) => `
+     <div class="flex justify-between items-center bg-black/40 p-1.5 rounded border border-gray-900">
+     <div>
+      <span class="text-gray-200 font-bold block">${r.region_name || r.state_name || r.region_id} (${r.country_code || "GLB"})</span>
+      <span class="text-[6px] text-gray-500">${r.region_id} •
+${Number(r.total_tickets_issued || 0)} tickets</span>
+     </div>
+     <span class="text-emerald-400 font-black">${parseFloat(r.accumulated_ad_usd || 0).toFixed(4)} USDC</span>
+     </div>`,
+    )
+    .join("");
+   }
+   }
+  }
+  } catch (err) {
+  console.warn("Pool telemetry load error:", err);
+  }
+ }
+ async function loadGrantTelemetryKPIs() {
+  const vaultToken = sessionStorage.getItem("cd_vault_admin_token") || validatedAdminUid; if (!vaultToken) return;
+  try {
+  const response = await fetch(`${BACKEND_EDGE_URL}/api/v1/admin/grant-kpis`, {
+   method: "POST",
+   headers: {
+   "Content-Type": "application/json",
+   Authorization: `Bearer ${vaultToken}`,
+   "X-Client-Timestamp": String(Date.now()),
+   },
+   body: JSON.stringify({}),
+  });
+  const resData = await response.json();
+  if (!response.ok) throw new Error(resData.error || "Failed to load Grant KPIs.");
+  const totalEl = document.getElementById("kpi-total-users");
+  const boundEl = document.getElementById("kpi-bound-wallets");
+  const dauEl = document.getElementById("kpi-dau-24h");
+  const countryListEl = document.getElementById("kpi-country-list");
+  if (totalEl) totalEl.innerText = Number(resData.total_users || 0).toLocaleString();
+  if (boundEl) boundEl.innerText = Number(resData.bound_starknet_wallets || 0).toLocaleString();
+  if (dauEl) dauEl.innerText = Number(resData.dau_24h || 0).toLocaleString();
+  if (countryListEl) {
+   const breakdown = Array.isArray(resData.country_breakdown) ?
+resData.country_breakdown : [];
+   const sorted = [...breakdown].sort(
+   (a, b) => Number(b.count || b.users || 0) - Number(a.count || a.users || 0),
+   );
+   if (sorted.length === 0) {
+   countryListEl.innerHTML = '<div class="text-gray-500">No nation telemetry recorded yet.</div>';
+   } else {
+   countryListEl.innerHTML = sorted
+    .map((row) => {
+    const iso = String(row.country_code || row.country || "GLB").toUpperCase();
+    const count = Number(row.count || row.users || 0);
+    return `
+     <div class="flex justify-between items-center bg-black/40 px-2 py-1 rounded border border-gray-900">
+     <span class="text-gray-200 font-bold uppercase">${iso}</span>
+     <span class="text-emerald-400 font-black">${count.toLocaleString()}</span>
+     </div>`;
+    })
+    .join("");
+   }
+  }
+  const adEventsEl = document.getElementById("kpi-ad-events");
+  const winsCountEl = document.getElementById("kpi-epoch-wins");
+  const settledTotalEl = document.getElementById("kpi-settled-total");
+  const recentWinsEl = document.getElementById("kpi-recent-wins");
+  if (adEventsEl) adEventsEl.innerText = Number(resData.ad_events || 0).toLocaleString();
+  if (winsCountEl) winsCountEl.innerText = Number(resData.epoch_wins || 0).toLocaleString();
+  if (settledTotalEl) settledTotalEl.innerText = "$" + Number(resData.settled_total || 0).toFixed(2); if (recentWinsEl) {
+  const winners = Array.isArray(resData.recent_wins) ? resData.recent_wins : []; recentWinsEl.innerHTML = winners.length === 0
+   ? '<div class="text-gray-500">No epoch winners settled yet.</div>'
+   : winners.map((w) => `<div class="flex justify-between items-center bg-black/40 px-2 py-1 rounded border border-gray-900"><span class="text-gray-300 font-bold">${w.epoch_type} • ${w.region_tier}</span><span class="text-emerald-400 font-black">+$${Number(w.payout_usd || 0).toFixed(4)}</span></div>`).join("");
+  }
+ } catch (err) {
+  const countryListEl = document.getElementById("kpi-country-list");
+  if (countryListEl) {
+   countryListEl.innerHTML = `<div class="text-red-400">Telemetry Error: ${err.message}</div>`;
+  }
+  }
+ }
+ async function loadPayoutAuditLedger() {
+  const listEl = document.getElementById("vault-audit-list");
+  if (!listEl) return;
+  try {
+  const vaultToken = sessionStorage.getItem("cd_vault_admin_token") || validatedAdminUid; const auditResp = await fetch(`${BACKEND_EDGE_URL}/api/v1/admin/audit`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json", Authorization: `Bearer ${vaultToken}` },
+  body: "{}",
+  });
+  const auditJson = await auditResp.json();
+  if (!auditResp.ok || !auditJson.success) throw new Error(auditJson.error || "Audit sync failed."); const payouts = auditJson.payouts;
+  const error = null;
+  if (error) throw error;
+  if (!payouts || payouts.length === 0) {
+   listEl.innerHTML =
+   '<div class="p-2 bg-black/80 border border-gray-900 rounded text-gray-500 text-[7px]">No on-chain payout records found yet.</div>';
+   return;
+  }
+  listEl.innerHTML = payouts
+   .map(
+   (item) => `
+   <div class="p-2 bg-black/80 border border-gray-900 rounded space-y-1">
+    <div class="flex justify-between text-[7px] text-gray-400">
+    <span class="${item.status === "SETTLED_SUCCESS" ? "text-emerald-400 font-bold" : "text-amber-400 font-bold"}">${item.status}</span>
+    <span class="text-white font-black">${Number(item.payout_amount || 0).toFixed(4)} USDC/STRK</span>
+    </div>
+    <div class="text-[6px] text-gray-400 truncate">Wallet: ${item.bank_account ||
+"N/A"}</div>
+    <div class="text-[6px] text-gray-500 font-mono truncate">Tx Ref:
+${item.tx_reference}</div>
+   </div>`,
+   )
+   .join("");
+  } catch (err) {
+  listEl.innerHTML = `<div class="text-red-400 text-[7px]">Audit Sync Error: ${err.message}</div>`;
+  }
+ }
+ async function executeVaultEpochDistribution(forceWeekly = false) {
+  const confirmation = confirm(
+  forceWeekly
+   ? "CONFIRMATION: Force Weekly Community Pool settlement now (up to 7 distinct eligible winners, 70% community / 30% treasury)?"
+   : "CONFIRMATION: Execute scheduled Community Revenue-Sharing Epoch now (70% community / 30% treasury)?",
+  );
+  if (!confirmation) return;
+  const vaultToken = sessionStorage.getItem("cd_vault_admin_token") || validatedAdminUid; if (!vaultToken) {
+  alert("SESSION EXPIRED: Please re-authenticate your Vault Admin Secret.");
+  return;
+  }
+  try {
+  const response = await fetch(`${BACKEND_EDGE_URL}/api/v1/cron/execute-draw`, { method: "POST",
+   headers: {
+   "Content-Type": "application/json",
+   Authorization: `Bearer ${vaultToken}`,
+   "X-Client-Timestamp": String(Date.now()),
+   },
+   body: JSON.stringify({ p_force_weekly: Boolean(forceWeekly) }),
+  });
+  const resData = await response.json();
+  if (!response.ok) throw new Error(resData.error || "Epoch distribution fault triggered."); alert("COMMUNITY EPOCH EXECUTED:\n" + JSON.stringify(resData.result || resData, null, 2));
+  switchVaultTab("pools");
+  } catch (err) {
+  alert("EPOCH DISTRIBUTION REFUSED:\n" + err.message);
+  }
+ }
+ </script>
+<script>
+// Audit tab with Send / Check / Retry, using api/payout.js on Vercel.
+async function payoutApi(body) {
+  const r = await fetch("/api/payout", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + sessionStorage.getItem("cd_vault_admin_token") },
+    body: JSON.stringify(body),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.success) throw new Error(j.error || "Server error " + r.status);
+  return j;
+}
+async function loadPayoutAuditLedger() {
+  const list = document.getElementById("vault-audit-list");
+  if (!list) return;
+  const line = (parent, text, cls) => {
+    const d = document.createElement("div");
+    d.className = cls || "text-[9px] text-gray-400 break-all";
+    d.textContent = text;
+    parent.append(d);
+    return d;
+  };
+  try {
+    const { payouts } = await payoutApi({ action: "list" });
+    list.replaceChildren();
+    if (!payouts.length) line(list, "No claims yet.");
+    for (const p of payouts) {
+      const card = line(list, "", "p-2 bg-black/80 border border-gray-800 rounded space-y-1");
+      line(card, `${p.status} • $${p.payout_amount} • ${p.bank_code}`, "text-[10px] text-amber-400 font-bold");
+      line(card, p.bank_account);
+      line(card, p.tx_reference);
+      if (p.error) line(card, p.error, "text-[9px] text-red-400");
+      if (p.onchain_tx_hash) {
+        const a = document.createElement("a");
+        a.href = (p.network === "mainnet" ? "https://voyager.online/tx/" : "https://sepolia.voyager.online/tx/") + p.onchain_tx_hash;
+        a.target = "_blank"; a.rel = "noreferrer"; a.textContent = "View on Voyager"; a.className = "text-[10px] text-sky-400 underline";
+        card.append(a);
+      }
+      const onStarknet = p.bank_code === "STRK" || p.bank_code === "USDC";
+      const action = onStarknet && { QUEUED: "send", SENT_UNCONFIRMED: "check", FAILED: "requeue" }[p.status];
+      if (!action) continue;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "w-full py-3 rounded-lg bg-amber-500 text-black font-black text-[11px]";
+      b.textContent = { send: "SEND", check: "CHECK", requeue: "RETRY" }[action];
+      b.onclick = async () => {
+        const body = { action, payout_id: p.payout_id };
+        if (action === "send") {
+          if (p.bank_code === "STRK") {
+            const price = Number(prompt("Current STRK price in USD:"));
+            if (!(price > 0)) return;
+            body.strk_price_usd = price;
+          }
+          if (!confirm(`Send $${p.payout_amount} in ${p.bank_code} to ${p.bank_account}?`)) return;
+          body.confirm = true;
+        }
+        if (action === "requeue" && !confirm("Check Voyager first that nothing was sent. Retry?")) return;
+        b.disabled = true;
+        try { await payoutApi(body); } catch (e) { alert(e.message); }
+        loadPayoutAuditLedger();
+      };
+      card.append(b);
+    }
+  } catch (e) {
+    list.replaceChildren();
+    line(list, "Audit error: " + e.message, "text-[10px] text-red-400");
+  }
+}
+</script>
+</body>
+</html>
