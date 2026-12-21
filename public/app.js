@@ -1512,7 +1512,7 @@ function syncWalletAndPoolHud() {
  const walletInput = document.getElementById("starknet-wallet-input");
  if (walletInput && window.CDEngine.user.starknetWalletAddress && !walletInput.value) { walletInput.value = window.CDEngine.user.starknetWalletAddress;
  }
- const boundBadge = document.getElementById("starknet-bound-badge");
+ const boundBadge = window.CD_WALLETS ? null : document.getElementById("starknet-bound-badge");
  if (boundBadge) {
  const addr = window.CDEngine.user.starknetWalletAddress;
  boundBadge.innerText = addr
