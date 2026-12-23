@@ -1637,8 +1637,8 @@ function triggerGameOverOverlay() {
  reviveBtn.disabled = false;
  reviveBtn.innerText =
   reviveCountThisRun > 0
-  ? `WATCH AD TO REVIVE AGAIN (#${reviveCountThisRun + 1} • 70/30)`
-  : "WATCH AD TO REVIVE (70% COMMUNITY / 30% HOUSE)";
+  ? `FREE REVIVE (#${reviveCountThisRun + 1})`
+  : "FREE REVIVE (3 PER DAY)";
  }
  startAmbientHangarLoop();
 }
@@ -1646,17 +1646,21 @@ async function watchAdToReviveJet() {
  const btn = document.getElementById("btn-revive-ad");
  if (btn) {
  btn.disabled = true;
- btn.innerText = "PLAYING & VERIFYING REVIVE AD...";
+ btn.innerText = "REVIVING...";
  }
- const res = await window.CDEngine.dispatchVerifiedAdReward(false, true);
+ const day = new Date().toISOString().slice(0, 10);
+let used = 0;
+try { const sv = JSON.parse(localStorage.getItem("cd_revives") || "{}"); used = sv.d === day ? sv.n : 0; } catch (e) {}
+const res = used < 3 ? { ok: true } : { ok: false, error: "No free revives left today. Do quests or come back tomorrow." };
+if (res.ok) localStorage.setItem("cd_revives", JSON.stringify({ d: day, n: used + 1 }));
  if (!res.ok) {
  alert(res.error || NO_REWARD_MESSAGE);
  if (btn) {
   btn.disabled = false;
   btn.innerText =
   reviveCountThisRun > 0
-   ? `WATCH AD TO REVIVE AGAIN (#${reviveCountThisRun + 1} • 70/30)`
-   : "WATCH AD TO REVIVE (70% COMMUNITY / 30% HOUSE)";
+   ? `FREE REVIVE (#${reviveCountThisRun + 1})`
+   : "FREE REVIVE (3 PER DAY)";
  }
  return;
  }
@@ -2240,7 +2244,9 @@ const SHARE_CONFIG = {
  text: "Fly with me in CD Flight Core: shoot, earn and share in the community reward pools!",
 };
 function shareGameInvite() {
- const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(SHARE_CONFIG.link)}&text=${encodeURIComponent(SHARE_CONFIG.text)}`;
+ const myId = window.CDEngine?.user?.telegramId;
+ const link = myId ? SHARE_CONFIG.link + "?startapp=ref_" + myId : SHARE_CONFIG.link;
+ const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(SHARE_CONFIG.text)}`;
  try {
  const tg = window.Telegram?.WebApp;
  if (tg && typeof tg.openTelegramLink === "function") {
@@ -2315,7 +2321,7 @@ async function executeTelegramSilentAuthentication() {
  if (!initData) return;
  try {
  const urlParams = new URLSearchParams(window.location.search);
- const refParam = urlParams.get("ref") || null;
+ const refParam = window.Telegram?.WebApp?.initDataUnsafe?.start_param || urlParams.get("ref") || null;
  const controller = new AbortController();
  const timer = setTimeout(() => controller.abort(), 12000);
  const resp = await fetch(`${window.CDEngine.backendUrl}/api/v1/auth/telegram-sync`, { method: "POST",
@@ -2403,7 +2409,7 @@ window.addEventListener("DOMContentLoaded", async () => {
  const reviveBtn = document.getElementById("btn-revive-ad");
  if (reviveBtn) {
  reviveBtn.disabled = false;
- reviveBtn.innerText = "WATCH AD TO REVIVE (70% COMMUNITY / 30% HOUSE)";
+ reviveBtn.innerText = "FREE REVIVE (3 PER DAY)";
  }
  const savedWallet = localStorage.getItem("cd_starknet_wallet") || "";
  if (savedWallet) {
