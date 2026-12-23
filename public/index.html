@@ -7,8 +7,6 @@
  <title>CD Flight Core Collective Disruptive</title>
  <script src="https://telegram.org/js/telegram-web-app.js"></script>
  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
- <!-- Monetag (Zone: 12268390) - official Telegram Mini App tag, rewarded interstitial: show_12268390() -->
- <script src="https://libtl.com/sdk.js" data-zone="12268390" data-sdk="show_12268390"></script>
  <style>
  :root {
   --bg-void: #04060d;
@@ -251,7 +249,7 @@
   <div class="hp-track">
   <div id="hud-hp-fill" class="hp-fill"></div>
   </div>
-  <span id="hud-daily-tickets-left" class="hud-chip hud-chip-amber">5/5 DAILY POOL TICKETS</span>
+  <span id="hud-daily-tickets-left" class="hidden">5/5 DAILY POOL TICKETS</span>
  </div>
  <div id="boss-hud-bar" class="hidden">
   <div style="display: flex; justify-content: space-between; margin-bottom: 3px;">
@@ -271,14 +269,15 @@
    <p id="cd-diag-line" class="overlay-sub" style="font-size: 9px; opacity: 0.7;"></p>
    <h1 class="overlay-title">CD FLIGHT CORE COLLECTIVE DISRUPTIVE</h1>
    <p class="overlay-sub">
-   300 Campaign Stages + Endless Loop • 50% Eased Difficulty • 70% Community / 30% House Split • Zero Credit on Failed Ads
+   300 Campaign Stages + Endless Loop • 50% Eased Difficulty • Do daily quests to earn
    </p>
    <button type="button" class="hud-btn hud-btn-primary" style="padding: 9px; font-size: 12px;" onclick="startJetGame()">
    LAUNCH SORTIE
    </button>
    <button id="btn-revive-ad" type="button" class="hud-btn hud-btn-amber" style="padding: 8px;" onclick="watchAdToReviveJet()">
-   WATCH AD TO REVIVE (70% PILOT / 30% HOUSE)
+   FREE REVIVE (3 PER DAY)
    </button>
+<button type="button" class="hud-btn hud-btn-primary" style="padding: 9px;" onclick="openQuests()">DAILY QUESTS (EARN)</button>
    <div class="armory-grid">
    <button type="button" class="hud-btn" onclick="buyArmoryUpgrade('laser')">UPGRADE LASER</button>
    <button type="button" class="hud-btn" onclick="buyArmoryUpgrade('hull')">UPGRADE HULL</button>
@@ -310,8 +309,8 @@
    <span class="hud-chip hud-chip-emerald">Set <strong
 id="hud-settlement-balance">$0.0000 USD</strong></span>
   </div>
-  <div class="sheet-row">
-   <span>Regional Tickets: <strong id="hud-regional-tickets">0 Held</strong></span> <span>National Tickets: <strong id="hud-national-tickets">0 Held</strong></span>
+  <div class="sheet-row hidden">
+<span>Regional Tickets: <strong id="hud-regional-tickets">0 Held</strong></span> <span>National Tickets: <strong id="hud-national-tickets">0 Held</strong></span>
   </div>
   <div class="sheet-grid-2">
    <select id="pilot-country-select" onchange="handleNationOrStateChange()">
@@ -345,9 +344,9 @@ id="hud-settlement-balance">$0.0000 USD</strong></span>
    </select>
   </div>
   <div class="sheet-grid-2">
-   <button type="button" class="hud-btn hud-btn-primary" onclick="claimDailyPoolAd()"> CLAIM POOL AD (70/30)
+   <button type="button" class="hidden" onclick="claimDailyPoolAd()"> CLAIM POOL AD (70/30)
    </button>
-   <button type="button" class="hud-btn hud-btn-amber" onclick="claimSundayWeeklyAd()"> WEEKLY POOL AD (70/30)
+   <button type="button" class="hidden" onclick="claimSundayWeeklyAd()"> WEEKLY POOL AD (70/30)
    </button>
   </div>
   <div class="sheet-row">
@@ -384,6 +383,7 @@ id="hud-settlement-balance">$0.0000 USD</strong></span>
   })();
 </script>
 <script src="./app.js"></script>
+<script src="./quests.js"></script>
 <script type="module" src="./wallet/router.js"></script>
 </body>
 </html>
