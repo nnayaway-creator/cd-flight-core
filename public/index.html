@@ -269,15 +269,16 @@
    <p id="cd-diag-line" class="overlay-sub" style="font-size: 9px; opacity: 0.7;"></p>
    <h1 class="overlay-title">CD FLIGHT CORE COLLECTIVE DISRUPTIVE</h1>
    <p class="overlay-sub">
-   300 Campaign Stages + Endless Loop • 50% Eased Difficulty • Do daily quests to earn
+   300 Campaign Stages + Endless Loop • 50% Eased Difficulty • Invite friends, unlock skins and Founding Pilot rank. Cash rewards come from sponsor-funded quests announced in our channel.
    </p>
    <button type="button" class="hud-btn hud-btn-primary" style="padding: 9px; font-size: 12px;" onclick="startJetGame()">
    LAUNCH SORTIE
    </button>
    <button id="btn-revive-ad" type="button" class="hud-btn hud-btn-amber" style="padding: 8px;" onclick="watchAdToReviveJet()">
-   FREE REVIVE (3 PER DAY)
+   REVIVE (3 FREE PER DAY)
    </button>
 <button type="button" class="hud-btn hud-btn-primary" style="padding: 9px;" onclick="openQuests()">DAILY QUESTS (EARN)</button>
+<button type="button" class="hud-btn" style="padding: 9px;" onclick="openHangar()">HANGAR (SKINS)</button>
    <div class="armory-grid">
    <button type="button" class="hud-btn" onclick="buyArmoryUpgrade('laser')">UPGRADE LASER</button>
    <button type="button" class="hud-btn" onclick="buyArmoryUpgrade('hull')">UPGRADE HULL</button>
@@ -290,6 +291,12 @@
   <div class="overlay-card">
    <h2 class="overlay-title">SORTIE PAUSED</h2>
    <p id="hud-pilot-badge" class="overlay-sub">Pilot • ID:--</p>
+<div class="armory-grid">
+<button type="button" class="hud-btn" data-cost="laser" onclick="buyArmoryUpgrade('laser')">LASER<small></small></button>
+<button type="button" class="hud-btn" data-cost="hull" onclick="buyArmoryUpgrade('hull')">HULL<small></small></button>
+<button type="button" class="hud-btn" data-cost="repair" onclick="buyArmoryUpgrade('repair')">REPAIR<small></small></button>
+<button type="button" class="hud-btn" data-cost="shield" onclick="buyArmoryUpgrade('shield')">SHIELD<small></small></button>
+</div>
    <button type="button" class="hud-btn hud-btn-primary" style="padding: 8px;" onclick="toggleGamePause()">
    RESUME FLIGHT
    </button>
@@ -383,6 +390,8 @@ id="hud-settlement-balance">$0.0000 USD</strong></span>
   })();
 </script>
 <script src="./app.js"></script>
+<script src="./visuals.js"></script>
+<script src="./extras.js"></script>
 <script src="./quests.js"></script>
 <script type="module" src="./wallet/router.js"></script>
 </body>
