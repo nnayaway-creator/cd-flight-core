@@ -52,8 +52,8 @@
       const link = window.Telegram?.WebApp?.initData ? i.link : i.web;
       const c = el("div", "", "sheet-row");
       c.style.cssText = "display:grid;gap:6px;text-align:left;padding:10px;border:1px solid rgba(251,191,36,.45);border-radius:8px";
-      c.append(el("strong", "INVITE FRIENDS: earn 10% of what they earn for 30 days"),
-        el("span", "Your friend must finish 5 quests first. Invited " + i.invited + " • Active " + i.active + " • Earned $" + i.earned.toFixed(4), "overlay-sub"));
+      c.append(el("strong", "INVITE FRIENDS: unlock skins and rank. Cash bonus of $0.20 per active friend (up to 5) while the reward pool lasts"),
+        el("span", "Invited " + i.invited + " • Active " + i.active + " • Earned $" + i.earned.toFixed(4), "overlay-sub"));
       const s = el("button", "SHARE MY LINK", "hud-btn hud-btn-amber"); s.style.padding = "12px";
       s.onclick = () => open("https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent("Do daily quests and earn USDT in CD Flight Core"));
       const k = el("button", "COPY LINK", "hud-btn"); k.style.padding = "12px";
@@ -89,6 +89,7 @@
             } else {
               b.textContent = "CHECKING…";
               const r = await api("/api/v1/quests/complete", { quest_id: q.id, answer: q.kind === "QUIZ" ? await ask(q, card) : undefined });
+              localStorage.setItem("cd_bonus_revives", String(Number(localStorage.getItem("cd_bonus_revives") || 0) + 1));
               alert(r.reward_usd > 0 ? "Quest done! +$" + r.reward_usd.toFixed(4) : "Quest done!");
               if (window.executeTelegramSilentAuthentication) executeTelegramSilentAuthentication();
               load();
