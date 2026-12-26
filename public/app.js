@@ -1637,8 +1637,8 @@ function triggerGameOverOverlay() {
  reviveBtn.disabled = false;
  reviveBtn.innerText =
   reviveCountThisRun > 0
-  ? `FREE REVIVE (#${reviveCountThisRun + 1})`
-  : "FREE REVIVE (3 PER DAY)";
+  ? `REVIVE (#${reviveCountThisRun + 1})`
+  : "REVIVE (3 FREE PER DAY)";
  }
  startAmbientHangarLoop();
 }
@@ -1648,19 +1648,15 @@ async function watchAdToReviveJet() {
  btn.disabled = true;
  btn.innerText = "REVIVING...";
  }
- const day = new Date().toISOString().slice(0, 10);
-let used = 0;
-try { const sv = JSON.parse(localStorage.getItem("cd_revives") || "{}"); used = sv.d === day ? sv.n : 0; } catch (e) {}
-const res = used < 3 ? { ok: true } : { ok: false, error: "No free revives left today. Do quests or come back tomorrow." };
-if (res.ok) localStorage.setItem("cd_revives", JSON.stringify({ d: day, n: used + 1 }));
+ const res = window.CDRevive.take();
  if (!res.ok) {
  alert(res.error || NO_REWARD_MESSAGE);
  if (btn) {
   btn.disabled = false;
   btn.innerText =
   reviveCountThisRun > 0
-   ? `FREE REVIVE (#${reviveCountThisRun + 1})`
-   : "FREE REVIVE (3 PER DAY)";
+   ? `REVIVE (#${reviveCountThisRun + 1})`
+   : "REVIVE (3 FREE PER DAY)";
  }
  return;
  }
@@ -1864,7 +1860,7 @@ function startAmbientHangarLoop() {
   Math.sin(spawnFrameCounter * 0.025) * Math.min(48, canvas.width * 0.14);
  jetY = canvas.height - 102;
  ctx.fillStyle = "#04060d";
- ctx.fillRect(0, 0, canvas.width, canvas.height);
+ctx.fillRect(0, 0, canvas.width, canvas.height);
  drawCollectiveDisruptiveBackdrop();
  for (const st of stars) {
   st.y += st.speed * 0.75;
@@ -1937,8 +1933,7 @@ function runCanvasGameLoop() {
  screenShakeFrames--;
  ctx.translate((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4);
  }
- ctx.fillStyle = "#04060d";
- ctx.fillRect(0, 0, canvas.width, canvas.height);
+ CDArt.backdrop(ctx, canvas, profile.color, spawnFrameCounter);
  drawCollectiveDisruptiveBackdrop();
  for (const st of stars) {
  st.y += st.speed * (momentumSpeed * 0.35);
@@ -2010,8 +2005,7 @@ STAGE_DIFFICULTY_SCALE),
  const b = bullets[i];
  b.x += b.vx;
  b.y += b.vy;
- ctx.fillStyle = b.color;
- ctx.fillRect(b.x - 2, b.y - 7, 4, 12);
+ CDArt.bullet(ctx, b);
  if (b.y < -20 || b.x < -20 || b.x > canvas.width + 20) {
   bullets.splice(i, 1);
   continue;
@@ -2058,21 +2052,7 @@ STAGE_DIFFICULTY_SCALE),
  activeBoss.x += activeBoss.vx;
  if (activeBoss.x < activeBoss.r + 16 || activeBoss.x > canvas.width - activeBoss.r - 16) { activeBoss.vx *= -1;
  }
- ctx.save();
- ctx.translate(activeBoss.x, activeBoss.y);
- ctx.fillStyle = activeBoss.color;
- ctx.strokeStyle = "#ffffff";
- ctx.lineWidth = 1.5;
- ctx.beginPath();
- ctx.moveTo(0, activeBoss.r);
- ctx.lineTo(activeBoss.r, -activeBoss.r * 0.4);
- ctx.lineTo(activeBoss.r * 0.45, -activeBoss.r);
- ctx.lineTo(-activeBoss.r * 0.45, -activeBoss.r);
- ctx.lineTo(-activeBoss.r, -activeBoss.r * 0.4);
- ctx.closePath();
- ctx.fill();
- ctx.stroke();
- ctx.restore();
+ CDArt.boss(ctx, activeBoss, spawnFrameCounter);
  activeBoss.fireCooldown--;
  if (activeBoss.fireCooldown <= 0) {
   const baseCooldown = activeBoss.isMajor ? 22 : 34;
@@ -2101,10 +2081,7 @@ STAGE_DIFFICULTY_SCALE),
  const eb = enemyBullets[i];
  eb.x += eb.vx;
  eb.y += eb.vy;
- ctx.fillStyle = eb.color;
- ctx.beginPath();
- ctx.arc(eb.x, eb.y, 4.5, 0, Math.PI * 2);
- ctx.fill();
+ CDArt.enemyBullet(ctx, eb);
  if (eb.y > canvas.height + 20) {
   enemyBullets.splice(i, 1);
   continue;
@@ -2140,28 +2117,11 @@ STAGE_DIFFICULTY_SCALE),
   }
  }
  if (ent.type === "POWERUP") {
-  ctx.save();
-  ctx.translate(ent.x, ent.y);
-  ctx.fillStyle = ent.subType === "SHIELD" ? "#0284c7" : "#f59e0b";
-  ctx.fillRect(-12, -12, 24, 24);
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 9px monospace";
-  ctx.textAlign = "center";
-  ctx.fillText(ent.subType === "SHIELD" ? "SHD" : "+12", 0, 3);
-  ctx.restore();
+  CDArt.powerup(ctx, ent, spawnFrameCounter);
  } else if (ent.type === "SATELLITE") {
   drawSatelliteObstacle(ent);
  } else {
-  ctx.save();
-  ctx.translate(ent.x, ent.y);
-  ctx.fillStyle = ent.color;
-  ctx.beginPath();
-  ctx.moveTo(0, ent.r);
-  ctx.lineTo(ent.r, -ent.r);
-  ctx.lineTo(-ent.r, -ent.r);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
+  CDArt.enemy(ctx, ent, spawnFrameCounter);
  }
  if (Math.hypot(ent.x - jetX, ent.y - jetY) < ent.r + 18) {
   entities.splice(i, 1);
@@ -2203,8 +2163,7 @@ STAGE_DIFFICULTY_SCALE),
   continue;
  }
  ctx.globalAlpha = Math.max(0, p.life);
- ctx.fillStyle = p.color;
- ctx.fillRect(p.x, p.y, p.size, p.size);
+ CDArt.spark(ctx, p);
  }
  ctx.globalAlpha = 1.0;
  for (let i = floatingTexts.length - 1; i >= 0; i--) {
@@ -2409,7 +2368,7 @@ window.addEventListener("DOMContentLoaded", async () => {
  const reviveBtn = document.getElementById("btn-revive-ad");
  if (reviveBtn) {
  reviveBtn.disabled = false;
- reviveBtn.innerText = "FREE REVIVE (3 PER DAY)";
+ reviveBtn.innerText = "REVIVE (3 FREE PER DAY)";
  }
  const savedWallet = localStorage.getItem("cd_starknet_wallet") || "";
  if (savedWallet) {
