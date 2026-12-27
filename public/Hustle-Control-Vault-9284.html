@@ -534,7 +534,7 @@ async function loadPayoutAuditLedger() {
     return d;
   };
   try {
-    const { payouts } = await payoutApi({ action: "list" });
+    const { payouts, proof } = await payoutApi({ action: "list" });
     list.replaceChildren();
     if (!payouts.length) line(list, "No claims yet.");
     for (const p of payouts) {
@@ -542,20 +542,22 @@ async function loadPayoutAuditLedger() {
       line(card, `${p.status} • $${p.payout_amount} • ${p.bank_code}`, "text-[10px] text-amber-400 font-bold");
       line(card, p.bank_account);
       line(card, p.tx_reference);
+      const pr = (proof || {})[p.user_id];
+      if (pr) line(card, `Quests ${pr.quests_total} • Friends ${pr.friends_active} • Referral $${Number(pr.referral_usd).toFixed(2)}`, "text-[9px] text-emerald-400");
       if (p.error) line(card, p.error, "text-[9px] text-red-400");
-      if (p.onchain_tx_hash) {
+      if (p.onchain_tx_hash && (p.bank_code === "STRK" || p.bank_code === "USDC")) {
         const a = document.createElement("a");
         a.href = (p.network === "mainnet" ? "https://voyager.online/tx/" : "https://sepolia.voyager.online/tx/") + p.onchain_tx_hash;
         a.target = "_blank"; a.rel = "noreferrer"; a.textContent = "View on Voyager"; a.className = "text-[10px] text-sky-400 underline";
         card.append(a);
       }
       const onStarknet = p.bank_code === "STRK" || p.bank_code === "USDC";
-      const action = onStarknet && { QUEUED: "send", SENT_UNCONFIRMED: "check", FAILED: "requeue" }[p.status];
+      const action = onStarknet ? { QUEUED: "send", SENT_UNCONFIRMED: "check", FAILED: "requeue" }[p.status] : (p.status === "QUEUED" ? "mark_paid" : null);
       if (!action) continue;
       const b = document.createElement("button");
       b.type = "button";
       b.className = "w-full py-3 rounded-lg bg-amber-500 text-black font-black text-[11px]";
-      b.textContent = { send: "SEND", check: "CHECK", requeue: "RETRY" }[action];
+      b.textContent = { send: "SEND", check: "CHECK", requeue: "RETRY", mark_paid: "MARK PAID" }[action];
       b.onclick = async () => {
         const body = { action, payout_id: p.payout_id };
         if (action === "send") {
@@ -566,6 +568,11 @@ async function loadPayoutAuditLedger() {
           }
           if (!confirm(`Send $${p.payout_amount} in ${p.bank_code} to ${p.bank_account}?`)) return;
           body.confirm = true;
+        }
+        if (action === "mark_paid") {
+          const tx = prompt("Paste the transaction ID after you have paid:");
+          if (!tx) return;
+          body.tx = tx;
         }
         if (action === "requeue" && !confirm("Check Voyager first that nothing was sent. Retry?")) return;
         b.disabled = true;
