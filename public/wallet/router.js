@@ -1,3 +1,4 @@
+import { CONFIG } from "./config.js";
 // Single place that decides which wallets exist. Telegram: TON only. Browser: Reown + Starknet.
 const inTelegram = Boolean(window.Telegram?.WebApp?.initData);
 window.CD_WALLETS = true; // stops app.js overwriting the wallet label
@@ -6,7 +7,7 @@ const state = { status: "idle", address: "", provider: "", kind: "", error: "", 
 const kinds = inTelegram
   ? { ton: ["CONNECT TON WALLET", () => import("./ton.js")] }
   : {
-      reown: ["EVM / SOLANA / TRON / TON", () => import("./reown.js")],
+      ...(CONFIG.reownProjectId ? { reown: ["EVM / SOLANA / TRON / TON", () => import("./reown.js")] } : {}),
       vara: ["VARA (SUBWALLET / TALISMAN / NOVA)", () => import("./vara.js")],
       starknet: ["STARKNET (SEPOLIA)", () => import("./starknet.js")],
     };
@@ -77,8 +78,8 @@ if (!inTelegram) {
   more.style.gridColumn = "1 / -1";
   more.innerHTML = '<summary class="hud-btn" style="padding:10px">OTHER NETWORKS (PASTE ADDRESS)</summary>' +
     '<div class="sheet-grid-2" style="margin-top:6px"><select id="cd-net">' +
-    [["SUI", "Sui"], ["APTOS", "Aptos"], ["STELLAR", "Stellar"], ["NEAR", "NEAR"], ["HEDERA", "Hedera"]]
-      .map(([v, l]) => `<option value="${v}">${l} (USDC)</option>`).join("") +
+    [["EVM", "Ethereum-type chains (USDC)"], ["SOLANA", "Solana (USDC)"], ["TRON", "TRON (USDT)"], ["SUI", "Sui"], ["APTOS", "Aptos"], ["STELLAR", "Stellar"], ["NEAR", "NEAR"], ["HEDERA", "Hedera"]]
+      .map(([v, l]) => `<option value="${v}">${l.includes("(") ? l : l + " (USDC)"}</option>`).join("") +
     '</select><input id="cd-addr" type="text" placeholder="Your wallet address" autocomplete="off" />' +
     '<button type="button" id="cd-use" class="hud-btn hud-btn-primary" style="grid-column:1/-1;padding:10px">USE THIS ADDRESS</button></div>';
   box.append(more);
