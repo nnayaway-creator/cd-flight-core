@@ -93,7 +93,11 @@ export async function handlePayout(body, auth, deps) {
    .order("created_at", { ascending: false })
    .limit(50);
   if (error) return [500, { success: false, error: error.message }];
-  return [200, { success: true, network: cfg.network, mainnet_allowed: cfg.mainnetAllowed, payouts: data || [] }];
+  const ids = [...new Set((data || []).map((r) => r.user_id).filter(Boolean))];
+const { data: pr } = ids.length ? await db.rpc("claim_proof", { p_user_ids: ids }) : { data: [] };
+const proof = {};
+for (const x of pr || []) proof[x.user_id] = x;
+return [200, { success: true, network: cfg.network, mainnet_allowed: cfg.mainnetAllowed, payouts: data || [], proof }];
  }
  if (action === "status") {
   const out = {
